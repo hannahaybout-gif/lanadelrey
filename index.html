@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="planner"><meta name="theme-color" content="#f8e4e8"><title>my dashboard ♡</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Quicksand:wght@400;600&family=Playfair+Display:wght@500;700&family=Dancing+Script:wght@500;700&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<script>addEventListener("error",function(e){var b=document.getElementById("boot");if(b)b.innerHTML="something went wrong: "+e.message+" (line "+e.lineno+")<br>please send me this message"})</script><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Quicksand:wght@400;600&family=Playfair+Display:wght@500;700&family=Dancing+Script:wght@500;700&family=Lora:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fffafa;--card:#fff;--ink:#3a2f31;--soft:#9a8589;--pink:#f8e4e8;--rose:#d98fa0;--line:#efd5da;--dot:#cdb0b6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241d1f;--card:#2f2629;--ink:#f6e8eb;--soft:#bfa4ab;--pink:#3d2c31;--line:#4a3940;--dot:#6a5158}}
@@ -88,8 +88,16 @@ textarea{resize:vertical;min-height:110px}
 #ed h1,#ed h2,#ed h3,#ed h4{color:var(--hc,inherit)}
 .scale{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 8px}.sb{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--rose);background:none;color:var(--ink);cursor:pointer;padding:0}.sb.on{background:var(--rose);color:#fff}
 details summary{cursor:pointer;padding:4px 0}
+#fitov{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#fitov.rest{background:var(--pink)}
+.wob{max-width:640px;margin:0 auto}
+.woh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.woh b{flex:1;font:700 22px var(--hf);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fztm{font-size:clamp(64px,22vw,112px);line-height:1.1;margin:4px 0 10px}
+.fvw{border-radius:18px;overflow:hidden;background:#000;margin:8px 0}
+.fv{display:block;width:100%;aspect-ratio:16/9;max-height:40vh;border:0;background:#000;object-fit:contain}
+.btn:disabled{opacity:.45;cursor:default}
 </style></head>
-<body>
+<body><div id="boot" style="padding:30px;font-family:system-ui;color:#d98fa0;font-size:18px">loading your planner ♡</div>
 <div id="app"><nav id="nav"></nav><main id="main"></main></div>
 <div id="bar"><button class="pb" onclick="step(-1)">⏮</button><button class="pb" id="pp" onclick="toggle()">▶</button><button class="pb" onclick="step(1)">⏭</button><span class="nm" id="nm">add songs in music ♡</span><input type="range" id="sk" min="0" max="100" value="0" style="flex:1"></div>
 <audio id="au"></audio>
@@ -100,7 +108,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('cq')||'{}'))}catch(x){}
 const save=()=>{try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),T=iso(new Date());
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],TD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
-const DEF={home:['🎀','dashboard'],week:['🌼','my week'],habit:['🌷','habits'],french:['🇫🇷','français'],trk:['📊','trackers'],lists:['📝','my lists'],dbt:['🪷','DBT diary'],hk:['🏝️','island adventure'],diary:['📖','diary'],sched:['🌸','weekly routine'],todo:['🍓','to-do'],agenda:['🗓','agenda'],study:['📚','study'],notes:['🤍','notes'],mood:['🖼','mood boards'],wish:['🛍','wishlist'],music:['🎧','music'],custom:['⚙️','customize']};
+const DEF={home:['🎀','dashboard'],week:['🌼','my week'],habit:['🌷','habits'],french:['🇫🇷','français'],trk:['📊','trackers'],lists:['📝','my lists'],dbt:['🪷','DBT diary'],hk:['🏝️','island adventure'],diary:['📖','diary'],sched:['🌸','weekly routine'],todo:['🍓','to-do'],agenda:['🗓','agenda'],study:['📚','study'],notes:['🤍','notes'],mood:['🖼','mood boards'],wish:['🛍','wishlist'],music:['🎧','music'],fit:['💪','workouts'],custom:['⚙️','customize']};
 const lab=k=>{const p=S.pn[k]||[];return [p[0]??DEF[k][0],p[1]??DEF[k][1]]};
 const allK=()=>[...S.order.filter(k=>DEF[k]),...Object.keys(DEF).filter(k=>!S.order.includes(k))];
 const pages=()=>allK().filter(k=>k=='custom'||!S.hide[k]);
@@ -111,7 +119,7 @@ const idbPut=async(k,v)=>{try{(await idb()).transaction('a','readwrite').objectS
 const idbGet=async k=>{try{const d=await idb();return await new Promise(r=>{const q=d.transaction('a').objectStore('a').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(x){}};
 const img=(f,w,t)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL(t||'image/jpeg',.72))};i.src=URL.createObjectURL(f)});
 /* generic helpers */
-const draw=()=>{$('#main').innerHTML=(pg=='home'?'':banner())+P[pg]();const h=$('#main h2');if(h)h.textContent=lab(pg).join(' ')};
+const draw=()=>{const bt=document.getElementById('boot');if(bt)bt.remove();$('#main').innerHTML=(pg=='home'?'':banner())+P[pg]();const h=$('#main h2');if(h)h.textContent=lab(pg).join(' ')};
 const go=p=>{if(p)pg=p;nav();draw();scrollTo(0,0)};
 const re=()=>{const y=scrollY;draw();scrollTo(0,y)};
 const nav=()=>$('#nav').innerHTML=`<b>${e(S.app)}</b>`+pages().map(k=>`<a class="${k==pg?'on':''}" onclick="go('${k}')">${lab(k).join(' ')}</a>`).join('');
@@ -477,6 +485,133 @@ P.hk=()=>{const b={today:hkTodayTab,friends:hkFriends,coll:hkColl,plan:hkPlan,se
 WGS.dbt=['DBT diary',()=>`<div class='card'><h3>🪷 DBT diary card</h3><p class='soft'>${Object.keys(S.dbt.days).length} days logged</p><button class='btn' onclick='dd=T;dtab="day";go("dbt")'>open today’s card</button></div>`];
 WGS.hk=['island adventure',()=>`<div class='card'><h3>🏝️ island adventure</h3><p>${S.hk.daily.filter(t=>t.done&&t.done[gday()]).length} / ${S.hk.daily.length} dailies · gifts ${hkGifted()} / ${S.hk.friends.length} · 🔥 ${hkStreak()}</p><button class='btn' onclick='htab="today";go("hk")'>open tracker</button></div>`];
 ['dbt','hk'].forEach(k=>{if(!S.hw.find(w=>w.id==k))S.hw.push({id:k,on:1,w:0})});
+/* ===== workouts: library, video player, guided timers ===== */
+S.fit=Object.assign({ws:[],log:[],beep:1,vib:1,wake:1,ready:5,iv:{w:40,r:20,n:8}},S.fit);
+let fzTab='ws',fzEd=0,fzX=0,fzR=null,fzIv=0,fzAC=null,fzWL=null;
+const fzW=id=>S.fit.ws.find(w=>w.id==id),fzE=(w,id)=>w.ex.find(x=>x.id==id);
+const fzMM=s=>{s=Math.max(0,Math.round(s));return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+const fzSets=x=>Math.max(1,+x.sets||1);
+const fzTot=w=>w.ex.reduce((t,x,i)=>{const n=fzSets(x);return t+n*(x.type=='time'?+x.secs||0:(+x.reps||10)*3)+(n-(i==w.ex.length-1?1:0))*(+x.rest||0)},0);
+const fzMin=w=>Math.max(1,Math.round(fzTot(w)/60));
+/* video storage (uploaded files live in indexedDB next to the songs) */
+const fzIdbSet=async(k,v)=>{const d=await idb();return new Promise((r,j)=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=()=>r();t.onerror=t.onabort=()=>j(t.error)})};
+const fzIdbDel=async k=>{try{(await idb()).transaction('a','readwrite').objectStore('a').delete(k)}catch(x){}delete fzBlob[k]};
+const fzBlob={};
+const fzParse=u=>{u=(u||'').trim();let m;
+ if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))return{k:'yt',id:m[1]};
+ if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{k:'vm',id:m[1]};
+ if(/^https?:\/\//i.test(u))return{k:'url',u};return null};
+const fzVid=(v,auto)=>{if(!v)return'';
+ if(v.k=='yt')return `<iframe class="fv" src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1&modestbranding=1${auto?`&autoplay=1&mute=1&loop=1&playlist=${v.id}`:''}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+ if(v.k=='vm')return `<iframe class="fv" src="https://player.vimeo.com/video/${v.id}?playsinline=1${auto?'&autoplay=1&muted=1&loop=1':''}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+ if(v.k=='url')return `<video class="fv" src="${e(v.u)}" controls playsinline loop muted ${auto?'autoplay':''}></video>`;
+ return `<video class="fv" data-fv="${e(v.key)}" controls playsinline loop muted ${auto?'autoplay':''}></video>`};
+const fzHy=async()=>{for(const el of document.querySelectorAll('video[data-fv]:not([data-h])')){el.dataset.h=1;const k=el.dataset.fv;
+ if(!fzBlob[k]){const b=await idbGet(k);if(!b){const p=document.createElement('p');p.className='soft';p.style.padding='12px';p.textContent='video file not found on this device';el.replaceWith(p);continue}fzBlob[k]=URL.createObjectURL(b)}
+ el.src=fzBlob[k];if(el.hasAttribute('autoplay'))el.play().catch(()=>{})}};
+new MutationObserver(fzHy).observe(document.body,{childList:true,subtree:true});
+/* sound, vibration, screen wake */
+const fzBeep=(f,d)=>{if(!S.fit.beep)return;try{fzAC=fzAC||new(window.AudioContext||window.webkitAudioContext)();if(fzAC.state=='suspended')fzAC.resume();const o=fzAC.createOscillator(),g=fzAC.createGain(),t=fzAC.currentTime;o.frequency.value=f;o.connect(g);g.connect(fzAC.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(x){}};
+const fzVib=p=>{try{S.fit.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(x){}};
+const fzWLon=async()=>{try{if(S.fit.wake&&navigator.wakeLock&&fzR&&!document.hidden)fzWL=await navigator.wakeLock.request('screen')}catch(x){}};
+const fzWLoff=()=>{try{fzWL&&fzWL.release()}catch(x){}fzWL=null};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fzR&&fzR.ph!='done')fzWLon()});
+/* library actions */
+const fzNew=()=>{const n=val('fzn');if(!n)return;const w={id:uid(),n,e:val('fze')||'💪',nt:'',ex:[]};S.fit.ws.push(w);fzEd=w.id;fzX=0;save();re()};
+const fzDelW=id=>{if(!confirm('delete this workout?'))return;const w=fzW(id);w.ex.forEach(x=>x.v&&x.v.k=='file'&&fzIdbDel(x.v.key));S.fit.ws=S.fit.ws.filter(x=>x.id!=id);if(fzEd==id)fzEd=0;save();re()};
+const fzDup=async id=>{const c=JSON.parse(JSON.stringify(fzW(id)));c.id=uid();c.n+=' (copy)';for(const x of c.ex){x.id=uid();if(x.v&&x.v.k=='file'){const b=await idbGet(x.v.key),k='fv'+uid();if(b){try{await fzIdbSet(k,b);x.v.key=k}catch(z){x.v=null}}else x.v=null}}S.fit.ws.push(c);save();re()};
+const fzAdd=()=>{const w=fzW(fzEd),n=val('fzx');if(!n)return;const x={id:uid(),n,type:'time',secs:30,reps:10,sets:1,rest:15,ins:'',v:null};w.ex.push(x);fzX=x.id;save();re()};
+const fzSet=(id,k,v,r)=>{const x=fzE(fzW(fzEd),id);x[k]=(k=='n'||k=='ins'||k=='type')?v:Math.max(0,+v||0);if(k=='n'&&!x.n.trim())x.n='exercise';save();if(r)re()};
+const fzRm=id=>{if(!confirm('remove this exercise?'))return;const w=fzW(fzEd),x=fzE(w,id);if(x.v&&x.v.k=='file')fzIdbDel(x.v.key);w.ex=w.ex.filter(z=>z.id!=id);save();re()};
+const fzSetV=(id,v)=>{const x=fzE(fzW(fzEd),id);if(x.v&&x.v.k=='file'&&!(v&&v.key==x.v.key))fzIdbDel(x.v.key);x.v=v;save();re()};
+const fzUp=id=>{const i=document.createElement('input');i.type='file';i.accept='video/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;const key='fv'+uid();try{await fzIdbSet(key,f)}catch(x){return alert('Not enough storage for this video. Try a shorter clip or paste a link instead.')}fzSetV(id,{k:'file',key,n:f.name,sz:f.size})};i.click()};
+const fzLink=id=>{const u=prompt('paste a youtube, vimeo or direct video link');if(!u)return;const v=fzParse(u);if(!v)return alert('that doesn’t look like a web link');fzSetV(id,v)};
+const fzLogRm=id=>{S.fit.log=S.fit.log.filter(l=>l.id!=id);save();re()};
+/* library screens */
+const fzNum=(x,k,l)=>`<label class='soft' style='display:flex;flex-direction:column;gap:2px;font-size:12px'>${l}<input type='number' inputmode='numeric' min='0' value='${+x[k]||0}' style='width:84px' onchange='fzSet(${x.id},"${k}",this.value)'></label>`;
+const fzForm=x=>`<div style='padding:8px 0 4px 26px'>
+<div class='row' style='flex-wrap:wrap'><input value="${e(x.n)}" onchange='fzSet(${x.id},"n",this.value,1)' style='flex:2;min-width:160px'><select style='width:auto' onchange='fzSet(${x.id},"type",this.value,1)'><option value='time' ${x.type=='time'?'selected':''}>timed</option><option value='reps' ${x.type=='reps'?'selected':''}>reps</option></select></div>
+<div class='row' style='flex-wrap:wrap;align-items:flex-end'>${x.type=='time'?fzNum(x,'secs','seconds'):fzNum(x,'reps','reps')}${fzNum(x,'sets','sets')}${fzNum(x,'rest','rest (s)')}</div>
+<p class='soft' style='margin:8px 0 2px'>instructions</p><textarea style='min-height:90px' placeholder='how to do it, form cues, what to watch for…' onchange='fzSet(${x.id},"ins",this.value)'>${e(x.ins)}</textarea>
+<p class='soft' style='margin:8px 0 2px'>video</p>${x.v?`<div class='fvw' style='max-width:420px'>${fzVid(x.v)}</div><p class='soft' style='margin:0'>${x.v.k=='file'?`📁 ${e(x.v.n)} · ${(x.v.sz/1048576).toFixed(1)} MB`:'🔗 '+({yt:'youtube',vm:'vimeo',url:'video link'})[x.v.k]}</p>`:''}
+<div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='fzUp(${x.id})'>${x.v?'replace':'upload'} video</button><button class='btn ghost' onclick='fzLink(${x.id})'>paste link</button>${x.v?`<button class='btn ghost' onclick='fzSetV(${x.id},null)'>remove video</button>`:''}</div></div>`;
+const fzRow=x=>{const o=fzX==x.id,go_=`fzX=${o?0:x.id};re()`,sum=(x.type=='time'?`${+x.secs||0}s`:`${+x.reps||0} reps`)+(fzSets(x)>1?` × ${fzSets(x)} sets`:'')+(+x.rest?` · rest ${+x.rest}s`:'');
+ return `<div class='sit' data-id='${x.id}' style='border-bottom:1px dotted var(--line);padding:6px 0'><div class='row' style='margin:0'>${DH}<span style='flex:1;min-width:0;cursor:pointer' onclick='${go_}'><b>${e(x.n)}</b> ${x.v?'🎬':''}${x.ins?' 📝':''}<br><small class='soft'>${sum}</small></span><button class='x' onclick='${go_}'>${o?'▴':'▾'}</button><button class='x' onclick='fzRm(${x.id})'>×</button></div>${o?fzForm(x):''}</div>`};
+const fzEdit=w=>`<div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='fzEd=0;fzX=0;re()'>‹ all workouts</button><button class='btn' onclick='fzStart(${w.id})' ${w.ex.length?'':'disabled'}>▶ start</button></div>
+<div class='card'><div class='row'><input value="${e(w.e)}" style='width:64px' onchange='fzW(${w.id}).e=this.value||"💪";save()'><input value="${e(w.n)}" style='flex:1' onchange='fzW(${w.id}).n=this.value||"workout";save()'></div><textarea style='min-height:60px' placeholder='notes (equipment, goal…)' onchange='fzW(${w.id}).nt=this.value;save()'>${e(w.nt)}</textarea><p class='soft' style='margin:0'>${w.ex.length} exercises · about ${fzMin(w)} min</p></div>
+<div style='height:14px'></div><div class='card'><h3>exercises</h3><p class='soft' style='margin:0'>tap one to edit it. drag ⠿ to reorder.</p><div class='sortable' data-k='fit.ws.${w.id}.ex'>${w.ex.map(fzRow).join('')}</div><div class='row'><input id='fzx' placeholder='add an exercise (e.g. squats)' onkeydown="event.key=='Enter'&&fzAdd()"><button class='btn' onclick='fzAdd()'>+</button></div></div>`;
+const fzList=()=>`<div class='card'><h3>new workout</h3><div class='row'><input id='fze' placeholder='💪' style='width:64px'><input id='fzn' placeholder='e.g. leg day, morning stretch' onkeydown="event.key=='Enter'&&fzNew()"><button class='btn' onclick='fzNew()'>create</button></div></div><div style='height:14px'></div>
+<div class='grid'>${S.fit.ws.map(w=>`<div class='card'><h3>${e(w.e)} ${e(w.n)}</h3><p class='soft' style='margin:0'>${w.ex.length} exercises · about ${fzMin(w)} min</p>${w.nt?`<p class='soft'>${e(w.nt)}</p>`:''}<div class='row' style='flex-wrap:wrap'><button class='btn' onclick='fzStart(${w.id})' ${w.ex.length?'':'disabled'}>▶ start</button><button class='btn ghost' onclick='fzEd=${w.id};re()'>edit</button><button class='btn ghost' onclick='fzDup(${w.id})'>copy</button><button class='x' onclick='fzDelW(${w.id})'>×</button></div></div>`).join('')||`<p class='soft'>no workouts yet. make one above, then add exercises with instructions and videos ♡</p>`}</div>`;
+const fzNi=(id,l,v)=>`<label class='soft' style='display:flex;flex-direction:column;gap:2px;font-size:12px'>${l}<input id='${id}' type='number' inputmode='numeric' min='0' value='${v}' style='width:84px'></label>`;
+let fzSw={t0:0,acc:0,iv:0};
+const fzSwT=()=>fzSw.acc+(fzSw.t0?Date.now()-fzSw.t0:0);
+const fzSwTxt=()=>{const t=fzSwT();return (t/6e4|0)+':'+String(Math.floor(t/1000%60)).padStart(2,'0')+'.'+Math.floor(t%1000/100)};
+const fzSwGo=()=>{if(fzSw.t0){fzSw.acc+=Date.now()-fzSw.t0;fzSw.t0=0;clearInterval(fzSw.iv)}else{fzSw.t0=Date.now();fzSw.iv=setInterval(()=>{const d=$('#fzsw');if(d)d.textContent=fzSwTxt()},100)}};
+const fzSwReset=()=>{clearInterval(fzSw.iv);fzSw={t0:0,acc:0,iv:0};const d=$('#fzsw');if(d)d.textContent=fzSwTxt()};
+const fzTimer=()=>{const v=S.fit.iv;return `<div class='grid'><div class='card'><h3>interval timer</h3><p class='soft' style='margin:0'>work and rest rounds, with beeps</p><div class='row' style='flex-wrap:wrap;align-items:flex-end'>${fzNi('izw','work (s)',v.w)}${fzNi('izr','rest (s)',v.r)}${fzNi('izn','rounds',v.n)}<button class='btn' onclick='fzInt()'>start</button></div></div>
+<div class='card'><h3>countdown</h3><div class='row' style='flex-wrap:wrap'>${[30,60,90,120,300,600].map(s=>`<button class='btn ghost' onclick='fzCd(${s})'>${fzMM(s)}</button>`).join('')}</div><div class='row' style='align-items:flex-end'>${fzNi('czm','min','')}${fzNi('czs','sec','')}<button class='btn' onclick='fzCd()'>start</button></div></div>
+<div class='card'><h3>stopwatch</h3><div class='big' id='fzsw'>${fzSwTxt()}</div><div class='row' style='justify-content:center'><button class='btn' onclick='fzSwGo()'>start / pause</button><button class='btn ghost' onclick='fzSwReset()'>reset</button></div></div></div>`};
+const fzAct=d=>S.fit.log.some(l=>l.d==d);
+const fzStreak=()=>{let d=iso(new Date()),n=0;if(!fzAct(d))d=addD(d,-1);while(fzAct(d)){n++;d=addD(d,-1)}return n};
+const fzWeekN=()=>{const m=new Date();m.setDate(m.getDate()-((m.getDay()+6)%7));const s=iso(m);return S.fit.log.filter(l=>l.d>=s).length};
+const fzHist=()=>{const L=S.fit.log,mins=Math.round(L.reduce((a,l)=>a+(+l.secs||0),0)/60);return `<div class='grid'><div class='card'><h3>this week</h3><div class='big'>${fzWeekN()}</div><p class='soft' style='text-align:center;margin:0'>workouts · 🔥 ${fzStreak()} day streak</p></div><div class='card'><h3>all time</h3><div class='big'>${L.length}</div><p class='soft' style='text-align:center;margin:0'>workouts · ${mins} min total</p></div></div><div style='height:14px'></div>
+<div class='card'><h3>history</h3>${L.slice(0,60).map(l=>`<div class='item'><span>${e(l.e)} <b>${e(l.n)}</b><br><small class='soft'>${l.d} · ${fzMM(l.secs)}</small></span><button class='x' onclick='fzLogRm(${l.id})'>×</button></div>`).join('')||`<p class='soft'>finish a workout and it shows up here ♡</p>`}</div>`};
+const fzChk=(k,l)=>`<label class='row soft'><input type='checkbox' style='width:auto' ${S.fit[k]?'checked':''} onchange='S.fit.${k}=this.checked?1:0;save()'> ${l}</label>`;
+const fzSettings=()=>`<div class='grid'><div class='card'><h3>timer settings</h3>${fzChk('beep','beeps and a chime')}${fzChk('vib','vibrate (phones)')}${fzChk('wake','keep the screen on during a workout')}<p class='soft' style='margin:8px 0 2px'>get-ready countdown (seconds)</p><input type='number' inputmode='numeric' value='${+S.fit.ready||0}' style='width:90px' onchange='S.fit.ready=Math.max(0,+this.value||0);save()'></div>
+<div class='card'><h3>about videos</h3><p class='soft' style='margin:0'>uploaded videos stay saved on this device only, they are not part of the backup file. youtube, vimeo and direct video links play right in the app. short clips work best.</p></div></div>`;
+P.fit=()=>{const w=fzEd&&fzW(fzEd);return `<div class='pad'><h2>workouts</h2>${w?'':`<div class='tabs'>${[['ws','my workouts'],['timer','timers'],['log','history'],['set','settings']].map(([k,n])=>`<button class='btn ${fzTab==k?'':'ghost'}' onclick='fzTab="${k}";re()'>${n}</button>`).join('')}</div>`}${w?fzEdit(w):{ws:fzList,timer:fzTimer,log:fzHist,set:fzSettings}[fzTab]()}</div>`};
+/* ===== guided player ===== */
+const fzStart=id=>{const w=fzW(id);if(w&&w.ex.length)fzPlay(w)};
+const fzInt=()=>{const w=+val('izw')||40,r=+val('izr')||0,n=Math.max(1,+val('izn')||1);S.fit.iv={w,r,n};save();fzPlay({n:'interval timer',e:'⏱',ex:[{id:1,n:'work',type:'time',secs:w,reps:0,sets:n,rest:r,ins:'',v:null}]},{log:1})};
+const fzCd=s=>{s=s||((+val('czm')||0)*60+(+val('czs')||0));if(!s)return;fzPlay({n:'timer',e:'⏱',ex:[{id:1,n:'countdown',type:'time',secs:s,reps:0,sets:1,rest:0,ins:'',v:null}]},{log:0,ready:0})};
+const fzPlay=(w,o={})=>{try{fzAC=fzAC||new(window.AudioContext||window.webkitAudioContext)();fzAC.resume&&fzAC.resume()}catch(x){}
+ if(fzR)fzClose();
+ const d=document.createElement('div');d.id='fitov';
+ d.innerHTML=`<div class='wob'><div class='woh'><b id='fzn2'></b><span class='soft' id='fzp'></span><button class='x' onclick='fzEnd()' title='end'>✕</button></div><div id='fzpb'></div><div id='fzvid' class='fvw' style='display:none'></div><div id='fztt' style='text-align:center;margin-top:8px'></div><div class='big' id='fztm'></div><div id='fzctl' class='row' style='justify-content:center;gap:14px'></div><details id='fzd' open style='margin-top:10px'><summary class='soft'>instructions</summary><div id='fzins' style='margin-top:6px'></div></details></div>`;
+ document.body.appendChild(d);document.body.style.overflow='hidden';
+ fzR={w,log:o.log??1,i:0,s:0,ni:0,ns:0,ph:'ready',end:0,left:0,pause:0,pm:0,p0:0,t0:Date.now(),wst:0,vk:null,lt:0};
+ const rd=o.ready??(+S.fit.ready||0);
+ if(rd>0){fzR.end=Date.now()+rd*1000;fzBeep(660,.15)}else fzWork();
+ fzWLon();clearInterval(fzIv);fzIv=setInterval(fzTick,200);fzRender()};
+const fzWork=()=>{const R=fzR,x=R.w.ex[R.i];R.ph='work';R.lt=0;R.wst=Date.now();R.end=x.type=='time'?Date.now()+Math.max(1,+x.secs||1)*1000:0;fzBeep(880,.35);fzVib(120);fzRender()};
+const fzNext=()=>{const R=fzR;if(!R||R.ph=='done')return;
+ if(R.ph=='ready'){R.i=0;R.s=0;return fzWork()}
+ if(R.ph=='work'){const x=R.w.ex[R.i];let ni=R.i,ns=R.s+1;if(ns>=fzSets(x)){ni++;ns=0}
+  if(ni>=R.w.ex.length)return fzFin();
+  R.ni=ni;R.ns=ns;const r=+x.rest||0;if(!r){R.i=ni;R.s=ns;return fzWork()}
+  R.ph='rest';R.lt=0;R.pause=0;R.end=Date.now()+r*1000;fzBeep(520,.18);setTimeout(()=>fzBeep(520,.18),240);fzVib([60,40,60]);return fzRender()}
+ if(R.ph=='rest'){R.i=R.ni;R.s=R.ns;return fzWork()}};
+const fzBack=()=>{const R=fzR;if(!R||R.ph=='ready'||R.ph=='done')return;
+ if(R.ph=='work'&&Date.now()-R.wst<3000){if(R.s>0)R.s--;else if(R.i>0){R.i--;R.s=fzSets(R.w.ex[R.i])-1}}
+ R.pause=0;fzWork()};
+const fzPause=()=>{const R=fzR;if(R.pause){R.pm+=Date.now()-R.p0;R.pause=0;if(R.end)R.end=Date.now()+R.left}else{R.pause=1;R.p0=Date.now();R.left=R.end?Math.max(0,R.end-Date.now()):0}fzRender()};
+const fzPlus=()=>{const R=fzR;if(R.pause)R.left+=15000;else R.end+=15000;R.lt=0;fzTime()};
+const fzTick=()=>{const R=fzR;if(!R||R.pause||R.ph=='done'||!R.end)return;const l=Math.ceil((R.end-Date.now())/1000);
+ if(l!=R.lt){R.lt=l;if(l>0){fzTime();if(l<=3){fzBeep(700,.12);fzVib(30)}}}
+ if(l<=0)fzNext()};
+const fzFin=()=>{const R=fzR;R.ph='done';clearInterval(fzIv);fzWLoff();R.secs=Math.round((Date.now()-R.t0-R.pm)/1000);
+ if(R.log){S.fit.log.unshift({id:uid(),d:iso(new Date()),n:R.w.n,e:R.w.e,secs:R.secs});save()}
+ fzBeep(880,.25);setTimeout(()=>fzBeep(1100,.25),260);setTimeout(()=>fzBeep(1320,.4),520);fzVib([200,100,200]);fzRender()};
+const fzClose=()=>{clearInterval(fzIv);fzWLoff();const o=$('#fitov');if(o)o.remove();document.body.style.overflow='';fzR=null;if(pg=='fit')re()};
+const fzEnd=()=>{if(fzR.ph=='done'||confirm('end this workout?'))fzClose()};
+const fzTime=()=>{const R=fzR,t=$('#fztm');if(!R||!t)return;const x=R.w.ex[R.i];
+ t.textContent=R.ph=='work'&&x.type!='time'?(+x.reps?x.reps+' reps':'go'):fzMM(Math.ceil((R.pause?R.left:R.end-Date.now())/1000))};
+const fzRender=()=>{const R=fzR,o=$('#fitov');if(!R||!o)return;
+ if(R.ph=='done'){o.className='';o.innerHTML=`<div class='wob' style='text-align:center;padding-top:12vh'><div style='font-size:64px'>🎉</div><h2>${R.log?'nice work ♡':'time’s up ♡'}</h2><p class='soft'>${e(R.w.n)} · ${fzMM(R.secs)}</p><button class='btn' onclick='fzClose()'>done</button></div>`;return}
+ const rest=R.ph=='rest',ix=rest?R.ni:R.i,st=(rest?R.ns:R.s),x=R.w.ex[ix],n=fzSets(x),reps=R.ph=='work'&&x.type!='time',
+  tot=R.w.ex.reduce((a,z)=>a+fzSets(z),0),pos=R.w.ex.slice(0,ix).reduce((a,z)=>a+fzSets(z),0)+st,
+  nm=x.n+(n>1?` · set ${st+1}/${n}`:'');
+ o.className=R.ph=='work'?'':'rest';
+ const key=x.id+JSON.stringify(x.v||0);
+ if(R.vk!==key){R.vk=key;const v=$('#fzvid');v.innerHTML=x.v?fzVid(x.v,1):'';v.style.display=x.v?'':'none';$('#fzins').innerHTML=x.ins?`<div style='white-space:pre-wrap;overflow-wrap:anywhere'>${e(x.ins)}</div>`:`<span class='soft'>no instructions for this one</span>`;$('#fzd').style.display=R.w.ex.some(z=>z.ins)?'':'none'}
+ $('#fzn2').textContent=R.w.e+' '+R.w.n;$('#fzp').textContent=`${Math.min(tot,pos+(rest?0:1))}/${tot}`;$('#fzpb').innerHTML=bar(pos/tot);
+ $('#fztt').innerHTML=`<b style='font:700 28px var(--hf);color:var(--rose)'>${R.pause?'paused':R.ph=='ready'?'get ready':rest?'rest':reps?'do it':'go'}</b><br><span>${rest||R.ph=='ready'?'up next: ':''}${e(nm)}</span>`;
+ fzTime();
+ $('#fzctl').innerHTML=`<button class='pb' style='font-size:34px' onclick='fzBack()' title='back'>⏮</button>${reps?`<button class='btn' style='padding:14px 26px;font-size:18px' onclick='fzNext()'>✓ set done</button>`:`<button class='pb' style='font-size:46px' onclick='fzPause()'>${R.pause?'▶':'⏸'}</button>`}${reps?'':`<button class='pb' style='font-size:34px' onclick='fzNext()' title='skip'>⏭</button>`}${rest&&!R.pause?`<button class='btn ghost' onclick='fzPlus()'>+15s</button>`:''}`};
+/* hook into the app: page, dashboard widget, nav position */
+WGS.fit=['workouts',()=>`<div class='card'><h3>💪 workouts</h3><p>${fzWeekN()} this week · 🔥 ${fzStreak()} day streak</p><button class='btn' onclick='fzTab="ws";fzEd=0;go("fit")'>open workouts</button></div>`];
+if(!S.hw.find(w=>w.id=='fit'))S.hw.push({id:'fit',on:1,w:0});
+if(S.order.length&&!S.order.includes('fit')){const i=S.order.indexOf('custom');S.order.splice(i<0?S.order.length:i,0,'fit')}
 applyTheme();
 go();
 const bk=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='planner-backup.json';a.click()};
