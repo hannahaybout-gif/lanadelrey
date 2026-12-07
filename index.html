@@ -127,7 +127,7 @@ details summary{cursor:pointer;padding:4px 0}
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={quote:'soft girl era ♡',avatar:'',cover:'',todos:[],diary:[],sched:{},agenda:[],subjects:[],notes:[],wish:[],boards:[{id:1,n:'my vibe',imgs:[]}],songs:[],habits:[],photos:[],cv:{},pn:{},order:[],hide:{},th:{},app:'my planner ♡',title:'dashboard ♡',hf:'Cormorant Garamond',bf:'Quicksand',mode:'auto',cs:'dotted',evs:[],wk:{},wset:{},cats:[{id:1,n:'school',e:'📚',c:'#a78bcf'},{id:2,n:'self-care',e:'🛁',c:'#d98fa0'},{id:3,n:'social',e:'🥂',c:'#d4a94a'},{id:4,n:'work',e:'💼',c:'#6fa3d6'},{id:5,n:'fitness',e:'🏃',c:'#7fa88a'}]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('cq')||'{}'))}catch(x){}
-const save=()=>{try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
+const save=()=>{if(window.cqLock)return;try{localStorage.setItem('cq',JSON.stringify(S));if(window.cqReady)gSoon()}catch(x){alert('Storage is full. Remove a few images to free space.')}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),T=iso(new Date());
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],TD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
 const DEF={home:['🎀','dashboard'],week:['🌼','my week'],habit:['🌷','habits'],french:['🇫🇷','français'],trk:['📊','trackers'],lists:['📝','my lists'],dbt:['🪷','DBT diary'],hk:['🏝️','island adventure'],fit:['💪','workouts'],act:['📍','activity log'],nk:['✨','infinity nikki'],sleep:['😴','sleep'],ex:['💸','money'],eat:['🍽️','meal log'],diary:['📖','diary'],sched:['🌸','weekly routine'],todo:['🍓','to-do'],agenda:['🗓','agenda'],study:['📚','study'],notes:['🤍','notes'],mood:['📌','pin boards'],wish:['🛍','wishlist'],music:['🎧','music'],custom:['⚙️','customize']};
@@ -197,7 +197,7 @@ const addImgs=()=>{const i=document.createElement('input');i.type='file';i.accep
 const au=$('#au');let cur=-1;
 const addSong=()=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.multiple=true;i.onchange=async()=>{for(const f of i.files){const id=Date.now()+Math.random();await idbPut(id,f);S.songs.push({id,n:f.name.replace(/\.[^.]+$/,'')})}save();re()};i.click()};
 const addLink=()=>{const u=prompt('paste a direct audio link (mp3)');if(u){S.songs.push({id:Date.now(),n:prompt('song name?')||'my song',u});save();re()}};
-const play=async i=>{const s=S.songs[i];if(!s)return;let src=s.u;if(!src){const b=await idbGet(s.id);if(!b)return alert('song file not found on this device');src=URL.createObjectURL(b)}cur=i;au.src=src;au.play();$('#nm').textContent=s.n;if(pg=='music')re()};
+const play=async i=>{const s=S.songs[i];if(!s)return;let src=s.u;if(!src){const b=s.g?await gSong(s):await idbGet(s.id);if(!b)return s.g?0:alert('song file not found on this device');src=URL.createObjectURL(b)}cur=i;au.src=src;au.play().catch(()=>{});$('#nm').textContent=s.n;if(pg=='music')re()};
 const toggle=()=>au.src?(au.paused?au.play():au.pause()):play(0);
 const step=d=>S.songs.length&&play((cur+d+S.songs.length)%S.songs.length);
 au.onplay=()=>$('#pp').textContent='⏸';au.onpause=()=>$('#pp').textContent='▶';au.onended=()=>step(1);
@@ -599,7 +599,7 @@ WGS.act=['activity today',()=>`<div class='card'><h3>📍 activity today</h3>${S
 ['fit','act'].forEach(k=>{if(!S.hw.find(w=>w.id==k))S.hw.push({id:k,on:1,w:0})});
 /* ===== image store (IndexedDB) ===== */
 const IM={};const imUrl=id=>IM[id]||'';
-const idbSet=(k,v)=>idb().then(d=>new Promise(r=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=()=>r(1);t.onerror=t.onabort=()=>r(0)})).catch(()=>0);
+const idbSet=(k,v)=>window.cqLock&&String(k).startsWith('jp')?Promise.resolve(0):idb().then(d=>(window.cqReady&&String(k).startsWith('jp')&&gSoon(),d)).then(d=>new Promise(r=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=()=>r(1);t.onerror=t.onabort=()=>r(0)})).catch(()=>0);
 const d2b=d=>{const[h,b]=d.split(','),m=h.match(/:(.*?);/)[1],bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:m})};
 const imgBlob=(f,w)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>r(b),'image/jpeg',.82)};i.onerror=()=>r(null);i.src=URL.createObjectURL(f)});
 const addImgFile=async(f,w)=>{const b=await imgBlob(f,w);if(!b)return null;const id=uid();if(await idbSet('im'+id,b)){IM[id]=URL.createObjectURL(b);return {iid:id}}return {src:await img(f,w)}};
@@ -910,7 +910,77 @@ if(!S.hw.find(w=>w.id=='eat'))S.hw.push({id:'eat',on:1,w:0});
 applyTheme();
 go();
 const bk=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='planner-backup.json';a.click()};
-const rs=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{Object.assign(S,JSON.parse(await i.files[0].text()));save();applyTheme();go()}catch(x){alert('That file could not be read')}};i.click()};
+const rs=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text()),jp=d._jp;delete d._jp;if(jp)for(const[id,v]of Object.entries(jp))await gStore('jp'+id,v);Object.assign(S,d);save();if(jp)return location.reload();applyTheme();go()}catch(x){alert('That file could not be read')}};i.click()};
+/* ===== google drive: sync + music ===== */
+const GSC='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file',GAPI='https://www.googleapis.com/drive/v3/files',GUP='https://www.googleapis.com/upload/drive/v3/files',GMAIN='planner-data.json';
+const gLoad=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(x){return{}}};
+let GC=gLoad('cqg'),GM=gLoad('cqgm'),GT_=null,gTC=null,gBusy=0,gTm=0,gMsg='';
+try{const t=JSON.parse(sessionStorage.getItem('cqgt'));if(t&&t.exp>Date.now())GT_=t}catch(x){}
+const gMeta=()=>localStorage.setItem('cqgm',JSON.stringify(GM));
+const gOn=()=>GT_&&GT_.exp>Date.now();
+const gSay=m=>{gMsg=m;const s=$('#gst');if(s)s.textContent=m;gChip()};
+const gScript=src=>new Promise((r,j)=>{if(document.querySelector(`script[src="${src}"]`))return r();const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=()=>{s.remove();j(new Error('could not reach Google. are you online?'))};document.head.appendChild(s)});
+const gPrep=async()=>{if(!GC.cid||gTC)return;await gScript('https://accounts.google.com/gsi/client');gTC=google.accounts.oauth2.initTokenClient({client_id:GC.cid,scope:GSC,callback:()=>{}})};
+/* must be called directly from a tap, or the sign-in popup gets blocked */
+const gSignIn=then=>{if(!GC.cid)return alert('add your Client ID in customize first ♡');if(!gTC){gPrep().catch(x=>gSay(x.message));return alert('still loading Google, tap again in a second ♡')}
+ gTC.callback=r=>{if(r.error)return gSay('sign-in did not finish: '+r.error);if(!google.accounts.oauth2.hasGrantedAllScopes(r,...GSC.split(' ')))return alert('please tick both Drive boxes so sync and music can work ♡');
+  GT_={t:r.access_token,exp:Date.now()+(r.expires_in-60)*1000};sessionStorage.setItem('cqgt',JSON.stringify(GT_));GM.on=1;gMeta();gSay('connected ♡');(then||gSync)()};
+ gTC.error_callback=x=>gSay('sign-in window closed or blocked ('+x.type+')');gTC.requestAccessToken({prompt:''})};
+const gF=async(url,o={})=>{if(!gOn())throw new Error('tap connect to sign in again');const r=await fetch(url,{...o,cache:'no-store',headers:{...(o.headers||{}),Authorization:'Bearer '+GT_.t}});
+ if(r.status==401){GT_=null;sessionStorage.removeItem('cqgt');throw new Error('tap connect to sign in again')}if(!r.ok)throw new Error('Google Drive error '+r.status);return r};
+const gList=async()=>{let a=[],p='';do{const j=await(await gF(`${GAPI}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,md5Checksum,modifiedTime,mimeType)${p?'&pageToken='+p:''}`)).json();a=a.concat(j.files||[]);p=j.nextPageToken}while(p);return a.sort((x,y)=>x.modifiedTime<y.modifiedTime?1:-1)};
+const gPut=async(name,blob,id)=>{const type=blob.type||'application/octet-stream';
+ const s=await gF(`${GUP}${id?'/'+id:''}?uploadType=resumable&fields=id,md5Checksum`,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Type':type},body:JSON.stringify(id?{}:{name,parents:['appDataFolder']})});
+ return(await gF(s.headers.get('Location'),{method:'PUT',headers:{'Content-Type':type},body:blob})).json()};
+const gKeys=async()=>{const d=await idb();return new Promise((r,j)=>{const q=d.transaction('a').objectStore('a').getAllKeys();q.onsuccess=()=>r(q.result.map(String));q.onerror=j})};
+const gSnap=async()=>{const jp={};for(const p of(S.jr&&S.jr.pages)||[]){const v=JP[p.id]||await idbGet('jp'+p.id);if(v)jp[p.id]=v}return JSON.stringify({v:1,S,jp})};
+const gHash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const gPush=async(snap,hash,files,main)=>{const have=new Set(files.map(f=>f.name));
+ for(const k of await gKeys()){if(!k.startsWith('im')||have.has(k))continue;const b=await idbGet(k);if(b){gSay('saving pictures…');await gPut(k,b)}}
+ const r=await gPut(GMAIN,new Blob([snap],{type:'application/json'}),main&&main.id);GM.md5=r.md5Checksum;GM.hash=hash;GM.at=Date.now();gMeta()};
+const gStore=async(k,v)=>{const d=await idb();return new Promise((r,j)=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=r;t.onerror=t.onabort=()=>j(new Error('not enough space on this device'))})};
+const gBackup=(data,jp)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,_jp:jp})],{type:'application/json'}));a.download='planner-backup.json';a.click()};
+const gRead=async main=>{const d=await(await gF(`${GAPI}/${main.id}?alt=media`)).json();if(!d||!d.S)throw new Error('the Drive copy could not be read');return d};
+const gPull=async(files,main)=>{const d=await gRead(main),have=new Set(await gKeys());
+ for(const f of files){if(!f.name.startsWith('im')||have.has(f.name))continue;gSay('getting pictures…');await gStore(f.name,await(await gF(`${GAPI}/${f.id}?alt=media`)).blob())}
+ window.cqLock=1;try{for(const[id,v]of Object.entries(d.jp||{}))await gStore('jp'+id,v);localStorage.setItem('cq',JSON.stringify(d.S))}catch(x){window.cqLock=0;throw new Error('not enough space on this device')}
+ GM.md5=main.md5Checksum;GM.hash=null;GM.fresh=1;GM.at=Date.now();gMeta();location.reload()};
+const gReady=async()=>{for(let n=0;!jready&&n<100;n++)await new Promise(r=>setTimeout(r,100));if(!jready)throw new Error('diary is still opening, try again')};
+const gAsk=()=>new Promise(r=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML=`<div class="card" style="max-width:360px"><h3>which one should I keep? ♡</h3><p>this device and your Google Drive have different versions.</p><div class="row" style="flex-wrap:wrap"><button class="btn" data-a="pull">use Drive’s</button><button class="btn" data-a="push">use this device’s</button><button class="btn ghost" data-a="">not now</button></div><p class="soft">the one you don’t keep is downloaded as a backup file first.</p></div>`;
+ o.onclick=ev=>{const a=ev.target.dataset.a;if(a!==undefined){o.remove();r(a)}};document.body.appendChild(o)});
+const gSync=async()=>{if(window.cqLock||!gOn())return;if(gBusy)return gSoon();gBusy=1;try{gSay('syncing…');await gReady();
+ const files=await gList(),main=files.find(f=>f.name==GMAIN),snap=await gSnap(),hash=await gHash(snap);
+ const mine=hash!=GM.hash,theirs=main&&main.md5Checksum!=GM.md5;
+ if(!main)await gPush(snap,hash,files);
+ else if(theirs&&mine){const a=await gAsk();if(a=='push'){const d=await gRead(main);gBackup(d.S,d.jp);await gPush(snap,hash,files,main)}else if(a=='pull'){const d=JSON.parse(snap);gBackup(d.S,d.jp);await gPull(files,main);return}else return gSay('sync paused. tap sync now when you’re ready')}
+ else if(theirs){await gPull(files,main);return}
+ else if(mine)await gPush(snap,hash,files,main);
+ gSay('saved to Drive ♡ '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}
+ catch(x){gSay('not synced: '+x.message)}finally{gBusy=0}};
+const gSoon=()=>{if(!GM.on)return;clearTimeout(gTm);gTm=setTimeout(()=>{if(gOn())gSync();else gChip()},4000)};
+/* little reminder button when sign-in has expired */
+const gChip=()=>{let c=$('#gchip');const need=GM.on&&!gOn();if(!need){if(c)c.remove();return}if(c)return;c=document.createElement('button');c.id='gchip';c.className='btn';c.textContent='☁ tap to sync';c.style.cssText='position:fixed;right:12px;bottom:84px;z-index:50';c.onclick=()=>gSignIn();document.body.appendChild(c);gPrep().catch(()=>{})};
+const gDisconnect=()=>{if(gOn()&&window.google)google.accounts.oauth2.revoke(GT_.t,()=>{});GT_=null;sessionStorage.removeItem('cqgt');GM={};gMeta();gSay('disconnected. your stuff is still on this device');re()};
+const gSetup=()=>{const c=val('gcid'),k=val('gkey');if(c&&!/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(c))return alert('that Client ID looks wrong. it ends in .apps.googleusercontent.com');GC={cid:c,key:k};localStorage.setItem('cqg',JSON.stringify(GC));gTC=null;GM={};gMeta();gPrep().catch(x=>gSay(x.message));alert('saved ♡ now tap connect')};
+const gCard=()=>`<div class="card"><h3>☁ Google Drive</h3><p class="soft" id="gst">${e(gMsg||(GM.at?'last synced '+new Date(GM.at).toLocaleString():'not connected yet'))}</p><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="gOn()?gSync():gSignIn()">${GM.on?'sync now':'connect'}</button>${GM.on?'<button class="btn ghost" onclick="gDisconnect()">disconnect</button>':''}</div><details ${GC.cid?'':'open'}><summary class="soft">one-time setup</summary><input id="gcid" placeholder="Client ID" value="${e(GC.cid||'')}"><input id="gkey" placeholder="API key (for music)" value="${e(GC.key||'')}"><button class="btn ghost" onclick="gSetup()">save keys</button></details></div>`;
+/* music from drive */
+const gPickMusic=()=>{if(!GC.cid||!GC.key){alert('add your Client ID and API key in customize first ♡');return}if(!gOn())return gSignIn(()=>{gSync();gSay('connected ♡');alert('connected! tap “add from Drive” again ♡')});
+ gScript('https://apis.google.com/js/api.js').then(()=>new Promise(r=>gapi.load('picker',r))).then(()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/flac,audio/x-flac,audio/webm').setIncludeFolders(true);
+  new google.picker.PickerBuilder().addView(v).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setOAuthToken(GT_.t).setDeveloperKey(GC.key).setAppId(GC.cid.split('-')[0]).setCallback(d=>{if(d.action!=google.picker.Action.PICKED)return;
+   for(const f of d.docs)if(!S.songs.some(s=>s.g==f.id))S.songs.push({id:uid(),g:f.id,n:f.name.replace(/\.[^.]+$/,'')});save();re()}).build().setVisible(true)}).catch(x=>alert(x.message))};
+const gSong=async s=>{let b=await idbGet('gd'+s.g);if(b)return b;if(!gOn()){gChip();alert('tap “☁ tap to sync” to sign in, then press play again ♡');return}
+ $('#nm').textContent='loading '+s.n+'…';try{b=await(await gF(`${GAPI}/${s.g}?alt=media`)).blob();await idbSet('gd'+s.g,b);return b}catch(x){$('#nm').textContent=s.n;alert('couldn’t get that song: '+x.message)}};
+const gMusic0=P.music,gCustom0=P.custom;
+P.music=()=>gMusic0().replace('<div class="row">','<div class="row" style="flex-wrap:wrap">').replace('+ add a link</button>','+ add a link</button><button class="btn" onclick="gPickMusic()">+ add from Drive</button>').replace('songs stay saved on this device.','uploads stay on this device. Drive songs show up on all your synced devices.');
+P.custom=()=>gCustom0().replace(/<\/div>\s*$/,gCard()+'</div>');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(gOn())gSync();else gChip()}else if(gOn())gSync()});
+addEventListener('online',gSoon);
+if(GC.cid)gPrep().catch(()=>{});
+if(pg=='music'||pg=='custom')re();
+const gBoot=async()=>{if(GM.fresh){await gReady();GM.hash=await gHash(await gSnap());GM.fresh=0;gMeta()}if(GM.on){gChip();if(gOn())gSync()}};
+setTimeout(()=>gBoot().catch(x=>gSay(x.message)),800);
+window.cqReady=1;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}
 </script></body></html>
