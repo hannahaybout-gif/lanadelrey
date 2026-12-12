@@ -217,7 +217,7 @@ details summary{cursor:pointer;padding:4px 0}
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={quote:'soft girl era ♡',avatar:'',cover:'',todos:[],diary:[],sched:{},agenda:[],subjects:[],notes:[],wish:[],boards:[{id:1,n:'my vibe',imgs:[]}],songs:[],habits:[],photos:[],cv:{},pn:{},order:[],hide:{},th:{},app:'my planner ♡',title:'dashboard ♡',hf:'Cormorant Garamond',bf:'Quicksand',mode:'auto',cs:'dotted',evs:[],wk:{},wset:{},cats:[{id:1,n:'school',e:'📚',c:'#a78bcf'},{id:2,n:'self-care',e:'🛁',c:'#d98fa0'},{id:3,n:'social',e:'🥂',c:'#d4a94a'},{id:4,n:'work',e:'💼',c:'#6fa3d6'},{id:5,n:'fitness',e:'🏃',c:'#7fa88a'}]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('cq')||'{}'))}catch(x){}
-const save=()=>{try{syncAll()}catch(x){console.error(x)}try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
+const save=()=>{try{syncAll()}catch(x){console.error(x)}try{window.cloudMark&&cloudMark()}catch(x){}try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),T=iso(new Date());
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],TD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
 const DEF={home:['🎀','dashboard'],week:['🌼','my week'],habit:['🌷','habits'],french:['🇫🇷','français'],trk:['📊','trackers'],lists:['📝','my lists'],dbt:['🪷','DBT diary'],hk:['🏝️','island adventure'],fit:['💪','workouts'],act:['📍','activity log'],nk:['✨','infinity nikki'],sleep:['😴','sleep'],ex:['💸','money'],eat:['🍽️','meal log'],diary:['📖','diary'],sched:['🌸','weekly routine'],todo:['🍓','to-do'],agenda:['🗓','agenda'],study:['📚','study'],notes:['🤍','notes'],mood:['📌','pin boards'],wish:['🛍','wishlist'],music:['🎧','music'],custom:['⚙️','customize']};
@@ -817,7 +817,7 @@ WGS.act=['activity today',()=>`<div class='card'><h3>📍 activity today</h3>${S
 ['fit','act'].forEach(k=>{if(!S.hw.find(w=>w.id==k))S.hw.push({id:k,on:1,w:0})});
 /* ===== image store (IndexedDB) ===== */
 const IM={};const imUrl=id=>IM[id]||'';
-const idbSet=(k,v)=>idb().then(d=>new Promise(r=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=()=>r(1);t.onerror=t.onabort=()=>r(0)})).catch(()=>0);
+const idbSet=(k,v)=>idb().then(d=>new Promise(r=>{const t=d.transaction('a','readwrite');t.objectStore('a').put(v,k);t.oncomplete=()=>{r(1);try{window.cloudIdb&&cloudIdb(k)}catch(x){}};t.onerror=t.onabort=()=>r(0)})).catch(()=>0);
 const d2b=d=>{const[h,b]=d.split(','),m=h.match(/:(.*?);/)[1],bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:m})};
 const imgBlob=(f,w)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>r(b),'image/jpeg',.82)};i.onerror=()=>r(null);i.src=URL.createObjectURL(f)});
 const addImgFile=async(f,w)=>{const b=await imgBlob(f,w);if(!b)return null;const id=uid();if(await idbSet('im'+id,b)){IM[id]=URL.createObjectURL(b);return {iid:id}}return {src:await img(f,w)}};
@@ -1273,4 +1273,127 @@ const bk=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new
 const rs=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{Object.assign(S,JSON.parse(await i.files[0].text()));save();applyTheme();go()}catch(x){alert('That file could not be read')}};i.click()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}
+</script>
+<script>
+/* ☁ cloud sync: keeps this planner the same on every device via a hidden app folder in the user's own google drive */
+(()=>{
+const CID='66333727626-5mkh46jm30pj311n7hdvfadqodhrmoo2.apps.googleusercontent.com';
+const SC='https://www.googleapis.com/auth/drive.appdata';
+const D='https://www.googleapis.com/drive/v3',U='https://www.googleapis.com/upload/drive/v3';
+const LOCAL_ONLY=['songs','liked','rec','pls']; /* audio files are too big to sync, so music stays per device */
+const BOOT=Date.now();
+const M1="found planner data synced from your other device.\n\nOK = use the synced data (this device's current planner is saved, you can undo it in customize)\nCancel = replace the synced data with this device's planner";
+const M2="this device and your other device both changed since the last sync.\n\nOK = use the synced data (this device's version is saved, you can undo it in customize)\nCancel = keep this device's version and overwrite the synced one";
+const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
+let meta=Object.assign({rev:0,h:0,sd:0,jr:{},dj:{}},lg('cq_sync')||{});
+const sm=()=>{try{localStorage.setItem('cq_sync',JSON.stringify(meta))}catch(x){}};
+let tok=lg('cq_tok'),busy=0,again=0,st='off',msg='',marks=0,tm=0,applying=0;
+const linked=()=>!!localStorage.getItem('cq_linked');
+const tokOk=()=>!!tok&&tok.exp>Date.now()+60000;
+const hsh=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+const snap=()=>{const o={};for(const k in S)if(!LOCAL_ONLY.includes(k))o[k]=S[k];return o};
+const walk=(o,f)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o))return o.forEach(x=>walk(x,f));for(const k in o){if(k==='iid'&&o[k])f(o[k]);else walk(o[k],f)}};
+const imgIds=(s,docs)=>{const r=new Set();walk(s,x=>r.add(x));const j=s.jr||{};(j.stk||[]).forEach(x=>r.add(x));if(j.cover&&j.cover.img)r.add(j.cover.img);docs.forEach(d=>walk(d,x=>r.add(x)));return r};
+const editing=()=>{const a=document.activeElement;return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||!!a.isContentEditable)};
+const rrev=f=>f?+((f.appProperties||{}).rev||0):0;
+
+/* ---- google drive calls ---- */
+const api=async(u,o={})=>{o.headers=Object.assign({Authorization:'Bearer '+tok.t},o.headers||{});const r=await fetch(u,o);
+ if(r.status===401){tok=null;try{localStorage.removeItem('cq_tok')}catch(x){}throw new Error('auth')}
+ if(!r.ok){let t='';try{t=(await r.text()).slice(0,220)}catch(x){}throw new Error('drive '+r.status+' '+t)}return r};
+const list=async()=>{let out=[],pt='';do{const r=await api(D+'/files?spaces=appDataFolder&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(id,name,appProperties)')+'&q='+encodeURIComponent('trashed=false')+(pt?'&pageToken='+pt:''));const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out};
+const get=id=>api(D+'/files/'+id+'?alt=media');
+const put=async(id,m,body,type)=>{const b='cqb'+Math.random().toString(36).slice(2);
+ const blob=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(m)+'\r\n--'+b+'\r\nContent-Type: '+type+'\r\n\r\n',body,'\r\n--'+b+'--']);
+ const r=await api(U+'/files'+(id?'/'+id:'')+'?uploadType=multipart&fields=id',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:blob});return (await r.json()).id};
+
+/* ---- google sign-in (token lasts about an hour) ---- */
+const gis=()=>new Promise(r=>{if(window.google&&google.accounts&&google.accounts.oauth2)return r(1);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>r(1);s.onerror=()=>r(0);document.head.appendChild(s)});
+let tc,onTok,onErr;
+const getTok=async()=>{await gis();if(!(window.google&&google.accounts&&google.accounts.oauth2))throw new Error('could not reach google, are you online?');
+ return new Promise((res,rej)=>{onTok=r=>{if(r.error)return rej(new Error(r.error_description||r.error));if(r.scope&&r.scope.indexOf('drive.appdata')<0)return rej(new Error('please allow access to the app data folder'));tok={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};try{localStorage.setItem('cq_tok',JSON.stringify(tok));localStorage.setItem('cq_linked','1')}catch(x){}res()};
+  onErr=e=>rej(new Error(e&&e.type==='popup_closed'?'the sign-in window was closed':(e&&e.type)||'sign-in failed'));
+  tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:SC,callback:r=>onTok&&onTok(r),error_callback:e=>onErr&&onErr(e)});
+  tc.requestAccessToken({prompt:''})})};
+
+/* ---- status chip + customize card ---- */
+const chip=document.createElement('button');chip.id='cl-chip';
+chip.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:6;border:0;border-radius:999px;padding:5px 12px;font:600 12px var(--bf,system-ui);background:var(--pink,#f8e4e8);color:var(--rose,#d98fa0);opacity:.85;cursor:pointer;display:none';
+chip.onclick=()=>tap();document.body.appendChild(chip);
+const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
+const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
+const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁</h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div></div>";
+const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
+
+/* ---- the sync itself ---- */
+const syncNow=async()=>{
+ if(!linked())return;
+ if(busy){again=1;return}
+ if(!tokOk()){setSt('auth');return}
+ busy=1;setSt('syncing');
+ try{
+  const files=await list(),by={};files.forEach(f=>{by[f.name]=f});
+  const sf=by.state,srev=rrev(sf);
+  let cur=null;const getCur=()=>cur||(cur=JSON.stringify(snap()));
+  const remoteChanged=(sf&&srev!==meta.rev)||files.some(f=>{const p=f.name.slice(3);return f.name.startsWith('jp-')&&rrev(f)!==(meta.jr[p]||0)&&!meta.dj[p]});
+  if(remoteChanged&&editing()){setSt('ok');setTimeout(syncNow,4000);return}
+  const sdirty=!!meta.sd&&hsh(getCur())!==meta.h;
+  let pullS=0,pushS=0,all=0; /* all: 1 = take everything from drive, 2 = send everything from here */
+  if(!sf){pushS=1;all=2}
+  else if(srev!==meta.rev){
+   const first=!meta.rev;
+   if(sdirty||(first&&getCur().length>2000)){if(confirm(first&&!sdirty?M1:M2)){pullS=1;all=1}else{pushS=1;all=2}}
+   else{pullS=1;all=first?1:0}
+  }else if(sdirty)pushS=1;
+  const data=pullS?await(await get(sf.id)).json():null;
+  const s0=data||S,pids=((s0.jr&&s0.jr.pages)||[]).map(p=>String(p.id));
+  const pulls=[],pushes=[];
+  for(const pid of pids){
+   const f=by['jp-'+pid],rr=rrev(f),has=await idbGet('jp'+pid),dl=meta.dj[pid]||0;
+   if(all===2){if(has)pushes.push(pid)}
+   else if(all===1){if(f)pulls.push(pid);else if(has)pushes.push(pid)}
+   else{const rn=f&&rr!==(meta.jr[pid]||0);if(f&&(!has||(rn&&!(dl&&dl>rr))))pulls.push(pid);else if(has&&(!f||dl))pushes.push(pid)}
+  }
+  for(const pid of pulls){const f=by['jp-'+pid],d=await(await get(f.id)).json();applying=1;try{await idbSet('jp'+pid,d)}finally{applying=0}meta.jr[pid]=rrev(f);delete meta.dj[pid]}
+  const docs=[];for(const pid of pids){const d=await idbGet('jp'+pid);if(d)docs.push(d)}
+  for(const id of imgIds(s0,docs)){const nm='im-'+id,f=by[nm],has=await idbGet('im'+id);
+   if(!has&&f){const b=await(await get(f.id)).blob();applying=1;try{await idbSet('im'+id,b)}finally{applying=0}}
+   else if(has&&!f){by[nm]={id:await put(null,{name:nm,parents:['appDataFolder']},has,has.type||'image/jpeg')}}}
+  for(const pid of pushes){const d=await idbGet('jp'+pid);if(!d)continue;const t0=meta.dj[pid],rev=Date.now(),f=by['jp-'+pid];
+   await put(f&&f.id,f?{appProperties:{rev:''+rev}}:{name:'jp-'+pid,parents:['appDataFolder'],appProperties:{rev:''+rev}},JSON.stringify(d),'application/json');
+   meta.jr[pid]=rev;if(meta.dj[pid]===t0)delete meta.dj[pid]}
+  if(pushS){const m0=marks,fresh=JSON.stringify(snap()),rev=Date.now();
+   await put(sf&&sf.id,sf?{appProperties:{rev:''+rev}}:{name:'state',parents:['appDataFolder'],appProperties:{rev:''+rev}},fresh,'application/json');
+   meta.rev=rev;meta.h=hsh(fresh);if(marks===m0)meta.sd=0}
+  if(pullS){await idbSet('cq_prev',localStorage.getItem('cq')||'');
+   const keep={};LOCAL_ONLY.forEach(k=>{keep[k]=S[k]});const n=Object.assign({},S,data);LOCAL_ONLY.forEach(k=>{if(keep[k]!==undefined)n[k]=keep[k]});
+   localStorage.setItem('cq',JSON.stringify(n));meta.rev=srev;meta.h=0;meta.sd=0}
+  sm();setSt('ok');
+  if(pullS||pulls.length)setTimeout(()=>location.reload(),500);
+ }catch(x){
+  if(x&&x.message==='auth')setSt('auth');
+  else if(x instanceof TypeError||(typeof navigator!=='undefined'&&navigator.onLine===false))setSt('offline');
+  else{console.error(x);setSt('err',String(x&&x.message||x))}
+ }finally{busy=0;if(again){again=0;setTimeout(syncNow,800)}}
+};
+
+/* ---- things the page can call ---- */
+const connect=async()=>{
+ try{setSt('syncing','signing in…');await getTok();setSt('ok');if(pg==='custom')re();await syncNow()}
+ catch(x){let m=String(x&&x.message||x);if(/popup/i.test(m))m='the sign-in window was blocked or closed, try again';if(linked())setSt('auth',m);else{setSt('off',m);const e=document.getElementById('cl-s');if(e)e.textContent=stText()}}
+};
+const tap=()=>{if(!linked())return connect();return tokOk()?syncNow():connect()};
+const off=()=>{if(!confirm("stop syncing on this device? your planner stays here and in your google drive."))return;['cq_linked','cq_tok','cq_sync'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});tok=null;meta={rev:0,h:0,sd:0,jr:{},dj:{}};setSt('off');if(pg==='custom')re()};
+const undo=async()=>{const s=await idbGet('cq_prev');if(!s){alert('there is nothing to undo yet');return}if(!confirm("put back this device's planner from before the last sync? (journal pages and pictures are not rolled back.) it will then replace the synced copy."))return;localStorage.setItem('cq',s);meta.sd=1;meta.h=0;sm();location.reload()};
+window.cloud={connect,tap,off,undo,sync:syncNow};
+const sched=()=>{clearTimeout(tm);tm=setTimeout(syncNow,5000)};
+window.cloudMark=()=>{if(!linked()||applying||Date.now()-BOOT<3000)return;meta.sd=1;marks++;sm();sched()};
+window.cloudIdb=k=>{k=String(k);if(!linked()||applying||k.slice(0,2)!=='jp')return;meta.dj[k.slice(2)]=Date.now();marks++;sm();sched()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+addEventListener('online',()=>syncNow());
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
+setTimeout(()=>{if(!meta.sd&&linked()){meta.h=hsh(JSON.stringify(snap()));sm()}},3500);
+if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
+})();
 </script></body></html>
