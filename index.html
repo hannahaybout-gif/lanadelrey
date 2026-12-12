@@ -217,7 +217,7 @@ details summary{cursor:pointer;padding:4px 0}
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={quote:'soft girl era ♡',avatar:'',cover:'',todos:[],diary:[],sched:{},agenda:[],subjects:[],notes:[],wish:[],boards:[{id:1,n:'my vibe',imgs:[]}],songs:[],habits:[],photos:[],cv:{},pn:{},order:[],hide:{},th:{},app:'my planner ♡',title:'dashboard ♡',hf:'Cormorant Garamond',bf:'Quicksand',mode:'auto',cs:'dotted',evs:[],wk:{},wset:{},cats:[{id:1,n:'school',e:'📚',c:'#a78bcf'},{id:2,n:'self-care',e:'🛁',c:'#d98fa0'},{id:3,n:'social',e:'🥂',c:'#d4a94a'},{id:4,n:'work',e:'💼',c:'#6fa3d6'},{id:5,n:'fitness',e:'🏃',c:'#7fa88a'}]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('cq')||'{}'))}catch(x){}
-const save=()=>{try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
+const save=()=>{try{syncAll()}catch(x){console.error(x)}try{localStorage.setItem('cq',JSON.stringify(S))}catch(x){alert('Storage is full. Remove a few images to free space.')}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),T=iso(new Date());
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],TD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
 const DEF={home:['🎀','dashboard'],week:['🌼','my week'],habit:['🌷','habits'],french:['🇫🇷','français'],trk:['📊','trackers'],lists:['📝','my lists'],dbt:['🪷','DBT diary'],hk:['🏝️','island adventure'],fit:['💪','workouts'],act:['📍','activity log'],nk:['✨','infinity nikki'],sleep:['😴','sleep'],ex:['💸','money'],eat:['🍽️','meal log'],diary:['📖','diary'],sched:['🌸','weekly routine'],todo:['🍓','to-do'],agenda:['🗓','agenda'],study:['📚','study'],notes:['🤍','notes'],mood:['📌','pin boards'],wish:['🛍','wishlist'],music:['🎧','music'],custom:['⚙️','customize']};
@@ -236,7 +236,7 @@ const go=p=>{if(p)pg=p;nav();if(p=='diary'&&jready&&!jvis){jvis=1;jToday();scrol
 const re=()=>{const y=scrollY;draw();scrollTo(0,y)};
 const nav=()=>$('#nav').innerHTML=`<b>${e(S.app)}</b>`+pages().map(k=>`<a class="${k==pg?'on':''}" onclick="go('${k}')">${lab(k).join(' ')}</a>`).join('');
 const val=id=>($('#'+id)?.value||'').trim();
-const item=(k,o,sub)=>`<div class="item sit ${o.d?'d':''}" data-id="${o.id}">${k=='agenda'?'':DH}<button class="chk" onclick="tg('${k}',${o.id})">${o.d?'✓':''}</button><span>${e(o.t)}${sub?`<br><small class="soft">${sub}</small>`:''}</span><button class="x" onclick="rm('${k}',${o.id})">×</button></div>`;
+const item=(k,o,sub)=>`<div class="item sit ${o.d?'d':''}" data-id="${o.id}">${k=='agenda'?'':DH}<button class="chk" onclick="tg('${k}',${o.id})">${o.d?'✓':''}</button><span>${e(o.t)}${o.auto?' <small class="soft">🔗 auto-checked</small>':''}${sub?`<br><small class="soft">${sub}</small>`:''}</span><button class="x" onclick="rm('${k}',${o.id})">×</button></div>`;
 const tg=(k,id)=>{const o=S[k].find(x=>x.id==id);o.d=!o.d;save();re()};
 const rm=(k,id)=>{S[k]=S[k].filter(x=>x.id!=id);save();re()};
 const addTo=(k,o,ids)=>{if(!o.t)return;o.id=Date.now();o.d=0;S[k].push(o);save();re()};
@@ -1230,6 +1230,40 @@ const _pc=P.custom;P.custom=()=>_pc().replace("<div class='card' style='margin-t
 const tidy=()=>{S.hw.forEach(w=>w.on=['today','todo','habits','upcoming','trk'].includes(w.id)?1:0);save();re()};
 P.home=()=>{const h=new Date().getHours(),g=h<12?'good morning':h<18?'good afternoon':'good evening',D=S.deco||{},ws=S.hw.filter(w=>WGS[w.id]&&(hedit||w.on));
  return `<div class="cover ${S.cover?'img':''}" style="height:${D.ch??110}px;${S.cover?`background-image:url(${S.cover})`:''}" onclick="pickImg('cover',1400)" title="tap to change cover"></div><div class="pad" style="padding-top:0"><div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap"><div class="avatar" style="width:84px;height:84px;margin:-42px 0 0;font-size:34px;${S.avatar?`background-image:url(${S.avatar})`:''}" onclick="pickImg('avatar',300,'image/png')">${S.avatar?'':'🎀'}</div><div style="flex:1;min-width:200px;padding-top:8px"><div class="soft">${g} ♡ ${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</div><h1 style="font-size:34px" contenteditable="true" onblur="S.title=this.textContent;save()">${e(S.title)}</h1></div><button class="btn ghost" onclick="hedit=!hedit;re()">${hedit?'done ✓':'✎ arrange'}</button></div>${D.strip?`<div style="font-size:22px;letter-spacing:6px;margin:10px 0 0">${e(D.strip)}</div>`:''}<div class="quote" style="font-size:19px;padding:6px 14px" contenteditable="true" onblur="S.quote=this.textContent;save()">${e(S.quote)}</div>${hedit?`<div class="row" style="flex-wrap:wrap"><span class="soft">drag ⠿ to move, make wide or narrow, hide what you don’t need</span><button class="btn ghost" onclick="tidy()">✨ tidy up</button></div>`:''}<div class="${hedit?'grid sortable':'dcols'}" data-g="1" data-k="hw">${ws.map(w=>`<div class='wcard sit' data-id='${w.id}' style='${hedit&&w.w?'grid-column:span 2':''}'>${hedit?`<div class='row'>${DH}<b style='flex:1'>${WGS[w.id][0]}</b><button class='btn ghost' onclick='hw("${w.id}","w")'>${w.w?'narrow':'wide'}</button><button class='btn ghost' onclick='hw("${w.id}","on")'>${w.on?'hide':'show'}</button></div>`:''}<div style='${w.on?'':'opacity:.4'}'>${WGS[w.id][1]()}</div></div>`).join('')}</div></div>`};
+/* ===== one sync layer: runs on every save() ===== */
+S.sync=Object.assign({on:1},S.sync);
+function syncAll(){
+ if(!S.sync||!S.sync.on)return;
+ const days=[0,1,2,3,4,5,6].map(i=>addD(T,-i));
+ /* sleep log -> sleep tracker (hours + goal) */
+ const st=S.trk.find(t=>/sleep/i.test(t.n)&&t.type=='num');
+ if(st){st.au=st.au||{};if(S.sl.goal)st.goal=S.sl.goal;
+  Object.entries(S.sl.log).forEach(([d,x])=>{if(x&&x.dur){st.vals[d]=Math.round(x.dur/6)/10;st.au[d]=1}});
+  Object.keys(st.au).forEach(d=>{if(!S.sl.log[d]){delete st.vals[d];delete st.au[d]}})}
+ /* workouts -> activity log */
+ const wt=S.act.types.find(t=>/work ?out|exercise|gym/i.test(t.n));
+ if(wt){const ids=new Set(S.fit.log.map(l=>l.id));S.act.log=S.act.log.filter(l=>!l.fid||ids.has(l.fid));
+  S.fit.log.forEach(l=>{if(S.act.log.some(a=>a.fid==l.id))return;const m=S.act.log.find(a=>!a.fid&&!a.mid&&a.tid==wt.id&&a.d==l.d&&a.amt==l.dur);if(m)m.fid=l.id;else S.act.log.push({id:uid(),d:l.d,time:l.tm||'12:00',tid:wt.id,amt:l.dur,tag:l.n||'',nt:'',fid:l.id})})}
+ /* what counts as "done" for a to-do or habit, from what you've logged */
+ const aAny=(rx,d)=>S.act.log.some(l=>l.d==d&&(+l.amt||0)>0&&S.act.types.some(t=>t.id==l.tid&&rx.test(t.n))),ml=d=>(S.eat.log[d]||[]).filter(x=>x.st=='ate'||x.st=='part');
+ const RU=[
+  [/\b(walk|walking|stroll|hike|hiking)\b/i,d=>aAny(/walk|hik/i,d)],
+  [/\b(work ?out|exercise|gym|yoga|pilates)\b/i,d=>S.fit.log.some(l=>l.d==d)||aAny(/work ?out|exercise|gym|yoga/i,d)],
+  [/\b(sleep|bed ?time|go to bed)\b/i,(d,m,tx)=>{const x=S.sl.log[d],h=tx.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours)\b/i);return !!x&&(!h||x.dur>=h[1]*60)}],
+  [/\b(water|hydrate)\b/i,(d,m,tx)=>{const t=S.trk.find(t=>/water/i.test(t.n)),n=tx.match(/(\d+)\s*(?:glass|glasses|cups?)/i);return !!t&&(t.vals[d]||0)>=(n?+n[1]:(t.goal||8))}],
+  [/\b(breakfast|lunch|dinner|snack)\b/i,(d,m)=>ml(d).some(x=>x.slot==m[1].toLowerCase())],
+  [/\b(eat|meals?)\b/i,(d,m,tx)=>{const n=tx.match(/(\d+)\s*meals?/i);return ml(d).length>=(n?+n[1]:1)}],
+  [/(study|practice|learn|review|do)\W+(my\W+)?(french|français)|duolingo|flashcards?/i,d=>(S.fr.rev[d]||0)>0||S.fr.fd.some(x=>x.d==d&&(x.x||'').trim())],
+  [/\b(diary|journal)\b/i,d=>S.jr.pages.some(p=>p.d==d&&(p.els||[]).reduce((n,x)=>n+((x.tp=='text'&&x.t)||'').length,0)>60)||S.fr.fd.some(x=>x.d==d&&(x.x||'').length>20)],
+  [/\b(outside|outdoors|fresh air)\b/i,d=>aAny(/outside|walk|hik/i,d)]];
+ const cond=(tx,d)=>{for(const [rx,f] of RU){const m=tx.match(rx);if(m)return !!f(d,m,tx)}return null};
+ const chk=o=>{if(o.noauto)return;if(o.auto&&!o.d){o.noauto=1;o.auto=0;return}const c=cond(o.t||'',T);if(c===null)return;if(c&&!o.d){o.d=1;o.auto=1;o.ad=T}else if(!c&&o.d&&o.auto&&o.ad==T){o.d=0;o.auto=0}};
+ S.todos.forEach(chk);S.agenda.forEach(a=>{if(a.w==T)chk(a)});
+ S.habits.forEach(h=>{h.au=h.au||{};h.no=h.no||{};days.forEach(d=>{if(h.no[d])return;if(h.au[d]&&!h.days[d]){h.no[d]=1;delete h.au[d];return}const c=cond(h.n||'',d);if(c===null)return;if(c&&!h.days[d]){h.days[d]=1;h.au[d]=1}else if(!c&&h.au[d]&&h.days[d]){delete h.days[d];delete h.au[d]}})});
+}
+const syncCard=()=>`<div class='card' style='margin-top:16px'><h3>🔗 keep everything in sync</h3><p class='soft' style='margin:0'>sleep logs fill your sleep tracker, workouts and meals show up in the activity log, and to-dos and habits that match what you log (walk, workout, water, sleep, meals, French, journal…) get checked off for you. if you uncheck one, it stays unchecked.</p><div class='row'><label><input type='checkbox' ${S.sync.on?'checked':''} onchange='S.sync.on=this.checked?1:0;save();re()'> auto-sync on</label><button class='btn ghost' onclick='save();re()'>sync now</button></div></div>`;
+const _pc3=P.custom;P.custom=()=>_pc3().replace("<div class='card' style='margin-top:16px'><h3>🎀 decorate</h3>",syncCard()+"<div class='card' style='margin-top:16px'><h3>🎀 decorate</h3>");
+setTimeout(()=>{syncAll();save();if(typeof re=='function')re()},60);
 P.eat=()=>{const b={today:()=>mlf?eForm():eDayTab(),week:eWeekTab,notes:ePatterns,kit:eKit}[etb]();return `<div class='pad'><h2>meal log</h2><div class='tabs'>${[['today','day'],['week','week'],['notes','patterns'],['kit','my list and settings']].map(([k,n])=>`<button class='btn ${etb==k?'':'ghost'}' onclick='etb="${k}";mlf=null;re()'>${n}</button>`).join('')}</div>${b}</div>`};
 WGS.eat=['meal log',()=>`<div class='card'><h3>🍽️ meal log</h3><p class='soft'>${eList(T).length?eList(T).length+' logged today ♡':'a gentle place for how meals feel'} · 💧 ${eWt(T)}/${eWg()}</p><button class='btn' onclick='eWs(T,eWt(T)+1)'>＋ 💧</button> <button class='btn ghost' onclick='etb="today";ed2=T;go("eat")'>open</button></div>`];
 if(!S.hw.find(w=>w.id=='eat'))S.hw.push({id:'eat',on:1,w:0});
