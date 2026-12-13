@@ -1283,7 +1283,10 @@ const D='https://www.googleapis.com/drive/v3',U='https://www.googleapis.com/uplo
 const LOCAL_ONLY=['songs','liked','rec','pls']; /* audio files are too big to sync, so music stays per device */
 const BOOT=Date.now();
 const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
-let meta=Object.assign({rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{}},lg('cq_sync')||{});
+let meta=Object.assign({rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},rid:'',seen:[],js:{},hv:2},lg('cq_sync')||{});
+let staleN=0;
+const seenAdd=rid=>{meta.seen=(meta.seen||[]).filter(x=>x!==rid).concat([rid]).slice(-30)};
+const jsAdd=(p,r)=>{meta.js=meta.js||{};meta.js[p]=(meta.js[p]||[]).filter(x=>x!==r).concat([r]).slice(-8)};
 const sm=()=>{try{localStorage.setItem('cq_sync',JSON.stringify(meta))}catch(x){}};
 let tok=lg('cq_tok'),busy=0,again=0,st='off',msg='',marks=0,tm=0,applying=0,lastMark=0;
 const linked=()=>!!localStorage.getItem('cq_linked');
@@ -1291,7 +1294,8 @@ const tokOk=()=>!!tok&&tok.exp>Date.now()+60000;
 const hsh=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
 const snap=()=>{const o={};for(const k in S)if(!LOCAL_ONLY.includes(k))o[k]=S[k];return o};
 const keysOf=o=>Object.keys(o).filter(k=>!LOCAL_ONLY.includes(k)&&k!=='_kt');
-const kh1=v=>hsh(JSON.stringify(v)||'');
+const stab=v=>JSON.stringify(v,(k,x)=>(x&&typeof x==='object'&&!Array.isArray(x))?Object.keys(x).sort().reduce((o,kk)=>{o[kk]=x[kk];return o},{}):x);
+const kh1=v=>hsh(stab(v)||'');
 const khAll=o=>{const h={};keysOf(o).forEach(k=>{h[k]=kh1(o[k])});return h};
 const walk=(o,f)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o))return o.forEach(x=>walk(x,f));for(const k in o){if(k==='iid'&&o[k])f(o[k]);else walk(o[k],f)}};
 const imgIds=(s,docs)=>{const r=new Set();walk(s,x=>r.add(x));const j=s.jr||{};(j.stk||[]).forEach(x=>r.add(x));if(j.cover&&j.cover.img)r.add(j.cover.img);docs.forEach(d=>walk(d,x=>r.add(x)));return r};
@@ -1325,7 +1329,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v8 · merges edits, newest wins, no questions</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v9 · merges edits, newest wins, no questions</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -1341,7 +1345,14 @@ const syncNow=async()=>{
  try{
   const files=await list(),by={};files.forEach(f=>{by[f.name]=f});
   const sf=by.state,srev=rrev(sf),first=!meta.rev;
-  const remoteChanged=(sf&&srev!==meta.rev)||files.some(f=>{const p=f.name.slice(3);return f.name.startsWith('jp-')&&rrev(f)!==(meta.jr[p]||0)&&!meta.dj[p]});
+  const srid=sf?((sf.appProperties||{}).rid||('r'+srev)):'';
+  /* drive sometimes shows an older copy for a few seconds after an update. a copy we have already seen is never "new": wait for the real one */
+  const stale=!!sf&&!first&&srid!==meta.rid&&!meta.behind&&(meta.seen||[]).includes(srid);
+  if(stale&&staleN++<6){setSt('ok');setTimeout(syncNow,2500);return}
+  if(!stale)staleN=0;
+  const rchg=!!sf&&srid!==meta.rid&&!stale;
+  const pageNew=(f,p)=>rrev(f)!==(meta.jr[p]||0)&&!((meta.js||{})[p]||[]).includes(rrev(f));
+  const remoteChanged=rchg||files.some(f=>{const p=f.name.slice(3);return f.name.startsWith('jp-')&&pageNew(f,p)&&!meta.dj[p]});
   const typing=remoteChanged&&(editing()||Date.now()-lastMark<idleMs()); /* you are editing (cursor in a box, or edited in the last couple of seconds) */
   if(typing&&first){setSt('ok');setTimeout(syncNow,3000);return}
   const noApply=typing; /* while you are typing we keep sending your edits but don't swap data under your fingers */
@@ -1364,17 +1375,20 @@ const syncNow=async()=>{
   if(!sf){pushS=1;all=2;keysOf(S).forEach(k=>{outKt[k]=lt||Date.now()});note.push('first upload')}
   else if(first){ /* first time this device connects (or it was disconnected): never lose the fuller copy */
    const R=await(await get(sf.id)).json(),rkt=R._kt||{};delete R._kt;
+   if(R._rid&&R._rid!==srid){setTimeout(syncNow,2500);return}delete R._rid;
    const lbig=JSON.stringify(snap()).length>2000,rbig=JSON.stringify(R).length>2000;
    if(!lbig){pullS=1;all=1;out=R;outKt=Object.assign({},rkt);note.push('new device: took the cloud copy')}
    else if(!rbig){pushS=1;all=2;keepOld=1;keysOf(S).forEach(k=>{outKt[k]=lt||Date.now()});note.push('cloud was empty: uploaded this device')}
    else{dirty=keysOf(S);merge(R,rkt);all=1;note.unshift('reconnected, newest edit per item')}
-  }else if(srev!==meta.rev){ /* the other device sent something: merge piece by piece */
-   const R=await(await get(sf.id)).json(),rkt=R._kt||{};delete R._kt;merge(R,rkt);
+  }else if(rchg){ /* the other device sent something: merge piece by piece */
+   const R=await(await get(sf.id)).json(),rkt=R._kt||{};delete R._kt;
+   if(R._rid&&R._rid!==srid){setTimeout(syncNow,2500);return} /* content older than the listing promised: try again shortly */
+   delete R._rid;merge(R,rkt);
   }else if(dirty.length){pushS=1;outKt=Object.assign({},meta.kt);dirty.forEach(k=>{outKt[k]=lt;note.push('sent '+k)})}
   if(noApply)pullS=0;
   /* freeze what we are about to send, and a fingerprint of exactly that, right now: edits made while it uploads stay "unsent" */
-  let fin=null,khFin=null,payload=null;const m1=marks;
-  if(pushS||moved||pullS){fin=out||snap();khFin=khAll(fin);if(pushS)payload=JSON.stringify(Object.assign({},fin,{_kt:outKt}))}
+  let fin=null,khFin=null,payload=null;const m1=marks,newRid=Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+  if(pushS||moved||pullS){fin=out||snap();khFin=khAll(fin);if(pushS)payload=JSON.stringify(Object.assign({},fin,{_kt:outKt,_rid:newRid}))}
   /* journal pages: newest edit wins per page */
   const s0=out||S,pids=((s0.jr&&s0.jr.pages)||[]).map(p=>String(p.id));
   const pulls=[],pushes=[],pulledDocs=[];
@@ -1382,23 +1396,24 @@ const syncNow=async()=>{
    const f=by['jp-'+pid],rr=rrev(f),ret=f?(+((f.appProperties||{}).et)||rr):0,has=await idbGet('jp'+pid),dl=meta.dj[pid]||0;
    if(all===2){if(has)pushes.push(pid)}
    else if(all===1){if(f&&!noApply)pulls.push(pid);else if(has&&!f)pushes.push(pid)}
-   else{const rn=f&&rr!==(meta.jr[pid]||0);if(f&&(!has||(rn&&!(dl&&dl>ret)))){if(!noApply)pulls.push(pid)}else if(has&&(!f||dl))pushes.push(pid)}
+   else{const rn=f&&pageNew(f,pid);if(f&&(!has||(rn&&!(dl&&dl>ret)))){if(!noApply)pulls.push(pid)}else if(has&&(!f||dl))pushes.push(pid)}
   }
   if((pullS||pulls.length)&&marks!==m0){setTimeout(syncNow,800);return} /* you edited while this was working: look again first */
-  for(const pid of pulls){const f=by['jp-'+pid],d=await(await get(f.id)).json();applying=1;try{await idbSet('jp'+pid,d)}finally{applying=0}meta.jr[pid]=rrev(f);delete meta.dj[pid];pulledDocs.push([pid,d]);note.push('got a journal page')}
+  for(const pid of pulls){const f=by['jp-'+pid],d=await(await get(f.id)).json();applying=1;try{await idbSet('jp'+pid,d)}finally{applying=0}meta.jr[pid]=rrev(f);jsAdd(pid,rrev(f));delete meta.dj[pid];pulledDocs.push([pid,d]);note.push('got a journal page')}
   const docs=[];for(const pid of pids){const d=await idbGet('jp'+pid);if(d)docs.push(d)}
   for(const id of imgIds(s0,docs)){const nm='im-'+id,f=by[nm],has=await idbGet('im'+id);
    if(!has&&f){const b=await(await get(f.id)).blob();applying=1;try{await idbSet('im'+id,b)}finally{applying=0}try{if(typeof IM!=='undefined'&&!IM[id])IM[id]=URL.createObjectURL(b)}catch(x){}}
    else if(has&&!f){by[nm]={id:await put(null,{name:nm,parents:['appDataFolder']},has,has.type||'image/jpeg')}}}
   for(const pid of pushes){const d=await idbGet('jp'+pid);if(!d)continue;const t0=meta.dj[pid],rev=Date.now(),f=by['jp-'+pid],ap={rev:''+rev,et:''+(t0||rev)};
    await put(f&&f.id,f?{appProperties:ap}:{name:'jp-'+pid,parents:['appDataFolder'],appProperties:ap},JSON.stringify(d),'application/json');
-   meta.jr[pid]=rev;if(meta.dj[pid]===t0)delete meta.dj[pid];note.push('sent a journal page')}
+   meta.jr[pid]=rev;jsAdd(pid,rev);if(meta.dj[pid]===t0)delete meta.dj[pid];note.push('sent a journal page')}
   /* main data */
   let pushedRev=0;
   if(pushS){
    if(keepOld&&sf){const t=await(await get(sf.id)).text(),pf=by['state-prev'];await put(pf&&pf.id,pf?{}:{name:'state-prev',parents:['appDataFolder']},t,'application/json')}
    pushedRev=Date.now();
-   await put(sf&&sf.id,{...(sf?{}:{name:'state',parents:['appDataFolder']}),appProperties:{rev:''+pushedRev,et:''+lt}},payload,'application/json');
+   await put(sf&&sf.id,{...(sf?{}:{name:'state',parents:['appDataFolder']}),appProperties:{rev:''+pushedRev,et:''+lt,rid:newRid}},payload,'application/json');
+   seenAdd(newRid);if(noApply)meta.behind=1;else meta.rid=newRid; /* while typing we deliberately stay one step behind, so the next round still fetches the rest */
   }
   if(pullS){
    if(marks!==m0){setTimeout(syncNow,500);return}
@@ -1407,10 +1422,10 @@ const syncNow=async()=>{
    const keep={};LOCAL_ONLY.forEach(k=>{keep[k]=S[k]});const n=Object.assign({},S,out);LOCAL_ONLY.forEach(k=>{if(keep[k]!==undefined)n[k]=keep[k]});
    localStorage.setItem('cq',JSON.stringify(n)); /* if this throws (storage full) nothing below runs and the page is left untouched */
    for(const k of keysOf(out))S[k]=out[k]; /* same moment: the live page now holds exactly what was just stored */
-   meta.kh=khFin;meta.kt=outKt;meta.sd=0;meta.rev=pushedRev||srev;
+   meta.kh=khFin;meta.kt=outKt;meta.sd=0;meta.rev=pushedRev||srev;meta.behind=0;if(!pushS){meta.rid=srid;seenAdd(srid)}
   }else if(fin){
    if(noApply){won.forEach(k=>{if(k in khFin)meta.kh[k]=khFin[k]});meta.kt=outKt} /* stay "behind" on purpose so the next round fetches the rest */
-   else{meta.kh=khFin;meta.kt=outKt;meta.rev=pushedRev||srev}
+   else{meta.kh=khFin;meta.kt=outKt;meta.rev=pushedRev||srev;meta.behind=0;if(!pushS){meta.rid=srid;seenAdd(srid)}}
    if(marks===m1)meta.sd=0;
   }else if(meta.sd&&marks===m0&&!dirty.length)meta.sd=0;
   const pg0=note.length?note.join(', '):'up to date';
@@ -1434,7 +1449,7 @@ const connect=async()=>{
  catch(x){let m=String(x&&x.message||x);if(/popup/i.test(m))m='the sign-in window was blocked or closed, try again';if(linked())setSt('auth',m);else{setSt('off',m);const e=document.getElementById('cl-s');if(e)e.textContent=stText()}}
 };
 const tap=()=>{if(!linked())return connect();return tokOk()?syncNow():connect()};
-const off=()=>{if(!confirm("stop syncing on this device? your planner stays here and in your google drive."))return;['cq_linked','cq_tok','cq_sync'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});tok=null;meta={rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},log:[]};setSt('off');if(pg==='custom')re()};
+const off=()=>{if(!confirm("stop syncing on this device? your planner stays here and in your google drive."))return;['cq_linked','cq_tok','cq_sync'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});tok=null;meta={rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},rid:'',seen:[],js:{},hv:2,behind:0,log:[]};setSt('off');if(pg==='custom')re()};
 const undo=async()=>{const s=await idbGet('cq_prev');if(!s){alert('there is nothing to undo yet');return}if(!confirm("put back this device's planner from before the last sync? (journal pages and pictures are not rolled back.) it will then replace the synced copy."))return;localStorage.setItem('cq',s);meta.sd=1;meta.kh={};meta.lt=Date.now();sm();location.reload()};
 window.cloud={connect,tap,off,undo,sync:syncNow};
 const sched=()=>{clearTimeout(tm);tm=setTimeout(syncNow,1500)};
@@ -1443,10 +1458,10 @@ window.cloudIdb=k=>{k=String(k);if(!linked()||applying||k.slice(0,2)!=='jp')retu
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||meta.sd||Object.keys(meta.dj).length)syncNow()}); /* send straight away when you leave the app, fetch straight away when you come back */
 addEventListener('online',()=>syncNow());
 setInterval(()=>{if(!document.hidden)syncNow()},15000);
-setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){meta.kh=khAll(S);sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
+setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){meta.kh=khAll(S);meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=8;
+const VER=9;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
