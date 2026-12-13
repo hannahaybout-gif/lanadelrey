@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>install check</title>
+<style>
+:root{color-scheme:light dark;--bg:#fffafa;--ink:#3a2f31}
+@media (prefers-color-scheme:dark){:root{--bg:#241d1f;--ink:#f6e8eb}}
+body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 12px}
+.r{padding:8px 0;border-bottom:1px solid #8884;overflow-wrap:anywhere}
+.ok::before{content:"✅ "}.bad::before{content:"❌ "}.warn::before{content:"⚠️ "}
+</style></head><body>
+<h1>install check</h1><div id="o">running…</div>
+<script>
+const o=document.getElementById('o');o.textContent='';
+const add=(c,t)=>{const d=document.createElement('div');d.className='r '+c;d.textContent=t;o.appendChild(d)};
+(async()=>{
+ add('r',location.href);
+ add(location.protocol==='https:'?'ok':'bad','secure connection (https): '+location.protocol);
+ add(matchMedia('(display-mode: standalone)').matches?'warn':'ok',matchMedia('(display-mode: standalone)').matches?'this is running as an installed app already':'running in the browser');
+ let mf=null;
+ for(const f of ['index.html','manifest.webmanifest','sw.js','icon-192.png','icon-512.png']){
+  try{const r=await fetch(f+'?c='+Date.now(),{cache:'no-store'});
+   add(r.ok?'ok':'bad',f+': '+r.status+' '+(r.headers.get('content-type')||''));
+   if(r.ok&&f==='manifest.webmanifest')mf=await r.text();
+   if(r.ok&&f==='index.html'){const t=await r.text();const m=t.match(/v(\d+) · merges edits/);add(m?'ok':'warn','app version in the live file: '+(m?'v'+m[1]:'not found'));add(/rel="manifest"/.test(t)?'ok':'bad','index.html links a manifest')}}
+  catch(x){add('bad',f+': could not load')}
+ }
+ if(mf){try{const j=JSON.parse(mf);
+  add(j.name||j.short_name?'ok':'bad','manifest name: '+(j.name||j.short_name||'missing'));
+  add(j.start_url?'ok':'bad','start_url: '+j.start_url);
+  add(['standalone','fullscreen','minimal-ui'].includes(j.display)?'ok':'bad','display: '+j.display);
+  add((j.icons||[]).length?'ok':'bad','icons listed: '+(j.icons||[]).map(i=>i.sizes).join(', '))}catch(x){add('bad','manifest is not valid JSON: '+x.message)}}
+ try{const rs=await navigator.serviceWorker.getRegistrations();add(rs.length?'ok':'warn','service workers registered: '+rs.length+(rs[0]?' (scope '+rs[0].scope+', '+(rs[0].active?'active':'not active')+')':' — open the main app once first'))}catch(x){add('bad','service workers unavailable')}
+})();
+</script></body></html>
