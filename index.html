@@ -226,7 +226,7 @@ const allK=()=>[...S.order.filter(k=>DEF[k]),...Object.keys(DEF).filter(k=>!S.or
 const pages=()=>allK().filter(k=>k=='custom'||!S.hide[k]);
 let pg='home',bd=0,nid=0;
 /* storage for songs */
-const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('cqs',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>r(q.result);q.onerror=j});
+const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('cqs',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>r(q.result);q.onerror=j;q.onblocked=()=>j(new Error('idb blocked'));setTimeout(()=>j(new Error('idb timeout')),5000)});
 const idbPut=async(k,v)=>{try{(await idb()).transaction('a','readwrite').objectStore('a').put(v,k)}catch(x){}};
 const idbGet=async k=>{try{const d=await idb();return await new Promise(r=>{const q=d.transaction('a').objectStore('a').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(x){}};
 const img=(f,w,t)=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,w/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL(t||'image/jpeg',.72))};i.src=URL.createObjectURL(f)});
@@ -1284,7 +1284,7 @@ const LOCAL_ONLY=['songs','liked','rec','pls']; /* audio files are too big to sy
 const BOOT=Date.now();
 const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
 let meta=Object.assign({rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},rid:'',seen:[],js:{},hv:2},lg('cq_sync')||{});
-let staleN=0;
+let staleN=0,ridN=0;
 const seenAdd=rid=>{meta.seen=(meta.seen||[]).filter(x=>x!==rid).concat([rid]).slice(-30)};
 const jsAdd=(p,r)=>{meta.js=meta.js||{};meta.js[p]=(meta.js[p]||[]).filter(x=>x!==r).concat([r]).slice(-8)};
 const sm=()=>{try{localStorage.setItem('cq_sync',JSON.stringify(meta))}catch(x){}};
@@ -1349,7 +1349,7 @@ const put=async(id,m,body,type)=>{const b='cqb'+Math.random().toString(36).slice
 const gis=()=>new Promise(r=>{if(window.google&&google.accounts&&google.accounts.oauth2)return r(1);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>r(1);s.onerror=()=>r(0);document.head.appendChild(s)});
 let tc,onTok,onErr;
 const getTok=async()=>{await gis();if(!(window.google&&google.accounts&&google.accounts.oauth2))throw new Error('could not reach google, are you online?');
- return new Promise((res,rej)=>{onTok=r=>{if(r.error)return rej(new Error(r.error_description||r.error));if(r.scope&&r.scope.indexOf('drive.appdata')<0)return rej(new Error('please allow access to the app data folder'));tok={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};try{localStorage.setItem('cq_tok',JSON.stringify(tok));localStorage.setItem('cq_linked','1')}catch(x){}res()};
+ return new Promise((res0,rej0)=>{const _t=setTimeout(()=>rej0(new Error('google did not respond. open the planner in your normal browser (not a home-screen app) and try again')),90000);const res=v=>{clearTimeout(_t);res0(v)},rej=e=>{clearTimeout(_t);rej0(e)};onTok=r=>{if(r.error)return rej(new Error(r.error_description||r.error));if(r.scope&&r.scope.indexOf('drive.appdata')<0)return rej(new Error('please allow access to the app data folder'));tok={t:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};try{localStorage.setItem('cq_tok',JSON.stringify(tok));localStorage.setItem('cq_linked','1')}catch(x){}res()};
   onErr=e=>rej(new Error(e&&e.type==='popup_closed'?'the sign-in window was closed':(e&&e.type)||'sign-in failed'));
   tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:SC,callback:r=>onTok&&onTok(r),error_callback:e=>onErr&&onErr(e)});
   tc.requestAccessToken({prompt:''})})};
@@ -1372,7 +1372,7 @@ const syncNow=async()=>{
  if(!linked())return;
  if(busy){if(Date.now()-busyAt>180000){busy=0}else{again=1;return}}
  if(!tokOk()){setSt('auth');return}
- busy=1;busyAt=Date.now();setSt('syncing');
+ busy=1;busyAt=Date.now();setSt('syncing');const wd=setTimeout(()=>logit('still syncing after 30s: drive is slow or a step is stuck'),30000);
  if(!(meta.log||[]).length)logit('starting sync, contacting google drive…');
  if(BASE===undefined){try{const v=await Promise.race([idbGet('cqbase'),new Promise(r=>setTimeout(()=>r(null),3000))]);BASE=v?JSON.parse(v):null}catch(x){BASE=null}}
  const note=[];
@@ -1382,13 +1382,13 @@ const syncNow=async()=>{
   const srid=sf?((sf.appProperties||{}).rid||('r'+srev)):'';
   /* drive sometimes shows an older copy for a few seconds after an update. a copy we have already seen is never "new": wait for the real one */
   const stale=!!sf&&!first&&srid!==meta.rid&&!meta.behind&&(meta.seen||[]).includes(srid);
-  if(stale&&staleN++<6){setSt('ok');setTimeout(syncNow,2500);return}
+  if(stale&&staleN++<6){logit('drive showed an old copy, retrying…');setSt('ok');setTimeout(syncNow,2500);return}
   if(!stale)staleN=0;
   const rchg=!!sf&&srid!==meta.rid&&!stale;
   const pageNew=(f,p)=>rrev(f)!==(meta.jr[p]||0)&&!((meta.js||{})[p]||[]).includes(rrev(f));
   const remoteChanged=rchg||files.some(f=>{const p=f.name.slice(3);return f.name.startsWith('jp-')&&pageNew(f,p)&&!meta.dj[p]});
   const typing=remoteChanged&&(editing()||Date.now()-lastMark<idleMs()); /* you are editing (cursor in a box, or edited in the last couple of seconds) */
-  if(typing&&first){setSt('syncing');setTimeout(syncNow,3000);return}
+  if(typing&&first){logit('waiting until you stop typing…');setSt('syncing');setTimeout(syncNow,3000);return}
   const noApply=typing; /* while you are typing we keep sending your edits but don't swap data under your fingers */
   if(noApply&&!meta.sd&&!Object.keys(meta.dj).length){setSt('syncing');setTimeout(syncNow,2500);return}
   const m0=marks,plt=Math.max(meta.lt||0,+localStorage.getItem('cq_lt')||0),lt=first?plt:(meta.lt||Date.now());
@@ -1414,14 +1414,14 @@ const syncNow=async()=>{
   if(!sf){pushS=1;all=2;keysOf(S).forEach(k=>{outKt[k]=lt||Date.now()});note.push('first upload')}
   else if(first){ /* first time this device connects (or it was disconnected): never lose the fuller copy */
    const R=await(await get(sf.id)).json(),rkt=R._kt||{};delete R._kt;
-   if(R._rid&&R._rid!==srid){setTimeout(syncNow,2500);return}delete R._rid;
+   if(R._rid&&R._rid!==srid&&ridN++<5){logit('waiting for drive to catch up…');setTimeout(syncNow,2500);return}delete R._rid;
    const lbig=JSON.stringify(snap()).length>2000,rbig=JSON.stringify(R).length>2000;
    if(!lbig){pullS=1;all=1;out=R;outKt=Object.assign({},rkt);note.push('new device: took the cloud copy')}
    else if(!rbig){pushS=1;all=2;keepOld=1;keysOf(S).forEach(k=>{outKt[k]=lt||Date.now()});note.push('cloud was empty: uploaded this device')}
    else{dirty=keysOf(S);merge(R,rkt);all=1;note.unshift('reconnected, newest edit per item')}
   }else if(rchg){ /* the other device sent something: merge piece by piece */
    const R=await(await get(sf.id)).json(),rkt=R._kt||{};delete R._kt;
-   if(R._rid&&R._rid!==srid){setTimeout(syncNow,2500);return} /* content older than the listing promised: try again shortly */
+   if(R._rid&&R._rid!==srid&&ridN++<5){logit('waiting for drive to catch up…');setTimeout(syncNow,2500);return} /* content older than the listing promised: try again shortly */
    delete R._rid;merge(R,rkt);
   }else if(dirty.length){pushS=1;outKt=Object.assign({},meta.kt);dirty.forEach(k=>{outKt[k]=lt;note.push('sent '+k)})}
   if(noApply)pullS=0;
@@ -1471,7 +1471,7 @@ const syncNow=async()=>{
   if(fin){try{if(!noApply)BASE=clone(fin);else{BASE=BASE||{};won.forEach(k=>{if(k in fin)BASE[k]=clone(fin[k])})}idbPut('cqbase',JSON.stringify(BASE))}catch(x){}}
   const pg0=note.length?note.join(', '):'up to date';
   logit((noApply?'(typing) ':'')+pg0);
-  deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(meta.behind)setTimeout(syncNow,3000);
+  ridN=0;deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(meta.behind)setTimeout(syncNow,3000);
   if(pullS||pulls.length){ /* show the new data right where you are: no reload, so music keeps playing */
    let shown=false;
    try{pulledDocs.forEach(([p,d])=>{if(typeof JP!=='undefined')JP[p]=d});if(pullS&&typeof applyTheme==='function')applyTheme();re();shown=true}catch(x){console.error(x)}
@@ -1481,7 +1481,7 @@ const syncNow=async()=>{
   if(x&&x.message==='auth')setSt('auth');
   else if(x instanceof TypeError||(typeof navigator!=='undefined'&&navigator.onLine===false))setSt('offline');
   else{console.error(x);logit('error: '+String(x&&x.message||x).slice(0,160));setSt('err',String(x&&x.message||x))}
- }finally{busy=0;if(again){again=0;setTimeout(syncNow,800)}}
+ }finally{clearTimeout(wd);busy=0;if(again){again=0;setTimeout(syncNow,800)}}
 };
 
 /* ---- things the page can call ---- */
