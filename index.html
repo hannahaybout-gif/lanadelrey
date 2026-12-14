@@ -1377,7 +1377,7 @@ const syncNow=async()=>{
  if(BASE===undefined){try{const v=await Promise.race([idbGet('cqbase'),new Promise(r=>setTimeout(()=>r(null),3000))]);BASE=v?JSON.parse(v):null}catch(x){BASE=null}}
  const note=[];
  try{
-  const files=await list(),by={};files.forEach(f=>{by[f.name]=f});
+  logit('asking drive for your files…');const files=await list(),by={};logit('drive answered: '+files.length+' files');files.forEach(f=>{by[f.name]=f});
   const sf=by.state,srev=rrev(sf),first=!meta.rev;
   const srid=sf?((sf.appProperties||{}).rid||('r'+srev)):'';
   /* drive sometimes shows an older copy for a few seconds after an update. a copy we have already seen is never "new": wait for the real one */
@@ -1429,10 +1429,10 @@ const syncNow=async()=>{
   let fin=null,khFin=null,payload=null;const m1=marks,newRid=Math.random().toString(36).slice(2,9)+Date.now().toString(36);
   if(pushS||moved||pullS){fin=out||snap();khFin=khAll(fin);if(pushS)payload=JSON.stringify(Object.assign({},fin,{_kt:outKt,_rid:newRid}))}
   /* journal pages: newest edit wins per page */
-  const s0=out||S,pids=((s0.jr&&s0.jr.pages)||[]).map(p=>String(p.id));
+  const s0=out||S,pids=((s0.jr&&s0.jr.pages)||[]).map(p=>String(p.id));logit('checking '+pids.length+' journal pages…');
   const pulls=[],pushes=[],pulledDocs=[];
   for(const pid of pids){
-   const f=by['jp-'+pid],rr=rrev(f),ret=f?(+((f.appProperties||{}).et)||rr):0,has=await idbGet('jp'+pid),dl=meta.dj[pid]||0;
+   const f=by['jp-'+pid],rr=rrev(f),ret=f?(+((f.appProperties||{}).et)||rr):0,has=await Promise.race([idbGet('jp'+pid),new Promise(r=>setTimeout(()=>r(undefined),4000))]),dl=meta.dj[pid]||0;
    if(all===2){if(has)pushes.push(pid)}
    else if(all===1){if(f&&!noApply)pulls.push(pid);else if(has&&!f)pushes.push(pid)}
    else{const rn=f&&pageNew(f,pid);if(f&&(!has||(rn&&!(dl&&dl>ret)))){if(!noApply)pulls.push(pid)}else if(has&&(!f||dl))pushes.push(pid)}
@@ -1446,6 +1446,7 @@ const syncNow=async()=>{
   for(const pid of pushes){const d=await idbGet('jp'+pid);if(!d)continue;const t0=meta.dj[pid],rev=Date.now(),f=by['jp-'+pid],ap={rev:''+rev,et:''+(t0||rev)};
    await put(f&&f.id,f?{appProperties:ap}:{name:'jp-'+pid,parents:['appDataFolder'],appProperties:ap},JSON.stringify(d),'application/json');
    meta.jr[pid]=rev;jsAdd(pid,rev);if(meta.dj[pid]===t0)delete meta.dj[pid];note.push('sent a journal page')}
+  logit('journal and pictures done, sending main data…');
   /* main data */
   let pushedRev=0;
   if(pushS){
@@ -1479,7 +1480,7 @@ const syncNow=async()=>{
   }
  }catch(x){
   if(x&&x.message==='auth')setSt('auth');
-  else if(x instanceof TypeError||(typeof navigator!=='undefined'&&navigator.onLine===false))setSt('offline');
+  else if(x instanceof TypeError||(typeof navigator!=='undefined'&&navigator.onLine===false)){logit('network error: '+String(x&&x.message||x).slice(0,100)+' (a content blocker or vpn can cause this)');setSt('offline')}
   else{console.error(x);logit('error: '+String(x&&x.message||x).slice(0,160));setSt('err',String(x&&x.message||x))}
  }finally{clearTimeout(wd);busy=0;if(again){again=0;setTimeout(syncNow,800)}}
 };
