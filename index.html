@@ -436,7 +436,7 @@ P.custom=()=>`<div class='pad'><h2>customize</h2><div class='grid'><div class='c
 let wk=0;
 const wd=()=>{const m=new Date();m.setDate(m.getDate()-((m.getDay()+6)%7)+wk*7);return DAYS.map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return iso(d)})};
 const streak=h=>{let d=new Date(),n=0;if(!h.days[iso(d)])d.setDate(d.getDate()-1);while(h.days[iso(d)]){n++;d.setDate(d.getDate()-1)}return n};
-const hg=(id,i)=>{const h=S.habits.find(x=>x.id==id),d=i<0?T:wd()[i];if(h.days[d])delete h.days[d];else h.days[d]=1;save();re()};
+const hg=(id,i)=>{const h=S.habits.find(x=>x.id==id),d=i<0?T:wd()[i];if(h.days[d])delete h.days[d];else h.days[d]=1;lkHab(h,d);save();re()};
 const addHab=()=>{const n=val('hn');if(!n)return;S.habits.push({id:Date.now(),n,e:val('he')||'🌷',days:{}});save();re()};
 P.habit=()=>{const ds=wd();return `<div class='pad'><h2>habits</h2><div class='row'><button class='btn ghost' onclick='wk--;re()'>‹</button><span class='soft'>week of ${ds[0]}</span><button class='btn ghost' onclick='wk++;re()'>›</button><button class='btn ghost' onclick='wk=0;re()'>this week</button></div><div class='card' style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'><tr><td></td>${DAYS.map(d=>`<td class='soft' align='center'>${d}</td>`).join('')}<td></td></tr><tbody class='sortable' data-k='habits'>${S.habits.map(h=>`<tr class='sit' data-id='${h.id}'><td style='padding:8px 8px 8px 0;white-space:nowrap'>${DH}${e(h.e)} ${e(h.n)}<br><small class='soft'>${streak(h)} day streak</small></td>${ds.map((d,i)=>`<td align='center'><button class='chk' style='${h.days[d]?'background:var(--rose)':''}' onclick='hg(${h.id},${i})'>${h.days[d]?'✓':''}</button></td>`).join('')}<td><button class='x' onclick="rm('habits',${h.id})">×</button></td></tr>`).join('')}</tbody></table>${S.habits.length?'':'<p class="soft">add your first habit ♡</p>'}<div class='row'><input id='he' placeholder='🌷' style='width:70px'><input id='hn' placeholder='new habit (water, skincare, reading…)' onkeydown="event.key=='Enter'&&addHab()"><button class='btn' onclick='addHab()'>add</button></div></div></div>`};
 /* ===== detailed week view ===== */
@@ -674,9 +674,9 @@ const SKM=[['mindfulness',['wise mind','observe','describe','participate','nonju
 S.dbt=Object.assign({pin:'',emo:L(['sadness','anger','fear','shame','anxiety','joy']),urge:L(['urge to self-harm','suicidal thoughts','urge to use substances']),act:L(['self-harm','used substances','took my medication','ate regular meals']),mods:SKM.map(m=>({id:k_++,n:m[0],sk:L(m[1])})),prompts:L(['what happened today?','what did I feel, and where did I feel it?','which skills did I use and how did they help?','one thing I’m proud of today','something that went okay (or good) today']),plan:'',days:{},chains:[]},S.dbt);
 let dtab='day',dd=T,dbtOK=0;
 const dget=d=>S.dbt.days[d]||{},dw=d=>S.dbt.days[d]=S.dbt.days[d]||{};
-const dset=(k,id,v)=>{const D=dw(dd);D[k]=D[k]||{};if(D[k][id]===v)delete D[k][id];else D[k][id]=v;save();re()};
+const dset=(k,id,v)=>{const D=dw(dd);D[k]=D[k]||{};if(D[k][id]===v)delete D[k][id];else D[k][id]=v;if(k==='act')lkMedDbt(dd);save();re()};
 const dsetT=(id,v)=>{const D=dw(dd);D.pr=D.pr||{};if(v)D.pr[id]=v;else delete D.pr[id];save()};
-const dfld=(k,v)=>{const D=dw(dd);if(v===''||v==null)delete D[k];else D[k]=v;save()};
+const dfld=(k,v)=>{const D=dw(dd);if(k==='sleep')delete D.sau;if(v===''||v==null)delete D[k];else D[k]=v;save()};
 const dnav=n=>{dd=addD(dd,n);re()};
 const sc=(k,id,max,v)=>`<div class='scale'>${[...Array(max+1)].map((_,i)=>`<button class='sb ${v===i?'on':''}' onclick='dset("${k}",${id},${i})'>${i}</button>`).join('')}</div>`;
 const hp=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)+'';
@@ -891,6 +891,11 @@ const excset=(id,k,v)=>{S.ex.cats.find(c=>c.id==id)[k]=v;save();re()};
 const exGoals=()=>`<div class='card'><h3>savings goals</h3><div class='sortable' data-k='ex.goals'>${S.ex.goals.map(g=>`<div class='sit' data-id='${g.id}' style='padding:8px 0;border-bottom:1px dotted var(--line)'><div class='row'>${DH}<input value="${e(g.n)}" style='font-weight:700' onchange='S.ex.goals.find(x=>x.id==${g.id}).n=this.value;save()'><button class='x' onclick='S.ex.goals=S.ex.goals.filter(x=>x.id!=${g.id});save();re()'>×</button></div>${bar(g.saved/(g.target||1))}<div class='row'><b>${money(g.saved)}</b><span class='soft'>of</span><input type='number' value='${g.target}' style='width:110px' onchange='S.ex.goals.find(x=>x.id==${g.id}).target=+this.value||0;save();re()'><button class='btn ghost' onclick='const a=+prompt("add how much?");if(a){S.ex.goals.find(x=>x.id==${g.id}).saved+=a;save();re()}'>+ add</button><button class='btn ghost' onclick='const a=+prompt("take out how much?");if(a){S.ex.goals.find(x=>x.id==${g.id}).saved-=a;save();re()}'>− take out</button></div></div>`).join('')||'<p class="soft">what are you saving for? ♡</p>'}</div><div class='row'><input id='exgn' placeholder='new goal (trip, laptop…)'><input id='exgt' type='number' placeholder='target' style='width:110px'><button class='btn' onclick='const n=val("exgn");if(n){S.ex.goals.push({id:uid(),n,target:+val("exgt")||0,saved:0});save();re()}'>+</button></div></div>`;
 P.ex=()=>{const b={month:exMonth,budget:exBudget,goals:exGoals}[etab]();return `<div class='pad'><h2>money</h2><div class='tabs'>${[['month','month'],['budget','categories and repeating'],['goals','savings goals']].map(([k,n])=>`<button class='btn ${etab==k?'':'ghost'}' onclick='etab="${k}";re()'>${n}</button>`).join('')}</div>${b}</div>`};
 WGS.ex=['money',()=>{const m=T.slice(0,7);return `<div class='card'><h3>💸 this month</h3><p style='margin:0'>income <b>${money(exSum(m,'in'))}</b></p><p style='margin:0'>spent <b>${money(exSum(m,'out'))}</b></p><p class='soft'>left ${money(exSum(m,'in')-exSum(m,'out'))}</p><button class='btn ghost' onclick='etab="month";exm=T.slice(0,7);go("ex")'>open</button></div>`}];
+/* ===== medication link: habit <-> DBT "took my medication" (ticked either way, both follow) ===== */
+const LKMED=/medic|\bmeds?\b|\bpills?\b/i;
+const lkMedH=()=>S.habits.filter(x=>LKMED.test(x.n)), lkMedA=()=>S.dbt.act.filter(a=>LKMED.test(a.t));
+const lkHab=(hb,d)=>{try{if(!LKMED.test(hb.n))return;const on=!!hb.days[d];lkMedH().forEach(o=>{if(on)o.days[d]=1;else delete o.days[d]});if(!on&&!S.dbt.days[d])return;const D=dw(d);D.act=D.act||{};lkMedA().forEach(a=>{if(on)D.act[a.id]=1;else delete D.act[a.id]});if(!Object.keys(D.act).length)delete D.act;if(!Object.keys(D).length)delete S.dbt.days[d]}catch(x){}};
+const lkMedDbt=d=>{try{const A=dget(d).act||{},on=lkMedA().some(a=>A[a.id]);lkMedH().forEach(o=>{if(on)o.days[d]=1;else delete o.days[d]})}catch(x){}};
 /* ===== sleep ===== */
 S.sl=Object.assign({goal:8,tags:'woke up a lot, nightmare, vivid dream, screens before bed, caffeine late, felt rested',log:{},live:null},S.sl);
 let slSel=[];
@@ -1240,13 +1245,17 @@ function syncAll(){
  if(st){st.au=st.au||{};if(S.sl.goal)st.goal=S.sl.goal;
   Object.entries(S.sl.log).forEach(([d,x])=>{if(x&&x.dur){st.vals[d]=Math.round(x.dur/6)/10;st.au[d]=1}});
   Object.keys(st.au).forEach(d=>{if(!S.sl.log[d]){delete st.vals[d];delete st.au[d]}})}
+ /* sleep log -> DBT diary card sleep hours (your own typed number is never overwritten) */
+ if(S.dbt&&S.dbt.days){Object.entries(S.sl.log).forEach(([d,x])=>{if(!x||!x.dur)return;const v=Math.round(x.dur/6)/10,D=S.dbt.days[d]||(S.dbt.days[d]={});if(D.sleep==null||D.sau){D.sleep=v;D.sau=1}})}
  /* workouts -> activity log */
  const wt=S.act.types.find(t=>/work ?out|exercise|gym/i.test(t.n));
  if(wt){const ids=new Set(S.fit.log.map(l=>l.id));S.act.log=S.act.log.filter(l=>!l.fid||ids.has(l.fid));
   S.fit.log.forEach(l=>{if(S.act.log.some(a=>a.fid==l.id))return;const m=S.act.log.find(a=>!a.fid&&!a.mid&&a.tid==wt.id&&a.d==l.d&&a.amt==l.dur);if(m)m.fid=l.id;else S.act.log.push({id:uid(),d:l.d,time:l.tm||'12:00',tid:wt.id,amt:l.dur,tag:l.n||'',nt:'',fid:l.id})})}
  /* what counts as "done" for a to-do or habit, from what you've logged */
  const aAny=(rx,d)=>S.act.log.some(l=>l.d==d&&(+l.amt||0)>0&&S.act.types.some(t=>t.id==l.tid&&rx.test(t.n))),ml=d=>(S.eat.log[d]||[]).filter(x=>x.st=='ate'||x.st=='part');
+ const dbF=d=>{const D=(S.dbt&&S.dbt.days[d])||{};return D.mood!=null||Object.keys(D.emo||{}).length>0||Object.keys(D.urge||{}).length>0||Object.values(D.pr||{}).some(v=>v&&String(v).trim())};
  const RU=[
+  [/dbt.*(journal|diary|card)|(journal|diary|card).*dbt/i,d=>dbF(d)],
   [/\b(walk|walking|stroll|hike|hiking)\b/i,d=>aAny(/walk|hik/i,d)],
   [/\b(work ?out|exercise|gym|yoga|pilates)\b/i,d=>S.fit.log.some(l=>l.d==d)||aAny(/work ?out|exercise|gym|yoga/i,d)],
   [/\b(sleep|bed ?time|go to bed)\b/i,(d,m,tx)=>{const x=S.sl.log[d],h=tx.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours)\b/i);return !!x&&(!h||x.dur>=h[1]*60)}],
@@ -1261,7 +1270,7 @@ function syncAll(){
  S.todos.forEach(chk);S.agenda.forEach(a=>{if(a.w==T)chk(a)});
  S.habits.forEach(h=>{h.au=h.au||{};h.no=h.no||{};days.forEach(d=>{if(h.no[d])return;if(h.au[d]&&!h.days[d]){h.no[d]=1;delete h.au[d];return}const c=cond(h.n||'',d);if(c===null)return;if(c&&!h.days[d]){h.days[d]=1;h.au[d]=1}else if(!c&&h.au[d]&&h.days[d]){delete h.days[d];delete h.au[d]}})});
 }
-const syncCard=()=>`<div class='card' style='margin-top:16px'><h3>🔗 keep everything in sync</h3><p class='soft' style='margin:0'>sleep logs fill your sleep tracker, workouts and meals show up in the activity log, and to-dos and habits that match what you log (walk, workout, water, sleep, meals, French, journal…) get checked off for you. if you uncheck one, it stays unchecked.</p><div class='row'><label><input type='checkbox' ${S.sync.on?'checked':''} onchange='S.sync.on=this.checked?1:0;save();re()'> auto-sync on</label><button class='btn ghost' onclick='save();re()'>sync now</button></div></div>`;
+const syncCard=()=>`<div class='card' style='margin-top:16px'><h3>🔗 keep everything in sync</h3><p class='soft' style='margin:0'>sleep logs fill your sleep tracker, workouts and meals show up in the activity log, and to-dos and habits that match what you log (walk, workout, water, sleep, meals, French, journal, DBT diary…) get checked off for you. if you uncheck one, it stays unchecked.</p><div class='row'><label><input type='checkbox' ${S.sync.on?'checked':''} onchange='S.sync.on=this.checked?1:0;save();re()'> auto-sync on</label><button class='btn ghost' onclick='save();re()'>sync now</button></div></div>`;
 const _pc3=P.custom;P.custom=()=>_pc3().replace("<div class='card' style='margin-top:16px'><h3>🎀 decorate</h3>",syncCard()+"<div class='card' style='margin-top:16px'><h3>🎀 decorate</h3>");
 setTimeout(()=>{syncAll();save();if(typeof re=='function')re()},60);
 P.eat=()=>{const b={today:()=>mlf?eForm():eDayTab(),week:eWeekTab,notes:ePatterns,kit:eKit}[etb]();return `<div class='pad'><h2>meal log</h2><div class='tabs'>${[['today','day'],['week','week'],['notes','patterns'],['kit','my list and settings']].map(([k,n])=>`<button class='btn ${etb==k?'':'ghost'}' onclick='etb="${k}";mlf=null;re()'>${n}</button>`).join('')}</div>${b}</div>`};
