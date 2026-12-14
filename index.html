@@ -1284,7 +1284,7 @@ const LOCAL_ONLY=['songs','liked','rec','pls']; /* audio files are too big to sy
 const BOOT=Date.now();
 const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
 let meta=Object.assign({rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},rid:'',seen:[],js:{},hv:2},lg('cq_sync')||{});
-let staleN=0,ridN=0;
+let staleN=0,ridN=0,pushN=0;
 const seenAdd=rid=>{meta.seen=(meta.seen||[]).filter(x=>x!==rid).concat([rid]).slice(-30)};
 const jsAdd=(p,r)=>{meta.js=meta.js||{};meta.js[p]=(meta.js[p]||[]).filter(x=>x!==r).concat([r]).slice(-8)};
 const sm=()=>{try{localStorage.setItem('cq_sync',JSON.stringify(meta))}catch(x){}};
@@ -1377,7 +1377,7 @@ const syncNow=async()=>{
  if(BASE===undefined){try{const v=await Promise.race([idbGet('cqbase'),new Promise(r=>setTimeout(()=>r(null),3000))]);BASE=v?JSON.parse(v):null}catch(x){BASE=null}}
  const note=[];
  try{
-  logit('asking drive for your files…');const files=await list(),by={};logit('drive answered: '+files.length+' files');files.forEach(f=>{by[f.name]=f});
+  logit('asking drive for your files…');const files=await list(),by={};logit('drive answered: '+files.length+' files');files.forEach(f=>{const o=by[f.name];if(!o||rrev(f)>=rrev(o))by[f.name]=f});
   const sf=by.state,srev=rrev(sf),first=!meta.rev;
   const srid=sf?((sf.appProperties||{}).rid||('r'+srev)):'';
   /* drive sometimes shows an older copy for a few seconds after an update. a copy we have already seen is never "new": wait for the real one */
@@ -1437,7 +1437,7 @@ const syncNow=async()=>{
    else if(all===1){if(f&&!noApply)pulls.push(pid);else if(has&&!f)pushes.push(pid)}
    else{const rn=f&&pageNew(f,pid);if(f&&(!has||(rn&&!(dl&&dl>ret)))){if(!noApply)pulls.push(pid)}else if(has&&(!f||dl))pushes.push(pid)}
   }
-  if((pullS||pulls.length)&&marks!==m0){if(deferN++<6)setTimeout(syncNow,800);else{deferN=0;setSt('ok')}return} /* you edited while this was working: look again first */
+  if((pullS||pulls.length)&&marks!==m0){if(deferN++<6){logit('you edited during sync, trying again');setTimeout(syncNow,800)}else{deferN=0;setSt('ok')}return} /* you edited while this was working: look again first */
   for(const pid of pulls){const f=by['jp-'+pid],d=await(await get(f.id)).json();applying=1;try{await idbSet('jp'+pid,d)}finally{applying=0}meta.jr[pid]=rrev(f);jsAdd(pid,rrev(f));delete meta.dj[pid];pulledDocs.push([pid,d]);note.push('got a journal page')}
   const docs=[];for(const pid of pids){const d=await idbGet('jp'+pid);if(d)docs.push(d)}
   for(const id of imgIds(s0,docs)){const nm='im-'+id,f=by[nm],has=await idbGet('im'+id);
@@ -1450,16 +1450,16 @@ const syncNow=async()=>{
   /* main data */
   let pushedRev=0;
   if(pushS){
-   {const f2=(await list()).find(f=>f.name==='state');if(sf&&f2&&(f2.appProperties||{}).rid!==(sf.appProperties||{}).rid){setTimeout(syncNow,400);return}}
+   {const f2=(await list()).find(f=>sf&&f.id===sf.id);if(sf&&f2&&(f2.appProperties||{}).rid!==(sf.appProperties||{}).rid&&pushN++<5){logit('drive changed while sending, checking again…');setTimeout(syncNow,400);return}}
    if(keepOld&&sf){const t=await(await get(sf.id)).text(),pf=by['state-prev'];await put(pf&&pf.id,pf?{}:{name:'state-prev',parents:['appDataFolder']},t,'application/json')}
    pushedRev=Date.now();
    await put(sf&&sf.id,{...(sf?{}:{name:'state',parents:['appDataFolder']}),appProperties:{rev:''+pushedRev,et:''+lt,rid:newRid}},payload,'application/json');
    seenAdd(newRid);if(noApply)meta.behind=1;else meta.rid=newRid; /* while typing we deliberately stay one step behind, so the next round still fetches the rest */
   }
   if(pullS){
-   if(marks!==m0){if(deferN++<6)setTimeout(syncNow,500);else{deferN=0;setSt('ok')}return}
+   if(marks!==m0){if(deferN++<6){logit('you edited during sync, trying again');setTimeout(syncNow,500)}else{deferN=0;setSt('ok')}return}
    await idbSet('cq_prev',localStorage.getItem('cq')||'');
-   if(marks!==m0){if(deferN++<6)setTimeout(syncNow,500);else{deferN=0;setSt('ok')}return}
+   if(marks!==m0){if(deferN++<6){logit('you edited during sync, trying again');setTimeout(syncNow,500)}else{deferN=0;setSt('ok')}return}
    const keep={};LOCAL_ONLY.forEach(k=>{keep[k]=S[k]});const n=Object.assign({},S,out);LOCAL_ONLY.forEach(k=>{if(keep[k]!==undefined)n[k]=keep[k]});
    localStorage.setItem('cq',JSON.stringify(n)); /* if this throws (storage full) nothing below runs and the page is left untouched */
    for(const k of keysOf(out))S[k]=out[k]; /* same moment: the live page now holds exactly what was just stored */
@@ -1472,7 +1472,7 @@ const syncNow=async()=>{
   if(fin){try{if(!noApply)BASE=clone(fin);else{BASE=BASE||{};won.forEach(k=>{if(k in fin)BASE[k]=clone(fin[k])})}idbPut('cqbase',JSON.stringify(BASE))}catch(x){}}
   const pg0=note.length?note.join(', '):'up to date';
   logit((noApply?'(typing) ':'')+pg0);
-  ridN=0;deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(meta.behind)setTimeout(syncNow,3000);
+  ridN=0;pushN=0;deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(meta.behind)setTimeout(syncNow,3000);
   if(pullS||pulls.length){ /* show the new data right where you are: no reload, so music keeps playing */
    let shown=false;
    try{pulledDocs.forEach(([p,d])=>{if(typeof JP!=='undefined')JP[p]=d});if(pullS&&typeof applyTheme==='function')applyTheme();re();shown=true}catch(x){console.error(x)}
