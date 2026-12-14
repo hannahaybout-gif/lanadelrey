@@ -1361,7 +1361,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v12 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v13 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -1373,7 +1373,7 @@ const syncNow=async()=>{
  if(busy){if(Date.now()-busyAt>180000){busy=0}else{again=1;return}}
  if(!tokOk()){setSt('auth');return}
  busy=1;busyAt=Date.now();setSt('syncing');
- if(BASE===undefined){try{const v=await idbGet('cqbase');BASE=v?JSON.parse(v):null}catch(x){BASE=null}}
+ if(BASE===undefined){try{const v=await Promise.race([idbGet('cqbase'),new Promise(r=>setTimeout(()=>r(null),3000))]);BASE=v?JSON.parse(v):null}catch(x){BASE=null}}
  const note=[];
  try{
   const files=await list(),by={};files.forEach(f=>{by[f.name]=f});
@@ -1501,7 +1501,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){meta.kh=khAll(S);meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=12;
+const VER=13;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
