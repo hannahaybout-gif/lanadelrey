@@ -1304,6 +1304,57 @@ function autoSched(){
  if(S.wset.routine===undefined&&(S.rt||[]).length)S.wset.routine=1;
 }
 
+/* ===== OCD compulsion tracker ===== */
+S.ocd=Object.assign({pin:'',types:L(['checking','washing / cleaning','reassurance seeking','mental rituals / reviewing','repeating','ordering / evening up','avoiding','other']),log:[]},S.ocd);
+DEF.ocd=['🌀','OCD tracker'];
+let otab='log',od=iso(new Date()),oform=null,ocdOK=0,orng=7;
+const oTy=id=>(S.ocd.types.find(t=>t.id==id)||{t:'other'}).t;
+const OUT={did:['●','did it'],delayed:['⏳','waited it out a bit'],resisted:['🌿','didn’t do it']};
+const oNew=ty=>{oform={id:0,d:od,tm:nowHM(),ty:ty||(S.ocd.types[0]||{}).id,out:'did',urge:5,after:'',mins:'',trig:'',nt:''};re();scrollTo(0,0)};
+const oEdit=id=>{const x=S.ocd.log.find(v=>v.id==id);if(!x)return;oform={...x};re();scrollTo(0,0)};
+const ofs=(k,v)=>{oform[k]=v};
+const oSave=()=>{const o={...oform};if(!o.ty)return alert('pick which compulsion ♡');o.urge=+o.urge||0;o.after=o.after===''||o.after==null?'':+o.after;o.mins=o.mins===''||o.mins==null?'':+o.mins;if(o.id){const i=S.ocd.log.findIndex(v=>v.id==o.id);if(i>=0)S.ocd.log[i]=o;else S.ocd.log.push(o)}else{o.id=uid();S.ocd.log.push(o)}od=o.d;oform=null;save();re()};
+const oDel=id=>{if(!confirm('delete this entry?'))return;S.ocd.log=S.ocd.log.filter(x=>x.id!=id);oform=null;save();re()};
+const oNav=n=>{od=addD(od,n);re()};
+const oUnlock=()=>{if(hp($('#opin').value)==S.ocd.pin){ocdOK=1;re()}else alert('that passcode doesn’t match')};
+const oSetPin=()=>{const v=val('onp');S.ocd.pin=v?hp(v):'';ocdOK=1;save();re()};
+const oForm=()=>{const f=oform;if(!f)return'';return `<div class='card' style='margin-bottom:14px'><h3>${f.id?'edit entry':'new entry'}</h3>
+ <div class='row' style='flex-wrap:wrap'><input type='date' value='${f.d}' onchange='ofs("d",this.value||od)' style='width:150px'><input type='time' value='${f.tm}' onchange='ofs("tm",this.value)' style='width:auto'></div>
+ <p class='soft' style='margin:10px 0 4px'>which compulsion?</p><div class='row' style='flex-wrap:wrap'>${S.ocd.types.map(t=>`<button class='btn ${f.ty==t.id?'':'ghost'}' onclick='ofs("ty",${t.id});re()'>${e(t.t)}</button>`).join('')}</div>
+ <p class='soft' style='margin:10px 0 4px'>what happened?</p><div class='row' style='flex-wrap:wrap'>${Object.entries(OUT).map(([k,v])=>`<button class='btn ${f.out==k?'':'ghost'}' onclick='ofs("out","${k}");re()'>${v[0]} ${v[1]}</button>`).join('')}</div>
+ <div class='row' style='margin-top:10px'><span class='soft' style='width:120px'>urge / distress before</span><input type='range' min='0' max='10' value='${f.urge}' oninput='ofs("urge",+this.value);this.nextElementSibling.textContent=this.value'><b>${f.urge}</b></div>
+ <div class='row' style='flex-wrap:wrap'><label class='soft'>distress after (0–10, optional) <input type='number' min='0' max='10' value='${f.after}' oninput='ofs("after",this.value)' style='width:80px'></label>${f.out=='resisted'?'':`<label class='soft'>${f.out=='did'?'how long it took':'how long you waited'} (min) <input type='number' min='0' value='${f.mins}' oninput='ofs("mins",this.value)' style='width:80px'></label>`}</div>
+ <input placeholder='what set it off? what was the worry? (optional)' value="${e(f.trig)}" oninput='ofs("trig",this.value)'>
+ <input placeholder='note (optional)' value="${e(f.nt)}" oninput='ofs("nt",this.value)'>
+ <div class='row'><button class='btn' onclick='oSave()'>save</button><button class='btn ghost' onclick='oform=null;re()'>cancel</button>${f.id?`<button class='btn ghost' onclick='oDel(${f.id})'>delete</button>`:''}</div></div>`};
+const oLog=()=>{const L=S.ocd.log.filter(x=>x.d==od).sort((a,b)=>(a.tm||'')>(b.tm||'')?1:-1),win=L.filter(x=>x.out!='did').length,mins=sumOf(L.filter(x=>x.out=='did').map(x=>+x.mins||0));
+ return `${oForm()}<div class='card' style='margin-bottom:14px'><h3>quick add</h3><div class='row' style='flex-wrap:wrap'>${S.ocd.types.map(t=>`<button class='btn ghost' onclick='oNew(${t.id})'>+ ${e(t.t)}</button>`).join('')}</div></div>
+ <div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='oNav(-1)'>‹</button><b style='font:700 22px var(--hf)'>${pd(od).toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</b><button class='btn ghost' onclick='oNav(1)'>›</button><button class='btn ghost' onclick='od=iso(new Date());re()'>today</button></div>
+ <div class='card' style='margin:12px 0'>${L.length?`<p style='margin:0'><b>${L.length}</b> logged · <b>${win}</b> waited out or resisted${mins?` · ${mfmt(mins)} spent on compulsions`:''}</p>`:`<p class='soft' style='margin:0'>nothing logged for this day</p>`}
+ ${L.map(x=>`<div class='item' style='cursor:pointer' onclick='oEdit(${x.id})'><span class='soft' style='width:48px'>${e(x.tm||'')}</span><span style='flex:1'>${OUT[x.out]?OUT[x.out][0]:'●'} <b>${e(oTy(x.ty))}</b>${x.trig?` <span class='soft'>· ${e(x.trig)}</span>`:''}</span><span class='soft'>${x.urge}${x.after!==''&&x.after!=null?'→'+x.after:''}${x.mins?' · '+x.mins+'m':''}</span></div>`).join('')}</div>
+ <p class='soft'>🌿 noticing a compulsion and writing it down is the win, whatever you did next. you’re collecting information, not keeping score ♡</p>`};
+const oRange=n=>[...Array(n)].map((_,i)=>addD(iso(new Date()),i-n+1));
+const oStats=ds=>{const L=S.ocd.log.filter(x=>ds.includes(x.d)),af=L.filter(x=>x.after!==''&&x.after!=null);return{L,n:L.length,win:L.filter(x=>x.out!='did').length,mins:sumOf(L.filter(x=>x.out=='did').map(x=>+x.mins||0)),u:avgOf(L.map(x=>+x.urge||0)),a:avgOf(af.map(x=>+x.after)),af:af.length,afU:avgOf(af.map(x=>+x.urge||0))}};
+const oSummary=()=>{const ds=oRange(orng),s=oStats(ds),bt={};s.L.forEach(x=>bt[oTy(x.ty)]=(bt[oTy(x.ty)]||0)+1);return `OCD compulsion log, ${ds[0]} to ${ds[ds.length-1]}\nentries: ${s.n}\nwaited out or resisted: ${s.win}\ntime spent on compulsions: ${mfmt(s.mins)}\naverage urge/distress before: ${s.n?s.u.toFixed(1):'–'}/10\n`+(s.af?`average distress after (${s.af} rated): ${s.a.toFixed(1)}/10\n`:'')+'by type: '+(Object.entries(bt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', ')||'–')};
+const oCopy=()=>{const t=oSummary();try{navigator.clipboard.writeText(t).then(()=>alert('copied ♡'),()=>prompt('copy this:',t))}catch(x){prompt('copy this:',t)}};
+const oInsights=()=>{const ds=oRange(orng),s=oStats(ds),prev=oStats([...Array(orng)].map((_,i)=>addD(ds[0],i-orng))),per=ds.map(d=>s.L.filter(x=>x.d==d).length),mx=Math.max(1,...per);
+ const bt={};s.L.forEach(x=>{const k=oTy(x.ty);bt[k]=(bt[k]||0)+1});const bh={morning:0,afternoon:0,evening:0,night:0};s.L.forEach(x=>{const h=+(x.tm||'12:00').slice(0,2);bh[h>=5&&h<12?'morning':h>=12&&h<17?'afternoon':h>=17&&h<22?'evening':'night']++});
+ const tg={};s.L.forEach(x=>{const k=(x.trig||'').trim().toLowerCase();if(k)tg[k]=(tg[k]||0)+1});
+ const li=(a,b)=>`<div class='row' style='justify-content:space-between;margin:4px 0'><span>${a}</span><b>${b}</b></div>`;
+ return `<div class='row' style='flex-wrap:wrap'><button class='btn ${orng==7?'':'ghost'}' onclick='orng=7;re()'>7 days</button><button class='btn ${orng==30?'':'ghost'}' onclick='orng=30;re()'>30 days</button><span style='flex:1'></span><button class='btn ghost' onclick='oCopy()'>copy summary for my therapist</button></div>
+ <div class='grid' style='margin-top:12px'><div class='card' style='text-align:center'><div style='font:700 28px var(--hf)'>${s.n}</div><div class='soft'>logged${prev.n?` · ${prev.n} the period before`:''}</div></div><div class='card' style='text-align:center'><div style='font:700 28px var(--hf)'>${s.n?Math.round(s.win/s.n*100)+'%':'–'}</div><div class='soft'>waited out or resisted</div></div><div class='card' style='text-align:center'><div style='font:700 28px var(--hf)'>${s.mins?mfmt(s.mins):'–'}</div><div class='soft'>time spent on compulsions</div></div></div>
+ <div class='card' style='margin:14px 0'><h3>per day</h3><div style='display:flex;align-items:flex-end;gap:${orng>7?2:8}px;height:90px'>${per.map((n,i)=>`<div style='flex:1;text-align:center'><div title='${ds[i]}: ${n}' style='height:${Math.max(n?6:2,n/mx*70)}px;background:var(--rose);border-radius:5px;opacity:${n?1:.3}'></div>${orng<=7?`<div class='soft' style='font-size:11px'>${dn(ds[i])}</div>`:''}</div>`).join('')}</div></div>
+ <div class='grid'><div class='card'><h3>by type</h3>${Object.entries(bt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>li(e(k),v)).join('')||'<p class="soft" style="margin:0">nothing yet</p>'}</div>
+ <div class='card'><h3>time of day</h3>${Object.entries(bh).map(([k,v])=>li(k,v)).join('')}</div>
+ <div class='card'><h3>distress</h3>${s.n?li('average before',s.u.toFixed(1)+'/10'):'<p class="soft" style="margin:0">nothing yet</p>'}${s.af?li('average after',s.a.toFixed(1)+'/10'):''}${s.af&&s.a<s.afU?`<p class='soft' style='margin:6px 0 0'>when you rated it, distress dropped from ${s.afU.toFixed(1)} to ${s.a.toFixed(1)} on average. it does come down ♡</p>`:''}</div>
+ <div class='card'><h3>common triggers</h3>${Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>li(e(k),'×'+v)).join('')||'<p class="soft" style="margin:0">add “what set it off” to entries to see patterns</p>'}</div></div>
+ <p class='soft' style='margin-top:14px'>if logging ever starts to feel like a compulsion itself (rechecking entries, needing them to be perfect), that’s common. worth mentioning to your therapist ♡</p>`};
+const oSetup=()=>`<div class='grid'>${lst('ocd.types','compulsion types','the things you want to track. add, rename or reorder')}<div class='card'><h3>privacy</h3><p class='soft' style='margin:0'>optional passcode, only for this section. it stops casual peeking and isn’t strong security.</p><input id='onp' type='password' placeholder='${S.ocd.pin?'new passcode (empty removes it)':'choose a passcode'}'><div class='row'><button class='btn' onclick='oSetPin()'>save</button>${S.ocd.pin?`<button class='btn ghost' onclick='if(confirm("this erases all OCD tracker entries. continue?")){S.ocd.pin="";S.ocd.log=[];ocdOK=1;save();re()}'>forgot it? reset (erases entries)</button>`:''}</div></div></div>`;
+P.ocd=()=>{if(S.ocd.pin&&!ocdOK)return `<div class='pad'><h2>OCD tracker</h2><div class='card' style='max-width:380px'><h3>🔒 private</h3><input id='opin' type='password' placeholder='passcode' onkeydown="event.key=='Enter'&&oUnlock()"><button class='btn' onclick='oUnlock()'>unlock</button></div></div>`;
+ return `<div class='pad'><h2>OCD tracker</h2><div class='tabs'>${[['log','log'],['insights','insights'],['setup','setup']].map(([k,n])=>`<button class='btn ${otab==k?'':'ghost'}' onclick='otab="${k}";re()'>${n}</button>`).join('')}${S.ocd.pin?`<button class='btn ghost' onclick='ocdOK=0;re()'>🔒 lock</button>`:''}</div>${({log:oLog,insights:oInsights,setup:oSetup})[otab]()}</div>`};
+WGS.ocd=['OCD tracker',()=>`<div class='card'><h3>🌀 OCD tracker</h3>${S.ocd.pin&&!ocdOK?`<p class='soft'>🔒 private</p>`:`<p class='soft'>${S.ocd.log.filter(x=>x.d==iso(new Date())).length} logged today</p>`}<button class='btn' onclick='otab="log";od=iso(new Date());go("ocd")'>open</button></div>`];
+if(!S.hw.find(w=>w.id=='ocd'))S.hw.push({id:'ocd',on:0,w:0});
+
 /* ===== week in review ===== */
 let rvo=0;
 const rvDays=()=>{const end=addD(iso(new Date()),-7*rvo);return [...Array(7)].map((_,i)=>addD(end,i-6))};
@@ -1372,6 +1423,9 @@ P.recap=()=>{
   if(S.dbt.pin&&!dbtOK)S1.push(sec('dbt',none('🔒 locked. open DBT and enter your passcode to include it here')));
   else{const Dd=ds.filter(d=>Object.keys(S.dbt.days[d]||{}).length),mo=Dd.map(d=>S.dbt.days[d].mood).filter(x=>x!=null),md=ds.filter(d=>lkMedA().some(a=>((S.dbt.days[d]||{}).act||{})[a.id])).length;
    S1.push(sec('dbt',Dd.length?li('diary days filled',Dd.length+'/7')+(mo.length?li('average mood',avgOf(mo).toFixed(1)+'/10'):'')+(lkMedA().length?li('medication taken',md+'/7 days'):''):none('no diary entries this week')))}}
+ { /* OCD tracker (private) */
+  if(S.ocd.pin&&!ocdOK)S1.push(sec('ocd',none('🔒 locked. open the OCD tracker and enter your passcode to include it here')));
+  else{const o=oStats(ds);S1.push(sec('ocd',o.n?li('compulsions logged',o.n)+li('waited out or resisted',o.win+' ('+Math.round(o.win/o.n*100)+'%)')+(o.mins?li('time spent',mfmt(o.mins)):''):none('nothing logged this week')))}}
  { /* everything else */
   S1.push(`<div class='card'><h3 style='margin:0 0 8px'>📝 the rest</h3>${li('notes',S.notes.length)}${li('wishlist items',S.wish.filter(w=>!w.d).length+' open')}${li('pin boards',S.boards.length)}${li('my lists',(S.lists||[]).reduce((n,l)=>n+l.items.length,0)+' items')}</div>`)}
  return `<div class='pad'><h2>week in review</h2><div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='rvo++;re()'>‹</button><b style='font:700 24px var(--hf)'>${fm(ds[0])} – ${fm(ds[6])}</b><button class='btn ghost' onclick='rvo=Math.max(0,rvo-1);re()'>›</button><button class='btn ghost' onclick='rvo=0;re()'>last 7 days</button></div>
