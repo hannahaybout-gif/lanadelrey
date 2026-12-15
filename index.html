@@ -208,6 +208,34 @@ details summary{cursor:pointer;padding:4px 0}
 #npb{position:fixed;right:14px;bottom:84px;z-index:39;width:52px;height:52px;border-radius:50%;border:0;background:var(--rose);color:#fff;font-size:24px;box-shadow:0 6px 18px #0004;cursor:pointer;display:none}
 @media print{#np,#npb{display:none!important}}
 [data-nav=line] nav a.on{background:none;border-bottom:2px solid var(--rose);border-radius:0}[data-nav=plain] nav a.on{background:none;font-weight:700}[data-sh=on] .card{box-shadow:0 6px 18px #0000001a}[data-cw=narrow] .pad{max-width:980px;margin:0 auto}.dcols{columns:300px;column-gap:16px}.dcols>.wcard{break-inside:avoid;margin-bottom:16px}
+
+/* --- to-do + lists upgrade --- */
+:root{--p1:#7fa88a;--p2:#e0a64a;--p3:#d9667a}
+.tdb{display:inline-block;font-style:normal;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--pink);color:var(--soft);margin:3px 5px 0 0;white-space:nowrap}
+.tdb.p1{background:#7fa88a2e;color:var(--p1)}.tdb.p2{background:#e0a64a2e;color:#b9842a}.tdb.p3{background:#d9667a2e;color:var(--p3)}
+.tdb.od{background:#d9667a2e;color:var(--p3)}.tdb.tt{background:var(--rose);color:#fff}
+.tdp{flex:0 0 100%;background:var(--pink);border-radius:16px;padding:10px 12px;margin:6px 0 4px;display:flex;flex-direction:column;gap:8px}
+.tdp label{flex:1 1 130px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--soft)}
+.tdp input,.tdp textarea,.tdp select{background:var(--card)}
+.tdg{font:700 19px var(--hf);margin:14px 0 2px;color:var(--rose)}.tdg.od{color:var(--p3)}
+.tds{width:auto;max-width:100%;padding:6px 12px;font-size:14px;border-radius:999px}
+.btn.sm{padding:6px 13px;font-size:13px}
+.item em.stars,.ltile em.stars{font-style:normal;color:#d4a94a;letter-spacing:1px;font-size:13px}
+.x.star{font-size:22px;color:#d4a94a;line-height:1}
+.lth{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none;cursor:zoom-in;border:2px solid var(--card)}
+.lcv{height:96px;margin:-16px -18px 12px;border-radius:calc(var(--rad,24px) - 4px) calc(var(--rad,24px) - 4px) 0 0;background:var(--pink) center/cover}
+.ltiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:8px 0}
+.ltile{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.lph{aspect-ratio:1;background:var(--pink) center/cover;display:grid;place-items:center;font-size:34px;cursor:pointer}
+.ltile .chk{position:absolute;top:6px;left:6px;z-index:2;background:var(--card);box-shadow:0 1px 4px #0003}
+.ltile.d .chk{background:var(--rose)}
+.ltile .dh{position:absolute;top:6px;right:6px;z-index:2;background:var(--card);border-radius:8px;padding:0 6px;box-shadow:0 1px 4px #0003}
+.ltile.d .lph{opacity:.45}.ltile.d .lt{text-decoration:line-through;color:var(--soft)}
+.ltb{padding:6px 10px 4px}.ltb .lt{font-weight:600;overflow-wrap:anywhere;font-size:14px;line-height:1.3}
+.ltile .tdp{margin:0 6px 6px}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);cursor:pointer;padding:0;flex:none}
+.lbox{position:fixed;inset:0;z-index:60;background:#000d;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:20px;color:#fff;cursor:zoom-out;font-weight:600}
+.lbox img{max-width:100%;max-height:80vh;border-radius:16px}
 </style></head>
 <body><div id="boot" style="padding:30px;font-family:system-ui;color:#d98fa0;font-size:18px">loading your planner ♡</div>
 <div id="app"><nav id="nav"></nav><main id="main"></main></div>
@@ -240,12 +268,64 @@ const item=(k,o,sub)=>`<div class="item sit ${o.d?'d':''}" data-id="${o.id}">${k
 const tg=(k,id)=>{const o=S[k].find(x=>x.id==id);o.d=!o.d;save();re()};
 const rm=(k,id)=>{S[k]=S[k].filter(x=>x.id!=id);save();re()};
 const addTo=(k,o,ids)=>{if(!o.t)return;o.id=Date.now();o.d=0;S[k].push(o);save();re()};
-const addTodo=()=>addTo('todos',{t:val('ti')});
+
 const addAg=()=>addTo('agenda',{t:val('at'),w:val('ad')||T});
 const addWish=()=>addTo('wish',{t:val('wt'),p:val('wp'),u:val('wu')});
 const pickImg=(key,w,t)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0]){S[key]=await img(i.files[0],w,t);save();re()}};i.click()};
 /* pages */
-const todoCard=n=>`<div class="card"><h3>today’s to-do</h3><div class="row"><input id="ti" placeholder="add something sweet…" onkeydown="event.key=='Enter'&&addTodo()"><button class="btn" onclick="addTodo()">add</button></div><div class="sortable" data-k="todos">${S.todos.filter(t=>n||!t.d).slice(0,n?99:6).map(t=>item('todos',t)).join('')||'<p class="soft">nothing yet, a clean slate ♡</p>'}</div>${n?`<button class="btn ghost" onclick="S.todos=S.todos.filter(t=>!t.d);save();re()">clear done</button>`:''}</div>`;
+/* ===== to-do: priority, day, time, how long, notes + sort / group / filter / search ===== */
+const TDV=(()=>{try{return JSON.parse(localStorage.getItem('cq_tdv')||'{}')}catch(x){return{}}})();
+let tdSort=TDV.s||'manual',tdGrp=TDV.g||'none',tdFil=TDV.f||'all',tdq='',tdEd=0,tdDr={t:'',p:0,w:'',tm:'',m:0};
+const tdVs=()=>{try{localStorage.setItem('cq_tdv',JSON.stringify({s:tdSort,g:tdGrp,f:tdFil}))}catch(x){}};
+const reF=id=>{re();const el=$('#'+id);if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(x){}}};
+const TDP=['','low','medium','high'];
+const TDS=[['manual','my order (drag to reorder)'],['pri','priority (high first)'],['day','due day (soonest first)'],['time','time of day'],['quick','quickest first'],['az','A → Z'],['za','Z → A'],['new','newest first'],['old','oldest first']];
+const TDF=[['all','all'],['open','to do'],['today','today'],['week','next 7 days'],['over','overdue'],['nodate','no date'],['high','high priority'],['done','done']];
+const TDM=[0,5,10,15,20,30,45,60,90,120,180,240];
+const tdAddD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const tdDay=w=>{if(!w)return '';const d=Math.round((new Date(w+'T12:00:00')-new Date(T+'T12:00:00'))/864e5);if(d==0)return 'today';if(d==1)return 'tomorrow';if(d==-1)return 'yesterday';return new Date(w+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const tdTm=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h+11)%12+1)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' am':' pm')};
+const tdMin=m=>!m?'':m<60?m+' min':(m%60?(m/60).toFixed(1):m/60)+' hr';
+const tdDt=(a,b)=>{const x=a.w||'9999',y=b.w||'9999';return x<y?-1:x>y?1:0};
+const tdTi=(a,b)=>{const x=a.tm||'99:99',y=b.tm||'99:99';return x<y?-1:x>y?1:0};
+const tdPr=(a,b)=>(b.p||0)-(a.p||0);
+const TDC={manual:()=>0,pri:(a,b)=>tdPr(a,b)||tdDt(a,b)||tdTi(a,b),day:(a,b)=>tdDt(a,b)||tdTi(a,b)||tdPr(a,b),time:(a,b)=>tdTi(a,b)||tdDt(a,b)||tdPr(a,b),quick:(a,b)=>((a.m||1e9)-(b.m||1e9))||tdPr(a,b),az:(a,b)=>(a.t||'').localeCompare(b.t||'',undefined,{sensitivity:'base'}),za:(a,b)=>(b.t||'').localeCompare(a.t||'',undefined,{sensitivity:'base'}),new:(a,b)=>b.id-a.id,old:(a,b)=>a.id-b.id};
+const tdFilt=t=>{const q=tdq.trim().toLowerCase();if(q&&!(((t.t||'')+' '+(t.nt||'')).toLowerCase().includes(q)))return false;
+ switch(tdFil){case 'open':return !t.d;case 'today':return !t.d&&t.w==T;case 'week':return !t.d&&!!t.w&&t.w>=T&&t.w<=tdAddD(T,6);case 'over':return !t.d&&!!t.w&&t.w<T;case 'nodate':return !t.d&&!t.w;case 'high':return !t.d&&t.p==3;case 'done':return !!t.d;default:return true}};
+const tdSorted=a=>{const c=TDC[tdSort]||TDC.manual,dn=tdSort=='manual'?()=>0:(x,y)=>(x.d?1:0)-(y.d?1:0);return a.slice().sort((x,y)=>dn(x,y)||c(x,y))};
+const tdSetSort=v=>{tdSort=v;tdVs();re()};
+const tdSetGrp=v=>{tdGrp=v;tdVs();re()};
+const tdSetFil=v=>{tdFil=v;tdVs();re()};
+const tdEdit=id=>{tdEd=tdEd==id?0:id;re()};
+const tdSet=(id,k,v)=>{const o=S.todos.find(x=>x.id==id);if(!o)return;if(k=='t'){v=(v||'').trim();if(!v){re();return}}if(v===''||v===0||v==null)delete o[k];else o[k]=v;save();re()};
+const tdQ=k=>{tdDr.w=k=='today'?T:k=='tom'?tdAddD(T,1):'';re()};
+const addTodo=f=>{const t=(tdDr.t||val('ti')).trim();if(!t)return;const o={id:uid(),t,d:0};if(tdDr.p)o.p=tdDr.p;if(tdDr.w)o.w=tdDr.w;if(tdDr.tm)o.tm=tdDr.tm;if(tdDr.m)o.m=tdDr.m;S.todos.push(o);tdDr={t:'',p:0,w:'',tm:'',m:0};save();re();if(f)setTimeout(()=>{const el=$('#ti');if(el)el.focus()},30)};
+const tdOpts=(arr,cur,lab)=>arr.map(v=>`<option value="${v}" ${v==cur?'selected':''}>${lab(v)}</option>`).join('');
+const tdPanel=t=>`<div class="tdp"><input value="${e(t.t)}" onchange="tdSet(${t.id},'t',this.value)"><div class="row" style="flex-wrap:wrap;margin:0"><label>priority<select onchange="tdSet(${t.id},'p',+this.value)">${tdOpts([0,1,2,3],t.p||0,v=>v?'! '+TDP[v]:'none')}</select></label><label>due day<input type="date" value="${t.w||''}" onchange="tdSet(${t.id},'w',this.value)"></label><label>time<input type="time" value="${t.tm||''}" onchange="tdSet(${t.id},'tm',this.value)"></label><label>takes about<select onchange="tdSet(${t.id},'m',+this.value)">${tdOpts(TDM,t.m||0,v=>v?tdMin(v):'—')}</select></label></div><textarea style="min-height:60px" placeholder="notes…" onchange="tdSet(${t.id},'nt',this.value)">${e(t.nt||'')}</textarea><div class="row" style="margin:0"><button class="btn ghost sm" onclick="tdEd=0;re()">close</button></div></div>`;
+const tdItem=(t,n,drag)=>{const od=!t.d&&t.w&&t.w<T,ed=n&&tdEd==t.id;
+ const meta=(t.p?`<em class="tdb p${t.p}">${'!'.repeat(t.p)} ${TDP[t.p]}</em>`:'')+(t.w?`<em class="tdb ${od?'od':t.w==T?'tt':''}">📅 ${od?'overdue · ':''}${tdDay(t.w)}</em>`:'')+(t.tm?`<em class="tdb">⏰ ${tdTm(t.tm)}</em>`:'')+(t.m?`<em class="tdb">⏱ ${tdMin(t.m)}</em>`:'');
+ return `<div class="item sit ${t.d?'d':''}" data-id="${t.id}" style="flex-wrap:wrap${t.p&&!t.d?`;border-left:3px solid var(--p${t.p});padding-left:8px`:''}">${drag?DH:''}<button class="chk" onclick="tg('todos',${t.id})">${t.d?'✓':''}</button><span>${e(t.t)}${t.auto?' <small class="soft">🔗 auto-checked</small>':''}${meta?`<br>${meta}`:''}${t.nt&&!ed?`<br><small class="soft">${e(t.nt.length>90?t.nt.slice(0,90)+'…':t.nt)}</small>`:''}</span><button class="x" title="edit" onclick="tdEdit(${t.id})">✎</button><button class="x" onclick="rm('todos',${t.id})">×</button>${ed?tdPanel(t):''}</div>`};
+const tdGroups=a=>{const open=a.filter(t=>!t.d),done=a.filter(t=>t.d),out=[];
+ if(tdGrp=='day'){const ks=[...new Set(open.map(t=>t.w||''))].sort((x,y)=>(x||'9999')<(y||'9999')?-1:1);ks.forEach(k=>out.push([!k?'no date':k<T?'overdue':tdDay(k),open.filter(t=>(t.w||'')==k),k<T&&k?'od':'']))}
+ else{[3,2,1,0].forEach(p=>{const g=open.filter(t=>(t.p||0)==p);if(g.length)out.push([p?'! '+TDP[p]+' priority':'no priority',g,''])})}
+ if(done.length)out.push(['done ✓',done,'']);return out};
+const tdForm=n=>n?`<div class="row" style="margin-bottom:0"><input id="ti" placeholder="add something sweet…" value="${e(tdDr.t)}" oninput="tdDr.t=this.value" onkeydown="event.key=='Enter'&&addTodo(1)"><button class="btn" onclick="addTodo()">add</button></div>
+<div class="row" style="flex-wrap:wrap;gap:6px"><select class="tds" onchange="tdDr.p=+this.value">${tdOpts([0,1,2,3],tdDr.p,v=>v?'! '+TDP[v]:'priority')}</select><input type="date" value="${tdDr.w}" onchange="tdDr.w=this.value" style="width:auto"><button class="btn ghost sm" onclick="tdQ('today')">today</button><button class="btn ghost sm" onclick="tdQ('tom')">tomorrow</button><input type="time" value="${tdDr.tm}" onchange="tdDr.tm=this.value" style="width:auto"><select class="tds" onchange="tdDr.m=+this.value">${tdOpts(TDM,tdDr.m,v=>v?'takes '+tdMin(v):'how long?')}</select></div>`
+ :`<div class="row"><input id="ti" placeholder="add something sweet…" value="${e(tdDr.t)}" oninput="tdDr.t=this.value" onkeydown="event.key=='Enter'&&addTodo(1)"><select class="tds" onchange="tdDr.p=+this.value" title="priority">${tdOpts([0,1,2,3],tdDr.p,v=>v?'!'.repeat(v):'—')}</select><button class="btn" onclick="addTodo()">add</button></div>`;
+const todoCard=n=>{
+ if(!n){const all=tdSorted(S.todos.filter(t=>!t.d)),a=all.slice(0,6),drag=tdSort=='manual';
+  return `<div class="card"><div class="row" style="margin-top:0"><h3 style="flex:1;margin:0">today’s to-do</h3><select class="tds" onchange="tdSetSort(this.value)" title="sort">${tdOpts(TDS.map(x=>x[0]),tdSort,v=>TDS.find(x=>x[0]==v)[1].replace(' (drag to reorder)',''))}</select></div>${tdForm(0)}<div class="sortable" data-k="todos">${a.map(t=>tdItem(t,0,drag)).join('')||'<p class="soft">nothing yet, a clean slate ♡</p>'}</div>${all.length>6?`<p class="soft" style="margin:6px 0 0">+ ${all.length-6} more</p>`:''}${S.hide&&S.hide.todo?'':`<button class="btn ghost sm" style="margin-top:8px" onclick="go('todo')">open full to-do →</button>`}</div>`}
+ const T0=S.todos,open=T0.filter(t=>!t.d).length,over=T0.filter(t=>!t.d&&t.w&&t.w<T).length,dn=T0.length-open;
+ const a=tdSorted(S.todos.filter(tdFilt)),drag=tdSort=='manual'&&tdGrp=='none';
+ let list;
+ if(!a.length)list=`<p class="soft">${T0.length?'nothing matches this view ♡':'nothing yet, a clean slate ♡'}</p>`;
+ else if(tdGrp!='none')list=tdGroups(a).map(g=>`<div class="tdg ${g[2]}">${e(g[0])} <small class="soft">${g[1].length}</small></div>${g[1].map(t=>tdItem(t,1,0)).join('')}`).join('');
+ else list=`<div class="sortable" data-k="todos">${a.map(t=>tdItem(t,1,drag)).join('')}</div>`;
+ return `<div class="card"><div class="row" style="margin-top:0;flex-wrap:wrap"><b style="flex:1;min-width:150px">${open} to do${over?` · <span style="color:var(--p3)">${over} overdue</span>`:''} · ${dn} done</b></div>${T0.length?bar(dn/T0.length):''}
+${tdForm(1)}</div>
+<div class="card" style="margin-top:14px"><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:0"><input id="tdq" placeholder="🔍 search" value="${e(tdq)}" oninput="tdq=this.value;reF('tdq')" style="flex:1;min-width:130px"><select class="tds" onchange="tdSetSort(this.value)" title="sort by">${tdOpts(TDS.map(x=>x[0]),tdSort,v=>'sort: '+TDS.find(x=>x[0]==v)[1])}</select><select class="tds" onchange="tdSetGrp(this.value)" title="group by"><option value="none" ${tdGrp=='none'?'selected':''}>no groups</option><option value="day" ${tdGrp=='day'?'selected':''}>group by day</option><option value="pri" ${tdGrp=='pri'?'selected':''}>group by priority</option></select></div>
+<div class="tabs" style="margin:6px 0 10px">${TDF.map(f=>`<button class="btn sm ${tdFil==f[0]?'':'ghost'}" onclick="tdSetFil('${f[0]}')">${f[1]}</button>`).join('')}</div>
+${list}${tdSort!='manual'?'<p class="soft" style="margin:8px 0 0">tip: drag-to-reorder is on when sort is “my order”.</p>':''}${dn?`<button class="btn ghost" style="margin-top:10px" onclick="S.todos=S.todos.filter(t=>!t.d);save();re()">clear done</button>`:''}</div>`};
 const P={
 home(){const up=S.agenda.filter(a=>!a.d&&a.w>=T).sort((a,b)=>a.w>b.w?1:-1).slice(0,4),ts=(S.sched[TD]||[]).sort((a,b)=>a.time>b.time?1:-1);
 return`<div class="cover ${S.cover?'img':''}" style="${S.cover?`background-image:url(${S.cover})`:''}" onclick="pickImg('cover',1400)" title="tap to change cover"></div>
@@ -557,11 +637,47 @@ const tsum=(t,ds)=>{const a=ds.map(d=>t.vals[d]).filter(v=>v!=null);if(!a.length
 const tAdd=()=>{const n=val('tn');if(!n)return;S.trk.push({id:Date.now(),n,e:val('te')||'✨',type:$('#tt').value,goal:+val('tg')||0,vals:{}});save();re()};
 P.trk=()=>{const ds=wd();return `<div class='pad'><h2>trackers</h2><p class='soft'>track anything: water, sleep, mood, steps, spending…</p><div class='row'><button class='btn ghost' onclick='wk--;re()'>‹</button><span class='soft'>week of ${ds[0]}</span><button class='btn ghost' onclick='wk++;re()'>›</button><button class='btn ghost' onclick='wk=0;re()'>this week</button></div><div class='card' style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'><tr><td></td>${DAYS.map(d=>`<td class='soft' align='center'>${d}</td>`).join('')}<td class='soft'>week</td><td></td></tr><tbody class='sortable' data-k='trk'>${S.trk.map(t=>`<tr class='sit' data-id='${t.id}'><td style='padding:6px 8px 6px 0;white-space:nowrap'>${DH}${e(t.e)} ${e(t.n)}${t.goal?`<br><small class='soft'>goal ${t.goal}</small>`:''}</td>${ds.map(d=>`<td align='center'>${cell(t,d)}</td>`).join('')}<td class='soft' align='center'>${tsum(t,ds)}</td><td><button class='x' onclick='rm("trk",${t.id})'>×</button></td></tr>`).join('')}</tbody></table><div class='row' style='flex-wrap:wrap'><input id='te' placeholder='🌷' style='width:64px'><input id='tn' placeholder='new tracker' style='flex:2'><select id='tt' style='flex:1'><option value='num'>number</option><option value='rate'>mood rating</option><option value='check'>yes / no</option></select><input id='tg' type='number' placeholder='daily goal' style='width:110px'><button class='btn' onclick='tAdd()'>add</button></div></div></div>`};
 /* ===== lists ===== */
-const lAdd=()=>{const n=val('ln');if(!n)return;S.lists.push({id:Date.now(),n,e:val('le')||'📝',items:[]});save();re()};
-const liAdd=id=>{const t=val('li'+id);if(!t)return;S.lists.find(l=>l.id==id).items.push({id:Date.now(),t,d:0});save();re()};
-const liTg=(l,i)=>{const o=S.lists.find(x=>x.id==l).items.find(x=>x.id==i);o.d=!o.d;save();re()};
-const liRm=(l,i)=>{const o=S.lists.find(x=>x.id==l);o.items=o.items.filter(x=>x.id!=i);save();re()};
-P.lists=()=>`<div class='pad'><h2>my lists</h2><div class='card'><div class='row'><input id='le' placeholder='📝' style='width:64px'><input id='ln' placeholder='new list (books, gift ideas, packing…)' onkeydown="event.key=='Enter'&&lAdd()"><button class='btn' onclick='lAdd()'>add list</button></div></div><div class='grid sortable' data-g='1' data-k='lists' style='margin-top:14px'>${S.lists.map(l=>`<div class='card sit' data-id='${l.id}'><div class='row'>${DH}<input value="${e(l.e)}" style='width:56px' onchange='S.lists.find(x=>x.id==${l.id}).e=this.value;save()'><input value="${e(l.n)}" style='font:700 20px var(--hf)' onchange='S.lists.find(x=>x.id==${l.id}).n=this.value;save()'><button class='x' onclick='rm("lists",${l.id})'>×</button></div><div class='sortable' data-k='lists.${l.id}.items'>${l.items.map(i=>`<div class='item sit ${i.d?'d':''}' data-id='${i.id}'>${DH}<button class='chk' onclick='liTg(${l.id},${i.id})'>${i.d?'✓':''}</button><span>${e(i.t)}</span><button class='x' onclick='liRm(${l.id},${i.id})'>×</button></div>`).join('')}</div><div class='row'><input id='li${l.id}' placeholder='add' onkeydown="event.key=='Enter'&&liAdd(${l.id})"><button class='btn' onclick='liAdd(${l.id})'>+</button></div></div>`).join('')}</div></div>`;
+/* ===== lists: pictures, notes, links, ratings, gallery view, sorting, covers ===== */
+const LCOL=['#d98fa0','#a78bcf','#6fa3d6','#7fa88a','#d4a94a','#e08a5c'];
+const LSORT=[['manual','my order'],['open','unchecked first'],['az','A → Z'],['za','Z → A'],['rate','top rated'],['fav','favorites first'],['new','newest first'],['old','oldest first']];
+const LQUICK=[['📚','books to read'],['🎬','watch list'],['🎁','gift ideas'],['🧳','packing list'],['🍽️','places to eat'],['🛒','groceries'],['✈️','places to visit']];
+const LC={az:(a,b)=>(a.t||'').localeCompare(b.t||'',undefined,{sensitivity:'base'}),za:(a,b)=>(b.t||'').localeCompare(a.t||'',undefined,{sensitivity:'base'}),open:(a,b)=>(a.d?1:0)-(b.d?1:0),rate:(a,b)=>(b.r||0)-(a.r||0),fav:(a,b)=>(b.f?1:0)-(a.f?1:0),new:(a,b)=>b.id-a.id,old:(a,b)=>a.id-b.id};
+let lq='',lhd=0,liEd='',liPend={};
+const lO=id=>S.lists.find(l=>l.id==id),iO=(l,i)=>{const L=lO(l);return L&&L.items.find(x=>x.id==i)};
+const liUrl=o=>o?(o.iid?imUrl(o.iid):(o.src||'')):'';
+const lu=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+const liPick=cb=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(!i.files[0])return;const r=await addImgFile(i.files[0],800);if(r)cb(r)};i.click()};
+const lAdd=(n0,e0)=>{const n=n0||val('ln');if(!n)return;S.lists.push({id:uid(),n,e:e0||val('le')||'📝',items:[]});save();re()};
+const lSet=(id,k,v)=>{const L=lO(id);if(!L)return;if(v===''||v==null||v===false)delete L[k];else L[k]=v;save();re()};
+const lDel=id=>{const L=lO(id);if(L&&(!L.items.length||confirm('delete this list and everything in it?')))rm('lists',id)};
+const lCover=id=>liPick(r=>{lO(id).cv=r;save();re()});
+const liPendPick=id=>liPick(r=>{liPend[id]=r;const p=$('#lp'+id);if(p)p.innerHTML=`<img class="lth" src="${liUrl(r)}">`});
+const liAdd=id=>{const t=val('li'+id);if(!t)return;const o={id:uid(),t,d:0};if(liPend[id]){o.img=liPend[id];delete liPend[id]}lO(id).items.push(o);save();re();setTimeout(()=>{const el=$('#li'+id);if(el)el.focus()},30)};
+const liTg=(l,i)=>{const o=iO(l,i);if(!o)return;o.d=!o.d;save();re()};
+const liRm=(l,i)=>{const L=lO(l);if(!L)return;L.items=L.items.filter(x=>x.id!=i);save();re()};
+const liSet=(l,i,k,v)=>{const o=iO(l,i);if(!o)return;if(k=='t'){v=(v||'').trim();if(!v){re();return}}if(k=='u')v=(v||'').trim();if(v===''||v===0||v==null||v===false)delete o[k];else o[k]=v;save();re()};
+const liRate=(l,i,n)=>{const o=iO(l,i);liSet(l,i,'r',o&&o.r==n?0:n)};
+const liFav=(l,i)=>{const o=iO(l,i);liSet(l,i,'f',o&&o.f?0:1)};
+const liPhoto=(l,i)=>liPick(r=>liSet(l,i,'img',r));
+const liEdit=(l,i)=>{const k=l+':'+i;liEd=liEd==k?'':k;re()};
+const liBig=(l,i)=>{const o=iO(l,i),u=liUrl(o&&o.img);if(!u)return;const d=document.createElement('div');d.className='lbox';d.innerHTML=`<img src="${u}"><div>${e(o.t)}</div>`;d.onclick=()=>d.remove();document.body.appendChild(d)};
+const liPanel=(L,i)=>`<div class="tdp"><input value="${e(i.t)}" onchange="liSet(${L.id},${i.id},'t',this.value)"><div class="row" style="margin:0;flex-wrap:wrap;gap:4px"><span class="soft">rating</span>${[1,2,3,4,5].map(n=>`<button class="x star" onclick="liRate(${L.id},${i.id},${n})">${(i.r||0)>=n?'★':'☆'}</button>`).join('')}<button class="x star" style="margin-left:auto" onclick="liFav(${L.id},${i.id})" title="favorite">${i.f?'♥':'♡'}</button></div><div class="row" style="margin:0;flex-wrap:wrap"><button class="btn ghost sm" onclick="liPhoto(${L.id},${i.id})">📷 ${i.img?'change':'add'} photo</button>${i.img?`<button class="btn ghost sm" onclick="liSet(${L.id},${i.id},'img',0)">remove photo</button>`:''}</div><input placeholder="🔗 link (optional)" value="${e(i.u||'')}" onchange="liSet(${L.id},${i.id},'u',this.value)"><textarea style="min-height:60px" placeholder="notes…" onchange="liSet(${L.id},${i.id},'nt',this.value)">${e(i.nt||'')}</textarea><div class="row" style="margin:0"><button class="btn ghost sm" onclick="liEd='';re()">close</button></div></div>`;
+const liInfo=(L,i)=>`${i.f?'<span style="color:var(--rose)">♥</span> ':''}${e(i.t)}${i.u?` <a href="${e(lu(i.u))}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="open link">🔗</a>`:''}${i.r?`<br><em class="stars">${'★'.repeat(i.r)}${'☆'.repeat(5-i.r)}</em>`:''}${i.nt&&liEd!=L.id+':'+i.id?`<br><small class="soft">${e(i.nt.length>80?i.nt.slice(0,80)+'…':i.nt)}</small>`:''}`;
+const liRow=(L,i,drag)=>{const u=liUrl(i.img),ed=liEd==L.id+':'+i.id;
+ return `<div class="item sit ${i.d?'d':''}" data-id="${i.id}" style="flex-wrap:wrap">${drag?DH:''}<button class="chk" onclick="liTg(${L.id},${i.id})">${i.d?'✓':''}</button>${u?`<img class="lth" src="${u}" onclick="liBig(${L.id},${i.id})">`:''}<span>${liInfo(L,i)}</span><button class="x" title="details" onclick="liEdit(${L.id},${i.id})">✎</button><button class="x" onclick="liRm(${L.id},${i.id})">×</button>${ed?liPanel(L,i):''}</div>`};
+const liTile=(L,i,drag)=>{const u=liUrl(i.img),ed=liEd==L.id+':'+i.id;
+ return `<div class="sit ltile ${i.d?'d':''}" data-id="${i.id}">${drag?DH:''}<button class="chk" onclick="liTg(${L.id},${i.id})">${i.d?'✓':''}</button><div class="lph" ${u?`style="background-image:url('${u}')" onclick="liBig(${L.id},${i.id})"`:`onclick="liPhoto(${L.id},${i.id})" title="add a photo"`}>${u?'':`<span>${e(L.e||'📷')}</span>`}</div><div class="ltb"><div class="lt">${liInfo(L,i)}</div><div class="row" style="margin:2px 0 0;gap:0"><button class="x" onclick="liEdit(${L.id},${i.id})">✎</button><button class="x" onclick="liRm(${L.id},${i.id})">×</button></div></div>${ed?liPanel(L,i):''}</div>`};
+const lCard=L=>{
+ const col=L.col||'#d98fa0',cv=liUrl(L.cv),its=L.items||[],nd=its.filter(x=>x.d).length,view=L.view||'list',srt=L.sort||'manual',q=lq.trim().toLowerCase();
+ let a=its.slice();if(q)a=a.filter(x=>((x.t||'')+' '+(x.nt||'')).toLowerCase().includes(q));if(lhd)a=a.filter(x=>!x.d);if(srt!='manual'&&LC[srt])a.sort(LC[srt]);
+ const drag=srt=='manual',body=!a.length?`<p class="soft">${its.length?'nothing to show here ♡':'nothing here yet ♡'}</p>`:view=='grid'?`<div class="sortable ltiles" data-g="1" data-k="lists.${L.id}.items">${a.map(i=>liTile(L,i,drag)).join('')}</div>`:`<div class="sortable" data-k="lists.${L.id}.items">${a.map(i=>liRow(L,i,drag)).join('')}</div>`;
+ return `<div class="card sit" data-id="${L.id}" style="border-top:5px solid ${col}">${cv?`<div class="lcv" style="background-image:url('${cv}')"></div>`:''}<div class="row" style="margin-top:0">${DH}<input value="${e(L.e)}" style="width:56px" onchange="lO(${L.id}).e=this.value;save()"><input value="${e(L.n)}" style="font:700 20px var(--hf)" onchange="lO(${L.id}).n=this.value;save()"><button class="x" onclick="lDel(${L.id})">×</button></div>
+<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm ${view=='list'?'':'ghost'}" onclick="lSet(${L.id},'view',0)" title="list view">☰</button><button class="btn sm ${view=='grid'?'':'ghost'}" onclick="lSet(${L.id},'view','grid')" title="gallery view">▦</button><select class="tds" onchange="lSet(${L.id},'sort',this.value=='manual'?0:this.value)" title="sort">${LSORT.map(s=>`<option value="${s[0]}" ${srt==s[0]?'selected':''}>${s[1]}</option>`).join('')}</select><button class="btn ghost sm" onclick="lCover(${L.id})">🖼 ${cv?'change':'add'} cover</button>${cv?`<button class="btn ghost sm" onclick="lSet(${L.id},'cv',0)">remove cover</button>`:''}</div>
+<div class="row" style="gap:6px;margin:4px 0">${LCOL.map(c=>`<button class="sw" style="background:${c}${c==col?';box-shadow:0 0 0 2px var(--ink)':''}" onclick="lSet(${L.id},'col','${c}')"></button>`).join('')}<span class="soft" style="margin-left:auto">${nd}/${its.length} done</span></div>
+${its.length?`<div style="height:6px;background:var(--pink);border-radius:9px;margin-bottom:6px"><div style="height:6px;width:${its.length?nd/its.length*100:0}%;background:${col};border-radius:9px"></div></div>`:''}
+${body}
+<div class="row"><button class="btn ghost" title="add a photo" onclick="liPendPick(${L.id})">📷</button><span id="lp${L.id}">${liPend[L.id]?`<img class="lth" src="${liUrl(liPend[L.id])}">`:''}</span><input id="li${L.id}" placeholder="add" onkeydown="event.key=='Enter'&&liAdd(${L.id})"><button class="btn" onclick="liAdd(${L.id})">+</button></div></div>`};
+P.lists=()=>`<div class="pad"><h2>my lists</h2><div class="card"><div class="row" style="margin-top:0"><input id="le" placeholder="📝" style="width:64px"><input id="ln" placeholder="new list (books, gift ideas, packing…)" onkeydown="event.key=='Enter'&&lAdd()"><button class="btn" onclick="lAdd()">add list</button></div><div class="tabs" style="margin:6px 0 10px">${LQUICK.map((x,k)=>`<button class="btn ghost sm" onclick="lAdd(LQUICK[${k}][1],LQUICK[${k}][0])">${x[0]} ${x[1]}</button>`).join('')}</div><div class="row" style="flex-wrap:wrap;margin-bottom:0"><input id="lqs" placeholder="🔍 search inside all lists" value="${e(lq)}" oninput="lq=this.value;reF('lqs')" style="flex:1;min-width:160px"><button class="btn sm ${lhd?'':'ghost'}" onclick="lhd=!lhd;re()">${lhd?'✓ hiding done':'hide done'}</button></div></div><div class="grid sortable" data-g="1" data-k="lists" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))">${S.lists.map(lCard).join('')}</div></div>`;
 /* ===== customizable dashboard ===== */
 let hedit=0;
 const hw=(k,f)=>{const w=S.hw.find(x=>x.id==k);w[f]=w[f]?0:1;save();re()};
@@ -824,7 +940,7 @@ const addImgFile=async(f,w)=>{const b=await imgBlob(f,w);if(!b)return null;const
 S.ms=Object.assign({cols:3,gap:12,rad:18,titles:1,notes:1,hearts:1},S.ms);
 S.ws=Object.assign({cols:3,sort:'manual',show:'all'},S.ws);
 const migBoards=async()=>{let ch=0;for(const b of S.boards){if(!b.pins)b.pins=[];if(b.imgs&&b.imgs.length){for(const s of b.imgs){const id=uid(),ok=await idbSet('im'+id,d2b(s));b.pins.push(ok?{id,iid:id,tp:'img',t:'',nt:'',link:'',tags:'',fav:0,at:id}:{id,src:s,tp:'img',t:'',nt:'',link:'',tags:'',fav:0,at:id});if(ok)IM[id]=URL.createObjectURL(d2b(s))}b.imgs=[];ch=1}}if(ch)save()};
-const imgInit=async()=>{await migBoards();const ids=new Set();S.boards.forEach(b=>b.pins.forEach(p=>p.iid&&ids.add(p.iid)));S.wish.forEach(w=>w.iid&&ids.add(w.iid));for(const id of ids){if(IM[id])continue;const b=await idbGet('im'+id);if(b)IM[id]=URL.createObjectURL(b)}if(['mood','wish','home'].includes(pg))re()};
+const imgInit=async()=>{await migBoards();const ids=new Set();S.boards.forEach(b=>b.pins.forEach(p=>p.iid&&ids.add(p.iid)));S.wish.forEach(w=>w.iid&&ids.add(w.iid));(S.lists||[]).forEach(l=>{l.cv&&l.cv.iid&&ids.add(l.cv.iid);(l.items||[]).forEach(i=>i.img&&i.img.iid&&ids.add(i.img.iid))});for(const id of ids){if(IM[id])continue;const b=await idbGet('im'+id);if(b)IM[id]=URL.createObjectURL(b)}if(['mood','wish','home','lists'].includes(pg))re()};
 S.boards.forEach(b=>{if(!b.pins)b.pins=[]});
 /* ===== pin boards ===== */
 let mbd=0,mq='',mtag='',msort='manual',mset=0;
