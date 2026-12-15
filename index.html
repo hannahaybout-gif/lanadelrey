@@ -321,6 +321,12 @@ button.npi:hover{background:var(--pink)}.npi.dng{color:#d9667a}.npi.on{backgroun
  .nhead2 .ntitle{font-size:22px}.nhead2 .nemoi{width:44px}
 }
 @media print{.nlib,.ntw,.ntabs,.nstatus,.nhead2,.penbar{display:none!important}.ndoc{display:block!important}.nlay{display:block!important}.ncanvas{background:none;padding:0}#ed{box-shadow:none;border:0}}
+
+/* --- french course --- */
+.crt{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}.crt th{background:var(--pink);text-align:left;padding:7px 10px;border:1px solid var(--line);font-weight:700}.crt td{padding:7px 10px;border:1px solid var(--line);vertical-align:top}
+.crt.reg th:nth-child(1){background:#7fa88a2e}.crt.reg th:nth-child(2){background:#a78bcf2e}
+.crb{border-radius:14px;padding:10px 14px;margin:10px 0;line-height:1.5}.crb.tip{background:var(--pink);border-left:4px solid var(--rose)}.crb.warn{background:#e0a64a22;border-left:4px solid #e0a64a}
+.crx .item .x{font-size:18px}
 </style></head>
 <body><div id="boot" style="padding:30px;font-family:system-ui;color:#d98fa0;font-size:18px">loading your planner ♡</div>
 <div id="app"><nav id="nav"></nav><main id="main"></main></div>
@@ -688,7 +694,7 @@ const fact=d=>fmin(d)>0||(S.fr.rev[d]||0)>0||S.fr.daily.some(x=>x.done[d]);
 const fstreak=()=>{let d=T,n=0;if(!fact(d))d=addD(d,-1);while(fact(d)){n++;d=addD(d,-1)}return n};
 const dueN=()=>S.fr.words.filter(w=>!w.due||w.due<=T).length;
 const wod=()=>{const a=S.fr.words;return a.length?a[Math.floor(Date.now()/864e5)%a.length]:null};
-let ft='lessons',vq='',vt='',fc={f:0,all:0,dir:'fe',last:0};
+let ft='course',vq='',vt='',fc={f:0,all:0,dir:'fe',last:0};
 const due=()=>S.fr.words.filter(w=>fc.all||!w.due||w.due<=T).sort((a,b)=>(a.id==fc.last)-(b.id==fc.last));
 const fgo=q=>{const w=due()[0];if(!w)return;const I=[0,1,3,7,14,30];w.b=q?Math.min(5,w.b+q):0;w.due=q?addD(T,I[w.b]):T;fc.last=w.id;S.fr.rev[T]=(S.fr.rev[T]||0)+1;fc.f=0;save();re()};
 const fe=(id,k,v)=>{S.fr.words.find(w=>w.id==id)[k]=v.trim();save()};
@@ -1430,7 +1436,347 @@ const frCol=()=>{let c=S.cols.find(x=>x.fr);if(!c){c={id:uid(),n:'français',e:'
 const frNewNote=()=>{const c=frCol();fl();const n={id:uid(),t:'french notes',i:'🇫🇷',c:'#6fa3d6',st:{},col:c.id,tabs:[{id:uid(),t:'page 1',h:''}]};S.notes.unshift(n);nid=n.id;ntab=0;nview='doc';save();go('notes')};
 const frOpenNote=id=>{nid=id;ntab=0;nview='doc';go('notes')};
 const fNotes=()=>{const c=frCol();return `<div class='card'><h3>📝 french notes</h3><p class='soft' style='margin:0'>these are the same notes as your notes tab, kept together in a “français” folder. grammar rules, verb tables, things from class.</p><div class='row'><button class='btn' onclick='frNewNote()'>+ new french note</button><button class='btn ghost' onclick='npFr()'>🗗 quick notepad</button></div>${S.notes.filter(n=>n.col==c.id).map(n=>`<div class='item' style='cursor:pointer' onclick='frOpenNote(${n.id})'><span style='flex:1'>${e(n.i||'📝')} ${e(n.t)||'untitled'}</span><button class='x' onclick='event.stopPropagation();npOpen(${n.id})' title='open in notepad'>🗗</button></div>`).join('')||'<p class="soft">no french notes yet ♡</p>'}<p class='soft' style='margin:8px 0 0'>to move any note here, pick the “français” folder from its 📁 menu in the notes tab.</p></div>`};
-P.french=()=>{const F=S.fr,b={home:fHome,vocab:fVocab,cards:fCards,lessons:fLessons,jr:fJournal,fnotes:fNotes,songs:fSongs,grammar:fGram,log:fLog,more:fMore}[ft]();return `<div class='pad'><h2>français</h2><p class='soft'>${e(F.flag)} learning ${e(F.lang)} · level ${F.lvl}</p><div class='tabs'>${[['lessons','📘 lessons'],['home','overview'],['vocab','vocab'],['cards','flashcards'],['jr','✍️ journal'],['fnotes','📝 notes'],['songs','songs'],['grammar','grammar'],['log','study log'],['more','resources and settings']].map(([k,n])=>`<button class='btn ${ft==k?'':'ghost'}' onclick='ft="${k}";re()'>${n}</button>`).join('')}</div>${b}</div>`};
+/* ===== French course: structured lessons, grammar, formal vs informal, tips, assignments, tests ===== */
+const cMC=(q,o,a,w,fr)=>({t:'mc',q,o,a,w:w||'',fr:fr||0}),cFI=(q,a,w)=>({t:'fill',q,a:[].concat(a),w:w||''});
+const bH=t=>({h:t}),bP=t=>({p:t}),bX=(...r)=>({x:r}),bT=(head,rows)=>({tb:{head,rows}}),bTip=t=>({tip:t}),bWarn=t=>({warn:t}),bReg=r=>({reg:r});
+const CU=[
+ {id:'u1',e:'👋',t:'first steps',lvl:'A1',d:'greetings, politeness, tu vs vous and French sounds'},
+ {id:'u2',e:'🧱',t:'building blocks',lvl:'A1',d:'être, avoir, nouns, articles and adjectives'},
+ {id:'u3',e:'⚙️',t:'everyday verbs',lvl:'A1',d:'present tense, questions, negation, aller, faire and modals'},
+ {id:'u4',e:'🥐',t:'daily life',lvl:'A1–A2',d:'numbers, food, the past tense, routines and getting around'}];
+const CRS=[
+{id:1,u:'u1',e:'👋',t:'greetings and politeness',goal:'greet people, say thank you and be polite in any shop or café',min:15,
+ body:[bH('The essentials'),
+  bX(['Bonjour.','Hello / good day.'],['Bonsoir.','Good evening (when you arrive).'],['Salut !','Hi / bye (casual).'],['Au revoir.','Goodbye.'],['À bientôt.','See you soon.'],['Merci (beaucoup).','Thank you (very much).'],['De rien.','You’re welcome (casual).'],['Je vous en prie.','You’re welcome (formal).'],['Excusez-moi. / Pardon.','Excuse me / sorry.'],['Bonne journée !','Have a nice day!']),
+  bTip('Always say **Bonjour** when you walk into a shop or start talking to someone, even before asking a question. Skipping it can come across as rude in France.'),
+  bTip('**Bonsoir** is “hello” in the evening. **Bonne nuit** is only for going to bed.'),
+  bH('How are you?'),
+  bReg([['Ça va ?','Comment allez-vous ?','how are you?']]),
+  bX(['Ça va bien, merci. Et toi ?','I’m fine, thanks. And you? (informal)'],['Très bien, merci. Et vous ?','Very well, thank you. And you? (formal)'],['Pas mal.','Not bad.'],['Comme ci, comme ça.','So-so.'],['Bof.','Meh.'])],
+ ex:[cMC('How do you say “please” to your teacher?',['s’il te plaît','s’il vous plaît','de rien','salut'],'s’il vous plaît','Teachers get vous, the polite form.'),
+  cMC('You walk into a bakery at 9 am. What do you say first?',['Bonjour','Salut','Au revoir','De rien'],'Bonjour','Always greet first.',1),
+  cMC('When do you use “bonsoir”?',['when you arrive in the evening','when you go to bed','in the morning','only to say goodbye'],'when you arrive in the evening','Bonne nuit is for bedtime.'),
+  cFI('Merci ! — De ___.','rien','“de rien” = you’re welcome.'),
+  cMC('Which means “see you soon”?',['À bientôt','À demain','Bonne nuit','Enchanté'],'À bientôt','',1),
+  cFI('S’il vous ___.','plaît','Don’t forget the accent: plaît.'),
+  cMC('Which greeting is casual?',['Salut','Bonjour madame','Bonsoir monsieur','Je vous en prie'],'Salut','Salut is for friends.',1)],
+ asg:{p:'Write a short shop conversation (6–8 lines) between you and a shopkeeper: greet them, ask politely for something, thank them and say goodbye.',w:25,ck:['I said bonjour first','I used vous (polite) with the shopkeeper','I said please and thank you','I ended with au revoir or bonne journée'],m:'— Bonjour, madame.\n— Bonjour ! Vous désirez ?\n— Je voudrais une baguette, s’il vous plaît.\n— Voilà. Ça fait un euro vingt.\n— Merci beaucoup. Bonne journée !\n— Merci, vous aussi. Au revoir !'}},
+{id:2,u:'u1',e:'🎩',t:'tu or vous? formal vs informal',goal:'choose the right level of politeness in speech, texts and emails',min:20,
+ body:[bP('French has two words for “you”: **tu** (informal, one person) and **vous** (formal, one person, or any group of people). The choice changes the verb and often the whole tone of the sentence.'),
+  bT(['tu','vous'],[['friends, family, children','strangers, older people, customers'],['classmates and people your age','teachers, bosses, doctors'],['someone who invited you to use tu','anyone you want to be polite to'],['one person','two or more people (even close friends)']]),
+  bX(['Tu as faim ?','Are you hungry? (informal)'],['Vous avez faim ?','Are you hungry? (formal or plural)'],['Comment tu t’appelles ?','What’s your name? (informal)'],['Comment vous appelez-vous ?','What’s your name? (formal)']),
+  bTip('When unsure, use **vous**. Often the older or higher-status person offers: “On peut se tutoyer ?” (shall we use tu?). In Quebec and among young people, tu is often used more readily.'),
+  bH('Say it both ways'),
+  bReg([['Salut !','Bonjour, madame / monsieur.','hello'],['Ça va ?','Comment allez-vous ?','how are you?'],['S’il te plaît','S’il vous plaît','please'],['Tu veux un café ?','Voulez-vous un café ?','do you want a coffee?'],['Je veux un café.','Je voudrais un café.','I want / I would like a coffee'],['Salut, à plus !','Au revoir, bonne journée.','bye'],['Pardon ?','Comment ? / Pardon, pouvez-vous répéter ?','pardon?']]),
+  bH('Casual words vs standard words'),
+  bT(['casual (familier)','standard','meaning'],[['le boulot','le travail','work / job'],['le bouquin','le livre','book'],['la bouffe','la nourriture','food'],['une bagnole','une voiture','car'],['ouais','oui','yes'],['c’est super','c’est très bien','it’s great']]),
+  bH('Spoken vs written'),
+  bX(['Je sais pas.','I don’t know. (spoken: ne is dropped)'],['Je ne sais pas.','I don’t know. (standard / written)'],['On y va ?','Shall we go? (on = we, casual)'],['Nous y allons ?','Shall we go? (formal)']),
+  bH('Emails'),
+  bT(['formal email','casual message'],[['Bonjour Madame Martin,','Coucou Léa ! / Salut Léa !'],['Je vous remercie d’avance.','Merci d’avance !'],['Cordialement,','Bises ! / À bientôt !'],['Veuillez agréer mes salutations distinguées. (very formal)','Bisous ! (to close friends)']]),
+  bWarn('Never use slang (boulot, ouais, bagnole) in an email to a teacher or employer.')],
+ ex:[cMC('Tu or vous? You’re speaking to your friend’s grandmother.',['tu','vous'],'vous','An older person you don’t know well gets vous.'),
+  cMC('Tu or vous? You’re chatting with a classmate your age.',['tu','vous'],'tu','Peers use tu.'),
+  cMC('Tu or vous? You’re talking to three close friends together.',['tu','vous'],'vous','Vous is also the plural of tu.'),
+  cMC('Which question is formal?',['Comment allez-vous ?','Ça va ?','Tu t’appelles comment ?','Salut, ça roule ?'],'Comment allez-vous ?','Vous + inversion = formal.'),
+  cMC('Which is the casual way to say “my job”?',['mon boulot','mon travail','mon emploi','ma profession'],'mon boulot','Boulot is slang for work.'),
+  cFI('Comment ___-vous ? (formal “How are you?”)','allez','Comment allez-vous ?'),
+  cMC('How do you end an email to your boss?',['Cordialement','Bisous','À plus','Ouais, ciao'],'Cordialement','Cordialement is a safe formal closing.'),
+  cMC('“Je sais pas” is…',['casual spoken French (ne dropped)','formal written French','a question','always wrong'],'casual spoken French (ne dropped)','Standard French keeps ne: je ne sais pas.')],
+ asg:{p:'Write two short messages: (1) a text to a close friend inviting them for coffee (use tu), (2) an email to your teacher asking to move a meeting (use vous). Use at least 3 register differences.',w:40,ck:['The text to my friend uses tu forms','The email uses vous and a polite greeting and closing','I used at least 3 register markers (e.g. salut vs bonjour, s’il te plaît vs s’il vous plaît)','There is no slang in the email'],m:'Texte : Salut Léa ! Tu veux prendre un café demain ? Dis-moi si tu es libre. Bises !\n\nEmail : Bonjour Madame Martin, serait-il possible de déplacer notre rendez-vous à jeudi ? Je vous remercie d’avance. Cordialement, Sofia'}},
+{id:3,u:'u1',e:'🔊',t:'sounds, accents and spelling',goal:'read French words aloud and understand accents and silent letters',min:15,
+ body:[bH('Accents change sounds'),
+  bT(['accent','example','what it does'],[['é (accent aigu)','été','closed “ay” sound'],['è / ê','mère, fête','open “eh” sound'],['à / ù','là, où','changes meaning only (là = there, la = the)'],['ç (cédille)','français, ça','c sounds like s before a, o, u'],['ë / ï','Noël, naïf','pronounce the vowel separately']]),
+  bH('Silent letters'),
+  bP('Most final consonants are silent: **petit, grand, vous, trop**. But **c, r, f, l** are often pronounced (remember “CaReFuL”): **sac, mer, neuf, animal**.'),
+  bX(['bonjour','bohn-ZHOOR'],['merci','mehr-SEE'],['très','treh'],['vous','voo'],['français','frahn-SEH'],['chat','shah']),
+  bH('Liaison'),
+  bP('A normally silent final consonant links to a following vowel sound: **vous avez** → “voo-z-avay”, **les amis** → “lay-z-amee”. No liaison after **et**.'),
+  bTip('Nasal vowels (**on, an, in, un**) are not an “n” sound: bon, blanc, vin. The vowel goes through your nose.'),
+  bTip('Useful spelling sounds: **ch** = sh, **j** = zh, **qu** = k, **ou** = oo, **gn** = ny, **h** is always silent.')],
+ ex:[cMC('Is the final t in “petit” pronounced?',['no, it’s silent','yes, always'],'no, it’s silent','Most final consonants are silent.'),
+  cMC('What does the cedilla (ç) do?',['makes c sound like s','makes c sound like k','makes the vowel longer','nothing'],'makes c sound like s','français = frahn-SEH.'),
+  cMC('How is “ch” in “chat” pronounced?',['like “sh”','like “k”','like “ch” in “chair”','silent'],'like “sh”',''),
+  cMC('What is liaison?',['linking a silent final consonant to the next vowel','dropping every final vowel','adding an accent','a type of verb'],'linking a silent final consonant to the next vowel',''),
+  cFI('Add the missing letter marking: francais →','français','The cedilla goes under the c.'),
+  cMC('How do you pronounce “vous avez”?',['voo-z-avay','voo-avay (no link)','vous-avez as written','voo-sh-avay'],'voo-z-avay','The s links as a z sound.'),
+  cMC('Which letters are often pronounced at the end of a word?',['c, r, f, l','t, s, d, x','all vowels','none'],'c, r, f, l','CaReFuL.')],
+ asg:{p:'Say these words aloud, then listen with 🔊 in your word lists and compare: bonjour, merci, français, très, vous avez, les amis, chat, garçon, où, Noël. Write 3 sounds that were hardest and one tip for each.',w:20,ck:['I said each word aloud','I compared my voice with the 🔊 audio','I wrote 3 hard sounds','I wrote a practice tip for each'],m:'Hard sounds: the French r (practice by gargling softly), nasal vowels (bon, vin), and liaison (vous avez). Tip: shadow a short audio clip 5 times a day.'}},
+{id:4,u:'u2',e:'🌷',t:'subject pronouns and être',goal:'say who someone is, where they are and what they’re like',min:20,
+ body:[bT(['pronoun','meaning'],[['je (j’)','I'],['tu','you (informal)'],['il / elle / on','he / she / one, we (casual)'],['nous','we'],['vous','you (formal or plural)'],['ils / elles','they (masc or mixed / all feminine)']]),
+  bH('être (to be)'),
+  bT(['pronoun','être'],[['je','suis'],['tu','es'],['il / elle / on','est'],['nous','sommes'],['vous','êtes'],['ils / elles','sont']]),
+  bX(['Je suis canadienne.','I’m Canadian.'],['Tu es fatigué ?','Are you tired?'],['Nous sommes à Toronto.','We’re in Toronto.'],['Elles sont étudiantes.','They are students.'],['C’est un livre.','It’s a book.']),
+  bTip('With professions, French skips the article: **Je suis étudiante**, **Il est médecin**.'),
+  bTip('**ils** is used for a mixed group, even if there is only one man. **elles** is only for all-female groups.'),
+  bTip('**c’est** + noun with an article: c’est un ami. **il est** + adjective or profession: il est gentil.')],
+ ex:[cFI('Je ___ canadienne.','suis'),cFI('Nous ___ amis.','sommes'),cFI('Vous ___ professeur ?','êtes'),cFI('Elles ___ à Paris.','sont'),cFI('Tu ___ fatigué ?','es'),
+  cMC('Which pronoun for a group of two women and one man?',['ils','elles','nous','vous'],'ils','Mixed groups use ils.'),
+  cMC('What is the natural way to say “I’m a student”?',['Je suis étudiante.','Je suis une étudiante.','Je suis étudiant un.','J’ai étudiante.'],'Je suis étudiante.','No article before professions.'),
+  cMC('“On” in casual French often means…',['we','they','you (plural)','I'],'we','On y va = let’s go.')],
+ asg:{p:'Introduce three people using être: yourself, a friend and a family member. Give name, nationality or origin, a job or role, and one personality trait.',w:40,ck:['I used je suis, il/elle est and at least one more form of être','I used no article before professions','Adjectives agree with the person (masc/fem)','I wrote at least 6 sentences'],m:'Je suis Sofia. Je suis canadienne et je suis étudiante. Mon ami Marc est français ; il est ingénieur et il est très drôle. Ma sœur est infirmière ; elle est gentille et patiente.'}},
+{id:5,u:'u2',e:'🎒',t:'avoir and useful expressions',goal:'talk about age, possessions and feelings',min:15,
+ body:[bT(['pronoun','avoir'],[['j’','ai'],['tu','as'],['il / elle / on','a'],['nous','avons'],['vous','avez'],['ils / elles','ont']]),
+  bX(['J’ai vingt ans.','I’m twenty. (literally “I have twenty years”)'],['Elle a un chat.','She has a cat.'],['Nous avons un examen.','We have an exam.']),
+  bH('Feelings use avoir, not être'),
+  bT(['French','English'],[['avoir faim / soif','to be hungry / thirsty'],['avoir chaud / froid','to be hot / cold'],['avoir peur','to be afraid'],['avoir sommeil','to be sleepy'],['avoir raison / tort','to be right / wrong'],['avoir besoin de','to need'],['avoir envie de','to feel like, to want']]),
+  bX(['Il y a un problème.','There is a problem.'],['Il y a deux chats.','There are two cats.']),
+  bWarn('Never say “je suis 20 ans” or “je suis faim”. Those are English habits. Say **j’ai 20 ans** and **j’ai faim**.')],
+ ex:[cFI('J’___ vingt ans.','ai'),cFI('Nous ___ un chat.','avons'),cFI('Ils ___ froid.','ont'),cFI('Elle ___ raison.','a'),
+  cMC('How do you say “I’m hungry”?',['J’ai faim.','Je suis faim.','Je fais faim.','Je vais faim.'],'J’ai faim.','Feelings use avoir.',1),
+  cMC('What does “il y a” mean?',['there is / there are','he has','he goes','it is'],'there is / there are',''),
+  cMC('“J’ai besoin de repos” means…',['I need rest','I have a rest','I want rest','I am rest'],'I need rest','')],
+ asg:{p:'Write 6 sentences about yourself and your family using avoir (age, pets, feelings, things you need).',w:35,ck:['I used avoir correctly in all sentences','I said my age with j’ai … ans','I used at least two feeling expressions (avoir faim, peur, etc.)','I used il y a at least once'],m:'J’ai vingt-cinq ans. J’ai un chat et un petit frère. Ce soir, j’ai sommeil et j’ai besoin de dormir. Dans ma chambre, il y a un grand lit.'}},
+{id:6,u:'u2',e:'📦',t:'nouns, gender and articles',goal:'use le, la, les, un, une and des correctly',min:20,
+ body:[bT(['','masculine','feminine','plural'],[['the','le (l’)','la (l’)','les'],['a / some','un','une','des']]),
+  bX(['le livre / un livre','the book / a book'],['la maison / une maison','the house / a house'],['l’ami / l’amie','the friend (m/f)'],['les enfants / des enfants','the children / some children']),
+  bH('Patterns that help'),
+  bT(['usually feminine','usually masculine'],[['-tion (la nation)','-age (le voyage)'],['-sion (la télévision)','-ment (le gouvernement)'],['-té (la liberté)','-eau (le gâteau)'],['-ure (la voiture)','-isme (le tourisme)']]),
+  bTip('Always learn a noun **with its article**: la table, not table.'),
+  bP('Plurals: usually add **-s**. Words ending in **-eau** add **-x** (des gâteaux). Words ending in **-al** become **-aux** (des chevaux).'),
+  bWarn('Exceptions exist: la page, la plage, l’image, la cage are feminine even though they end in -age.')],
+ ex:[cMC('___ maison',['la','le','les','un'],'la','Maison is feminine.'),cMC('___ pain',['le','la','les','une'],'le','Pain is masculine.'),
+  cFI('___ amis (the friends)','les'),cFI('___ eau (the water, before a vowel)','l’','Before a vowel: l’eau.'),
+  cMC('Plural of “un gâteau”?',['des gâteaux','des gâteaus','des gâteaux’','des gâteau'],'des gâteaux','-eau takes -x.'),
+  cMC('Plural of “un cheval”?',['des chevaux','des chevals','des chevaus','des cheval'],'des chevaux','-al becomes -aux.'),
+  cMC('Which word is feminine?',['la liberté','le garage','le gouvernement','le château'],'la liberté','-té is usually feminine.')],
+ asg:{p:'Describe your room or desk using 8 nouns. Use a mix of le/la/les and un/une/des, and mark each noun’s gender as you go.',w:30,ck:['Every noun has an article','I used both definite (le/la/les) and indefinite (un/une/des) articles','I used at least one plural','I checked genders in my dictionary'],m:'Dans ma chambre, il y a un lit, une table et des livres. Sur la table, il y a un ordinateur et une lampe. Le lit est près de la fenêtre.'}},
+{id:7,u:'u2',e:'🌈',t:'adjectives and agreement',goal:'describe people and things with correct agreement',min:20,
+ body:[bP('Adjectives agree with the noun: add **-e** for feminine and **-s** for plural.'),
+  bT(['masc.','fem.','masc. pl.','fem. pl.'],[['petit','petite','petits','petites'],['content','contente','contents','contentes'],['canadien','canadienne','canadiens','canadiennes'],['heureux','heureuse','heureux','heureuses'],['beau','belle','beaux','belles'],['nouveau','nouvelle','nouveaux','nouvelles']]),
+  bP('Most adjectives go **after** the noun: une voiture rouge. A few common ones go **before**: **beau, joli, jeune, vieux, nouveau, bon, mauvais, grand, petit** (think BAGS: beauty, age, goodness, size).'),
+  bX(['Une grande maison.','A big house.'],['Un chat noir.','A black cat.'],['Elle est française.','She is French.'],['Ils sont contents.','They are happy.']),
+  bTip('Colors that are also nouns (**marron, orange**) don’t change.')],
+ ex:[cFI('Elle est ___ (petit).','petite'),cFI('Ils sont ___ (content).','contents'),cFI('Elle est ___ (canadien).','canadienne'),cFI('Il est ___ (canadien).','canadien'),
+  cMC('Feminine of “heureux”?',['heureuse','heureuxe','heureuze','heureuse’'],'heureuse',''),
+  cMC('Which sounds natural for “a big house”?',['une grande maison','une maison grande','un grand maison','une maison grand'],'une grande maison','Grand goes before the noun.'),
+  cMC('Which is correct?',['une voiture rouge','une rouge voiture','un voiture rouge','une voiture rouges'],'une voiture rouge','Colors come after the noun.')],
+ asg:{p:'Describe a friend (appearance and personality) using 6 adjectives. Make every adjective agree.',w:35,ck:['Adjectives agree in gender','Adjectives agree in number','Colors and most adjectives come after the noun','I used at least one adjective before the noun (grand, petit, beau, jeune…)'],m:'Mon amie Camille est grande et blonde. Elle a de beaux yeux verts. Elle est sportive, drôle et très gentille. C’est une jeune femme créative.'}},
+{id:8,u:'u3',e:'🗣',t:'regular -er verbs',goal:'conjugate and use the most common French verbs',min:20,
+ body:[bP('About 90% of French verbs end in **-er** and follow one pattern. Drop **-er** and add the endings.'),
+  bT(['pronoun','parler'],[['je','parle'],['tu','parles'],['il / elle / on','parle'],['nous','parlons'],['vous','parlez'],['ils / elles','parlent']]),
+  bX(['J’aime le café.','I like coffee.'],['Nous habitons à Toronto.','We live in Toronto.'],['Tu travailles ici ?','Do you work here?'],['Ils mangent une pizza.','They’re eating a pizza.']),
+  bTip('**parle, parles, parlent** all sound the same. Only nous and vous are different to the ear.'),
+  bTip('Spelling changes: **manger → nous mangeons**, **commencer → nous commençons** (to keep the soft g and c sounds).'),
+  bP('Common -er verbs: aimer, habiter, travailler, étudier, regarder, écouter, chanter, danser, cuisiner, voyager, penser, marcher.')],
+ ex:[cFI('Je ___ (parler) français.','parle'),cFI('Nous ___ (manger) une pizza.','mangeons'),cFI('Tu ___ (habiter) à Toronto ?','habites'),cFI('Ils ___ (aimer) le chocolat.','aiment'),cFI('Vous ___ (travailler) ici ?','travaillez'),cFI('J’___ (aimer) la musique.','aime'),
+  cMC('Which is correct?',['Nous commençons','Nous commencons','Nous commencent','Nous commençez'],'Nous commençons','c becomes ç before o.')],
+ asg:{p:'Describe your typical weekend using at least 8 different -er verbs (je, tu or nous, plus il/elle and ils/elles).',w:40,ck:['I used 8 different -er verbs','Endings match the subject (-e, -es, -ons, -ez, -ent)','I used j’ before vowels','I used at least one nous form with spelling change (mangeons, commençons)'],m:'Le samedi, j’écoute de la musique et je regarde une série. Avec mes amis, nous mangeons au restaurant et nous parlons beaucoup. Ma sœur danse, et mes parents cuisinent le dimanche.'}},
+{id:9,u:'u3',e:'❓',t:'negation and questions',goal:'say no, ask questions and match the level of formality',min:25,
+ body:[bH('Negation: ne … pas'),
+  bP('Put **ne** before the verb and **pas** after it. Before a vowel, **ne** becomes **n’**.'),
+  bX(['Je ne parle pas anglais.','I don’t speak English.'],['Il n’aime pas le café.','He doesn’t like coffee.'],['Je n’ai jamais faim.','I’m never hungry.'],['Elle ne travaille plus ici.','She no longer works here.'],['Nous ne mangeons rien.','We’re not eating anything.']),
+  bP('After a negative, **un / une / des** become **de**: J’ai un frère → **Je n’ai pas de frère**.'),
+  bTip('In casual speech, **ne** is dropped: **Je parle pas anglais**. In writing and formal speech, keep it.'),
+  bH('Three ways to ask a yes/no question'),
+  bT(['level','example'],[['casual (intonation)','Tu parles français ?'],['neutral (est-ce que)','Est-ce que tu parles français ?'],['formal (inversion)','Parlez-vous français ?']]),
+  bReg([['Tu viens ?','Venez-vous ?','are you coming?'],['Tu t’appelles comment ?','Comment vous appelez-vous ?','what’s your name?'],['Il est quelle heure ?','Quelle heure est-il ?','what time is it?'],['Tu fais quoi ?','Que faites-vous ?','what are you doing?']]),
+  bH('Question words'),
+  bT(['word','meaning'],[['qui','who'],['que / quoi','what'],['où','where'],['quand','when'],['comment','how'],['pourquoi','why'],['combien','how much / many'],['quel / quelle','which / what']]),
+  bX(['Où est-ce que tu habites ?','Where do you live?'],['Pourquoi pleures-tu ?','Why are you crying? (formal)'],['Tu habites où ?','Where do you live? (casual)'])],
+ ex:[cFI('Je ne parle ___ anglais.','pas'),cMC('Je n’ai ___ frère.',['pas de','pas un','pas du','pas des'],'pas de','After a negative, un becomes de.'),
+  cMC('Which question is the most formal?',['Parlez-vous anglais ?','Tu parles anglais ?','Est-ce que tu parles anglais ?','Tu parles anglais, toi ?'],'Parlez-vous anglais ?','Inversion with vous is the most formal.'),
+  cMC('“Tu viens ?” is…',['casual intonation question','formal inversion','a negative sentence','an order'],'casual intonation question',''),
+  cFI('___-vous français ? (parler)','Parlez'),cFI('___ est-ce que tu habites ? (where)','Où'),cFI('Elle n’aime ___ le café. (no longer)','plus'),
+  cMC('“J’sais pas” in casual speech corresponds to…',['Je ne sais pas','Je sais pas de','Je suis pas','Je ne suis'],'Je ne sais pas','Spoken French often drops ne.')],
+ asg:{p:'Write 4 questions to ask someone you’ve just met: 2 informal (tu) and 2 formal (vous). Then write 3 negative sentences about yourself.',w:40,ck:['Two questions use tu and a casual form','Two questions use vous and est-ce que or inversion','My negatives include ne … pas (or jamais / plus)','I used pas de where needed'],m:'Informal : Tu habites où ? Tu travailles ?\nFormel : Où habitez-vous ? Est-ce que vous parlez anglais ?\nNégatif : Je ne parle pas espagnol. Je n’ai pas de voiture. Je ne mange jamais de viande.'}},
+{id:10,u:'u3',e:'🚶',t:'aller, faire and the near future',goal:'talk about plans, the weather and what people do',min:20,
+ body:[bT(['pronoun','aller (to go)','faire (to do, make)'],[['je','vais','fais'],['tu','vas','fais'],['il / elle / on','va','fait'],['nous','allons','faisons'],['vous','allez','faites'],['ils / elles','vont','font']]),
+  bH('Near future: aller + infinitive'),
+  bX(['Je vais manger.','I’m going to eat.'],['Nous allons visiter Paris.','We’re going to visit Paris.'],['Il va pleuvoir.','It’s going to rain.']),
+  bH('Where are you going? à + place'),
+  bT(['à + le = au','à + la = à la','à + l’ = à l’','à + les = aux'],[['au cinéma','à la gare','à l’école','aux États-Unis']]),
+  bH('Weather and activities with faire'),
+  bX(['Il fait beau.','It’s nice out.'],['Il fait froid.','It’s cold.'],['Il pleut.','It’s raining.'],['Je fais du sport.','I do sports.'],['Elle fait de la danse.','She does dance.'])],
+ ex:[cFI('Je ___ au cinéma.','vais'),cFI('Nous ___ manger.','allons'),cFI('Elles ___ du sport.','font'),cFI('Il ___ chaud.','fait'),cFI('Tu ___ à Paris demain ?','vas'),
+  cMC('“Je vais parler” means…',['I’m going to speak','I speak','I spoke','I want to speak'],'I’m going to speak',''),
+  cMC('“Il fait beau” means…',['It’s nice out','He is handsome','He does well','It is a beauty'],'It’s nice out','')],
+ asg:{p:'Write about your plans for next weekend (6 sentences) using the near future (aller + infinitive). Include the weather.',w:40,ck:['I used aller correctly (vais, vas, va, allons, allez, vont)','Each aller is followed by an infinitive','I used au / à la / à l’ / aux correctly','I mentioned the weather with il fait / il pleut'],m:'Samedi, il va faire beau. Je vais aller au parc avec mes amis. Nous allons faire du vélo. Dimanche, il va pleuvoir : je vais rester à la maison et je vais cuisiner.'}},
+{id:11,u:'u3',e:'🙏',t:'-ir/-re verbs, prendre and modals',goal:'conjugate more verbs and make polite requests',min:25,
+ body:[bT(['pronoun','finir (-ir)','vendre (-re)','prendre'],[['je','finis','vends','prends'],['tu','finis','vends','prends'],['il / elle','finit','vend','prend'],['nous','finissons','vendons','prenons'],['vous','finissez','vendez','prenez'],['ils / elles','finissent','vendent','prennent']]),
+  bT(['pronoun','vouloir','pouvoir','devoir'],[['je','veux','peux','dois'],['tu','veux','peux','dois'],['il / elle','veut','peut','doit'],['nous','voulons','pouvons','devons'],['vous','voulez','pouvez','devez'],['ils / elles','veulent','peuvent','doivent']]),
+  bP('After vouloir, pouvoir and devoir, use the **infinitive**: Je peux venir. Elle doit partir.'),
+  bH('Being polite'),
+  bReg([['Je veux un café.','Je voudrais un café.','I want / I would like a coffee'],['Tu peux m’aider ?','Pourriez-vous m’aider ?','can / could you help me?'],['Donne-moi l’addition.','Pouvez-vous m’apporter l’addition ?','bring me the bill'],['Je dois partir.','Je dois malheureusement partir.','I have to leave']]),
+  bTip('**Je voudrais** (I would like) is much more polite than **je veux** (I want). Use it for ordering and requests.')],
+ ex:[cFI('Je ___ (finir) à six heures.','finis'),cFI('Nous ___ (prendre) le bus.','prenons'),cFI('Ils ___ (vouloir) du café.','veulent'),cFI('Vous ___ (pouvoir) m’aider ?','pouvez'),cFI('Il ___ (devoir) partir.','doit'),cFI('Tu ___ (vendre) ta voiture ?','vends'),
+  cMC('The most polite way to order a coffee:',['Je voudrais un café, s’il vous plaît.','Je veux un café.','Donne un café.','Un café, vite.'],'Je voudrais un café, s’il vous plaît.','')],
+ asg:{p:'Write a polite conversation (8 lines) at a hotel reception or restaurant. Use vous, je voudrais, pouvez-vous and at least 2 verbs from this lesson.',w:40,ck:['I used vous throughout','I used je voudrais at least once','I used pouvoir or vouloir with an infinitive','I included please and thank you'],m:'— Bonjour, je voudrais une chambre pour deux nuits, s’il vous plaît.\n— Bien sûr. Vous prenez le petit-déjeuner ?\n— Oui, nous voulons le petit-déjeuner. Pouvez-vous nous donner la clé ?\n— Voilà. Bon séjour !\n— Merci beaucoup.'}},
+{id:12,u:'u4',e:'🔢',t:'numbers, time and dates',goal:'count, tell the time and say dates',min:25,
+ body:[bT(['1–10','11–20','tens'],[['un, deux, trois, quatre, cinq','onze, douze, treize, quatorze, quinze','vingt, trente, quarante'],['six, sept, huit, neuf, dix','seize, dix-sept, dix-huit, dix-neuf, vingt','cinquante, soixante']]),
+  bP('70 = **soixante-dix**, 80 = **quatre-vingts**, 90 = **quatre-vingt-dix**. 21 = **vingt et un**, 71 = **soixante et onze**, 81 = **quatre-vingt-un**, 91 = **quatre-vingt-onze**. 100 = **cent**, 1000 = **mille**.'),
+  bTip('In Belgium and Switzerland you’ll hear **septante** (70) and **nonante** (90).'),
+  bH('Telling the time'),
+  bX(['Il est trois heures.','It’s three o’clock.'],['Il est trois heures et quart.','It’s 3:15.'],['Il est trois heures et demie.','It’s 3:30.'],['Il est quatre heures moins le quart.','It’s 3:45.'],['Il est midi / minuit.','It’s noon / midnight.']),
+  bReg([['Il est quelle heure ?','Quelle heure est-il ?','what time is it?'],['On se voit à 15 h.','Nous nous verrons à quinze heures.','see you at 3 pm']]),
+  bH('Dates'),
+  bX(['Nous sommes le quinze décembre.','It’s December 15th.'],['Mon anniversaire est le 3 mars.','My birthday is March 3rd.']),
+  bP('Days and months are **not capitalized** in French. The first of the month is **le premier** (le 1er mai); other dates use cardinal numbers (le 5 mai).')],
+ ex:[cFI('70 = soixante-___','dix'),cFI('17 = dix-___','sept'),cMC('quatre-vingts =',['80','40','24','90'],'80',''),cMC('91 =',['quatre-vingt-onze','soixante-onze','quatre-vingt-dix','nonante-un'],'quatre-vingt-onze',''),
+  cFI('Il est trois heures et ___. (3:15)','quart'),cFI('Il est midi et ___. (12:30)','demi','Midi is masculine, so “demi” with no e.'),cMC('“Le 25 décembre” is…',['December 25th','25 days','December 5th','the 25th Monday'],'December 25th','')],
+ asg:{p:'Write your weekly schedule in French (6 lines) with times, and 3 important dates with the numbers spelled out in full.',w:35,ck:['I used il est … heures at least twice','I spelled out at least two numbers over 60','I wrote dates with le + number + month (lowercase)','I used et quart / et demie / moins le quart'],m:'Le lundi, mon cours commence à neuf heures et quart. Le mercredi, je déjeune à midi et demi. Mon anniversaire est le trois mars. Noël est le vingt-cinq décembre.'}},
+{id:13,u:'u4',e:'🥐',t:'food, ordering and the partitive',goal:'order food politely and talk about what you eat and drink',min:25,
+ body:[bP('To say “some” of something you can’t easily count, use the **partitive**: **du** (masc.), **de la** (fem.), **de l’** (before a vowel), **des** (plural).'),
+  bX(['Je mange du pain.','I eat (some) bread.'],['Elle boit de la limonade.','She drinks lemonade.'],['Je voudrais de l’eau.','I’d like some water.'],['Nous mangeons des pâtes.','We eat pasta.']),
+  bWarn('After a negative, the partitive becomes **de**: Elle ne mange pas **de** viande.'),
+  bH('Ordering at a café or restaurant'),
+  bReg([['Je prends un café.','Je voudrais un café, s’il vous plaît.','I’ll have a coffee'],['C’est combien ?','Combien je vous dois ? / Quel est le prix ?','how much is it?'],['L’addition !','L’addition, s’il vous plaît.','the bill'],['Tu me conseilles quoi ?','Qu’est-ce que vous me conseillez ?','what do you recommend?']]),
+  bX(['Vous désirez ?','What would you like? (waiter)'],['Qu’est-ce que vous prenez ?','What will you have?'],['Je suis végétarien(ne).','I’m vegetarian.'],['sans lactose','lactose-free'],['Bon appétit !','Enjoy your meal!']),
+  bTip('French waiters expect **Bonjour** first. To ask for the bill, say “L’addition, s’il vous plaît”.')],
+ ex:[cMC('Je voudrais ___ eau.',['de l’','du','de la','des'],'de l’','Eau starts with a vowel sound.'),cFI('Je mange ___ pain.','du'),cFI('Je bois ___ café.','du'),cFI('Elle ne mange pas ___ viande.','de'),
+  cMC('How do you politely ask for the bill?',['L’addition, s’il vous plaît.','Donne-moi l’addition.','Je veux payer.','C’est combien, toi ?'],'L’addition, s’il vous plaît.',''),
+  cMC('“Vous désirez ?” means…',['What would you like?','Are you thirsty?','Where are you?','Do you speak French?'],'What would you like?',''),
+  cMC('“Qu’est-ce que vous prenez ?” means…',['What will you have?','Who takes you?','What do you take?','Where do you eat?'],'What will you have?','')],
+ asg:{p:'Write a café dialogue (8 lines): a waiter (vous), then the same order with a friend (tu). Use partitive articles at least 3 times.',w:45,ck:['The waiter dialogue uses vous and je voudrais','The friend dialogue uses tu and casual forms','I used du/de la/de l’/des at least 3 times','I used pas de at least once'],m:'— Bonjour, vous désirez ?\n— Je voudrais un café et du pain, s’il vous plaît.\n— Très bien. Et avec ça ?\n— De l’eau, s’il vous plaît. L’addition aussi, merci.\n\nAvec un ami : Tu prends quoi ? Moi, je prends un café et un croissant. Je ne bois pas de lait.'}},
+{id:14,u:'u4',e:'⏪',t:'passé composé with avoir',goal:'talk about what you did',min:25,
+ body:[bP('The **passé composé** = **avoir** (present) + **past participle**. Use it for completed actions.'),
+  bT(['verb type','participle','example'],[['-er','-é','j’ai parlé'],['-ir','-i','nous avons fini'],['-re','-u','ils ont vendu']]),
+  bT(['infinitive','participle'],[['avoir','eu'],['être','été'],['faire','fait'],['prendre','pris'],['voir','vu'],['boire','bu'],['lire','lu'],['dire','dit'],['écrire','écrit'],['vouloir','voulu'],['pouvoir','pu'],['mettre','mis']]),
+  bX(['Hier, j’ai mangé une pizza.','Yesterday I ate a pizza.'],['Tu as fait tes devoirs ?','Did you do your homework?'],['Nous avons vu un film.','We saw a film.']),
+  bP('Negation goes around **avoir**: **Je n’ai pas mangé.**'),
+  bP('Time words: **hier** (yesterday), **ce matin** (this morning), **la semaine dernière** (last week), **il y a deux jours** (two days ago).')],
+ ex:[cFI('J’ai ___ (parler).','parlé'),cFI('Nous avons ___ (finir).','fini'),cFI('Elle a ___ (faire) ses devoirs.','fait'),cFI('Tu as ___ (prendre) le bus ?','pris'),cFI('Ils ont ___ (avoir) peur.','eu'),cFI('Vous avez ___ (voir) le film ?','vu'),
+  cMC('Je n’ai pas ___ (manger).',['mangé','mange','manger','mangeons'],'mangé','Participle after n’ai pas.'),cMC('“Hier” means…',['yesterday','tomorrow','today','last year'],'yesterday','')],
+ asg:{p:'Write what you did yesterday (8 sentences) using the passé composé with avoir. Add 2 negative sentences.',w:45,ck:['I used avoir + past participle correctly','I used at least 2 irregular participles (fait, pris, vu, eu…)','My negatives use ne … pas around avoir','I used time words (hier, ce matin, puis…)'],m:'Hier, j’ai travaillé le matin. J’ai pris le bus et j’ai mangé une salade. Puis j’ai fait mes devoirs et j’ai vu un film. Je n’ai pas étudié le soir et je n’ai pas cuisiné.'}},
+{id:15,u:'u4',e:'🌅',t:'être in the past and daily routines',goal:'describe movement in the past and your day with reflexive verbs',min:30,
+ body:[bP('A small group of verbs (mostly about movement) use **être** in the passé composé, and the participle **agrees with the subject**: **elle est allée**, **ils sont partis**.'),
+  bT(['verb','participle'],[['aller','allé'],['venir','venu'],['arriver','arrivé'],['partir','parti'],['entrer','entré'],['sortir','sorti'],['rester','resté'],['tomber','tombé'],['monter','monté'],['descendre','descendu'],['naître','né'],['mourir','mort']]),
+  bX(['Elle est allée au marché.','She went to the market.'],['Nous sommes arrivés à midi.','We arrived at noon.'],['Elles sont restées à la maison.','They stayed home.']),
+  bH('Reflexive verbs and routines'),
+  bT(['pronoun','se lever'],[['je','me lève'],['tu','te lèves'],['il / elle','se lève'],['nous','nous levons'],['vous','vous levez'],['ils / elles','se lèvent']]),
+  bP('Reflexive verbs (**se lever, se réveiller, s’habiller, se coucher, se laver, se promener**) also use **être** in the passé composé: **Je me suis levée à sept heures.**'),
+  bX(['D’abord, je me réveille.','First, I wake up.'],['Ensuite, je me lave.','Then I wash.'],['Puis je m’habille.','Next I get dressed.'],['Enfin, je pars.','Finally I leave.'])],
+ ex:[cFI('Il est ___ (arriver) hier.','arrivé'),cFI('Elles sont ___ (rester) à la maison.','restées'),cFI('Elle est ___ (aller) au marché.','allée'),cFI('Je me ___ (lever) à sept heures.','lève'),
+  cMC('Which is correct?',['Je suis allé au cinéma.','J’ai allé au cinéma.','Je suis aller au cinéma.','J’ai aller au cinéma.'],'Je suis allé au cinéma.','Aller uses être.'),
+  cMC('Which helping verb do reflexive verbs use in the past?',['être','avoir','aller','faire'],'être',''),cMC('Correct form: “Nous nous ___ (se coucher) tôt hier.”',['sommes couchés','avons couché','sommes couchées','nous couchons'],'sommes couchés','Agreement with nous (masc. or mixed).')],
+ asg:{p:'Describe your morning routine in the present (5 sentences), then write about last weekend in the passé composé with être (4 sentences).',w:55,ck:['I used reflexive verbs correctly (me/te/se/nous/vous)','I used d’abord / ensuite / puis / enfin','I used être in the passé composé with agreement','No “j’ai allé” type mistakes'],m:'Le matin, je me réveille à sept heures. Je me lève, je me lave et je m’habille. Ensuite, je prends le petit-déjeuner. Puis je pars.\nSamedi, je suis allée chez ma tante. Nous sommes sorties au restaurant. Je suis rentrée tard et je me suis couchée à minuit.'}},
+{id:16,u:'u4',e:'🧭',t:'places, directions and possessives',goal:'ask for directions and say whose things are whose',min:25,
+ body:[bT(['à + le = au','à + les = aux','de + le = du','de + les = des'],[['au supermarché','aux enfants','du professeur','des amis']]),
+  bP('Where is it? **dans** (in), **sur** (on), **sous** (under), **devant** (in front of), **derrière** (behind), **entre** (between), **à côté de** (next to), **en face de** (opposite), **près de** (near), **loin de** (far from).'),
+  bReg([['Où est la gare ?','Excusez-moi, pourriez-vous m’indiquer la gare ?','where is the station?'],['Tu tournes à gauche.','Tournez à gauche.','turn left'],['Continue tout droit.','Continuez tout droit.','keep going straight']]),
+  bH('Possessives'),
+  bT(['','masc.','fem.','plural'],[['my','mon','ma','mes'],['your (tu)','ton','ta','tes'],['his / her','son','sa','ses'],['our','notre','notre','nos'],['your (vous)','votre','votre','vos'],['their','leur','leur','leurs']]),
+  bTip('Before a feminine noun starting with a vowel, use **mon / ton / son**: **mon amie**, **son école**.')],
+ ex:[cFI('Je vais ___ supermarché. (à + le)','au'),cFI('Elle parle ___ enfants. (à + les)','aux'),cFI('C’est la voiture ___ professeur. (de + le)','du'),cFI('C’est ___ maison. (our)','notre'),cFI('___ amie (my, feminine noun with a vowel)','mon'),
+  cMC('“La banque est ___ la pharmacie.” (next to)',['à côté de','derrière à','près à','sous de'],'à côté de',''),cMC('“Tournez à gauche” means…',['Turn left','Turn right','Go straight','Stop here'],'Turn left','')],
+ asg:{p:'Write directions from your home to a nearby place: first to a stranger (vous), then to a friend (tu). Use at least 4 place or direction words.',w:45,ck:['The stranger version uses vous and polite forms','The friend version uses tu and casual forms','I used au/aux/du/des correctly','I used directions like tournez, continuez, à côté de'],m:'Vous : Excusez-moi, la bibliothèque ? Continuez tout droit, puis tournez à gauche. Elle est à côté de la pharmacie, en face du parc.\nTu : Tu continues tout droit, tu tournes à gauche, et c’est à côté de la pharmacie.'}}
+];
+const CREF=[
+{t:'être and avoir',e:'🌷',b:[bT(['','être','avoir'],[['je','suis','ai (j’ai)'],['tu','es','as'],['il / elle / on','est','a'],['nous','sommes','avons'],['vous','êtes','avez'],['ils / elles','sont','ont']])]},
+{t:'regular verb endings',e:'⚙️',b:[bT(['','-er (parler)','-ir (finir)','-re (vendre)'],[['je','-e','-is','-s'],['tu','-es','-is','-s'],['il / elle / on','-e','-it','—'],['nous','-ons','-issons','-ons'],['vous','-ez','-issez','-ez'],['ils / elles','-ent','-issent','-ent']])]},
+{t:'irregular essentials',e:'⭐',b:[bT(['','aller','faire','prendre','venir','voir'],[['je','vais','fais','prends','viens','vois'],['tu','vas','fais','prends','viens','vois'],['il / elle','va','fait','prend','vient','voit'],['nous','allons','faisons','prenons','venons','voyons'],['vous','allez','faites','prenez','venez','voyez'],['ils / elles','vont','font','prennent','viennent','voient']]),bT(['','vouloir','pouvoir','devoir'],[['je','veux','peux','dois'],['tu','veux','peux','dois'],['il / elle','veut','peut','doit'],['nous','voulons','pouvons','devons'],['vous','voulez','pouvez','devez'],['ils / elles','veulent','peuvent','doivent']])]},
+{t:'articles and contractions',e:'📦',b:[bT(['','masc.','fem.','before a vowel','plural'],[['the','le','la','l’','les'],['a / some','un','une','un / une','des'],['of the (de +)','du','de la','de l’','des'],['to the (à +)','au','à la','à l’','aux']])]},
+{t:'negation',e:'🚫',b:[bT(['form','example'],[['ne … pas','Je ne parle pas.'],['ne … jamais (never)','Je ne mange jamais de viande.'],['ne … plus (no longer)','Il ne travaille plus.'],['ne … rien (nothing)','Nous ne voyons rien.'],['ne … personne (nobody)','Je ne connais personne.'],['spoken: drop ne','Je sais pas.']]),bP('After a negative: **un / une / des / du / de la → de**. (Je n’ai pas **de** frère.)')]},
+{t:'questions',e:'❓',b:[bT(['level','example'],[['intonation (casual)','Tu viens ?'],['est-ce que (neutral)','Est-ce que tu viens ?'],['inversion (formal)','Viens-tu ? / Venez-vous ?']]),bT(['word','meaning'],[['qui','who'],['que / qu’est-ce que','what'],['où','where'],['quand','when'],['comment','how'],['pourquoi','why'],['combien','how much / many'],['quel / quelle','which']])]},
+{t:'passé composé',e:'⏪',b:[bP('**avoir / être** (present) + **past participle**. Most verbs use avoir. Movement verbs and reflexive verbs use être.'),bT(['être verbs','participle'],[['aller, venir','allé, venu'],['arriver, partir','arrivé, parti'],['entrer, sortir','entré, sorti'],['monter, descendre','monté, descendu'],['rester, tomber','resté, tombé'],['naître, mourir','né, mort']]),bP('Irregular participles: **eu, été, fait, pris, vu, bu, lu, dit, écrit, voulu, pu, dû, mis, ouvert, appris, compris**.')]},
+{t:'imperative (commands)',e:'📣',b:[bReg([['Viens ici !','Venez ici.','come here'],['Parle plus lentement.','Parlez plus lentement, s’il vous plaît.','speak more slowly'],['Attends-moi.','Attendez-moi, s’il vous plaît.','wait for me']]),bP('For -er verbs the tu command drops the **s**: tu parles → **Parle !** The nous form means “let’s”: **Parlons !**')]},
+{t:'numbers 0–100',e:'🔢',b:[bP('0 zéro · 1 un · 2 deux · 3 trois · 4 quatre · 5 cinq · 6 six · 7 sept · 8 huit · 9 neuf · 10 dix · 11 onze · 12 douze · 13 treize · 14 quatorze · 15 quinze · 16 seize · 17 dix-sept · 18 dix-huit · 19 dix-neuf · 20 vingt · 30 trente · 40 quarante · 50 cinquante · 60 soixante · 70 soixante-dix · 80 quatre-vingts · 90 quatre-vingt-dix · 100 cent')]},
+{t:'prepositions of place',e:'🧭',b:[bT(['French','English'],[['dans','in'],['sur','on'],['sous','under'],['devant','in front of'],['derrière','behind'],['entre','between'],['à côté de','next to'],['en face de','opposite'],['près de','near'],['loin de','far from']])]}];
+const REGX=[
+ cMC('You’re emailing a professor. Which greeting?',['Bonjour Madame,','Salut !','Coucou !','Yo !'],'Bonjour Madame,',''),
+ cMC('Which is more polite for ordering a coffee?',['Je voudrais un café.','Je veux un café.','Donne-moi un café.','Un café !'],'Je voudrais un café.',''),
+ cMC('A friend texts “tkt”. It means…',['don’t worry (t’inquiète pas)','thank you','see you tomorrow','I’m tired'],'don’t worry (t’inquiète pas)','tkt = t’inquiète pas.'),
+ cMC('“Stp” is short for…',['s’il te plaît','s’il vous plaît','se terminer','très bien'],'s’il te plaît','svp = s’il vous plaît.'),
+ cMC('Which asks “what’s your name?” formally?',['Comment vous appelez-vous ?','Tu t’appelles comment ?','C’est quoi ton nom ?','Ton nom ?'],'Comment vous appelez-vous ?',''),
+ cMC('Which is slang for “work”?',['le boulot','le travail','l’emploi','le métier'],'le boulot',''),
+ cMC('A shopkeeper says “Vous désirez ?” You answer…',['Je voudrais une baguette, s’il vous plaît.','Je veux du pain.','Donne-moi ça.','Ouais, un pain.'],'Je voudrais une baguette, s’il vous plaît.',''),
+ cMC('Which closing suits a job application?',['Cordialement,','Bisous,','À plus !','Ciao !'],'Cordialement,',''),
+ cFI('Pour un ami : ___-moi si tu es libre. (dire, tu command)','Dis'),
+ cFI('Pour un client : Pouvez-___ m’aider ? (vous)','vous','“vous” goes with pouvez.'),
+ cMC('“On y va ?” is…',['casual: shall we go?','formal: shall we go?','a negative sentence','a past tense'],'casual: shall we go?','Formal: Nous y allons ?'),
+ cMC('Which version keeps the “ne”?',['Je ne sais pas.','Je sais pas.','J’sais pas.','Chais pas.'],'Je ne sais pas.','')];
+const TXT=[['bjr / slt','bonjour / salut'],['stp / svp','s’il te plaît / s’il vous plaît'],['bcp','beaucoup'],['mdr','mort de rire (lol)'],['ptdr','pété de rire (lmao)'],['tkt','t’inquiète pas'],['dsl','désolé(e)'],['pk / pq','pourquoi'],['a+ / à plus','à plus tard'],['cc','coucou (hey)']];
+const TIPS=[
+ ['sounds','Most final consonants are silent (petit, vous, grand). Exceptions are often c, r, f, l: sac, mer, neuf, animal.'],
+ ['sounds','Liaison: vous avez is said “voo-z-avay” and les amis “lay-z-amee”. There is no liaison after “et”.'],
+ ['sounds','French has a fairly even rhythm. Don’t stress syllables inside words like in English; the last syllable of a phrase gets the lift.'],
+ ['sounds','Nasal vowels (bon, vin, blanc) don’t pronounce the final n. Practice by saying “bon” while holding your nose a little.'],
+ ['study','Learn nouns with their article (une table, un livre). Gender is much easier to remember that way.'],
+ ['study','Learn phrases, not single words: “j’ai faim” sticks better than “faim”.'],
+ ['study','Ten minutes a day beats seventy minutes once a week. Use flashcards daily and one lesson a few times a week.'],
+ ['study','Shadowing: play a short audio line with 🔊, then repeat it right away, copying rhythm and melody.'],
+ ['study','Say your assignments out loud after writing them. Your mouth learns word order faster than your eyes.'],
+ ['study','Aim for understandable, not perfect. Starting with “Bonjour” and trying French is always appreciated.'],
+ ['mistakes','Say “J’ai 20 ans”, not “Je suis 20 ans”. French uses avoir for age and many feelings (faim, soif, peur).'],
+ ['mistakes','After a negative, un/une/des/du become de: Je n’ai pas de frère.'],
+ ['mistakes','Aller takes être in the passé composé: Je suis allé, not “j’ai allé”.'],
+ ['mistakes','“Beaucoup” modifies verbs: J’aime beaucoup le café. “Très” modifies adjectives: C’est très bon.'],
+ ['mistakes','“Il fait chaud” describes weather. “Il est chaud” means a person or thing is hot to the touch.'],
+ ['friends','Faux amis (false friends): actuellement = currently (not actually), librairie = bookstore, bibliothèque = library.'],
+ ['friends','assister à = to attend, demander = to ask, rester = to stay, blessé = injured, sensible = sensitive, coin = corner.'],
+ ['friends','passer un examen = to take an exam (not to pass it). Reussir un examen = to pass it.'],
+ ['culture','Greet first: say “Bonjour” when you enter a shop, a café or a lift, and “Au revoir” when you leave.'],
+ ['culture','Use vous with strangers, older people and in professional settings. Wait for the other person to offer tu.'],
+ ['culture','Madame and Monsieur are used a lot (Bonjour, madame). Mademoiselle is now rarely used.'],
+ ['culture','Friends often greet with la bise (cheek kisses). The number and the habit vary by region and context, so follow the other person’s lead.']];
+const TIPCAT={sounds:'🔊 sounds',study:'🧠 how to study',mistakes:'⚠️ common mistakes',friends:'🎭 false friends',culture:'🇫🇷 culture & manners'};
+/* ---------- course engine ---------- */
+S.fr.cr=S.fr.cr||{done:{},best:{},asg:{},tests:{}};S.fr.cr.done=S.fr.cr.done||{};S.fr.cr.best=S.fr.cr.best||{};S.fr.cr.asg=S.fr.cr.asg||{};S.fr.cr.tests=S.fr.cr.tests||{};
+let crv='path',crl=0,crs='learn',cx=null,crtp='';
+const CR=()=>S.fr.cr;
+const mkx=s=>e(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const sayB=t=>`<button class="x" data-w="${e(t)}" onclick="say(this.dataset.w)" title="listen">🔊</button>`;
+const crBlock=b=>{if(b.h)return `<h3 style="margin:16px 0 4px">${e(b.h)}</h3>`;if(b.p)return `<p style="line-height:1.6">${mkx(b.p)}</p>`;
+ if(b.x)return `<div class="crx">${b.x.map(r=>`<div class="item"><span><b>${e(r[0])}</b><br><span class="soft">${mkx(r[1])}</span></span>${sayB(r[0])}</div>`).join('')}</div>`;
+ if(b.tb)return `<div style="overflow-x:auto"><table class="crt"><tr>${b.tb.head.map(h=>`<th>${e(h)}</th>`).join('')}</tr>${b.tb.rows.map(r=>`<tr>${r.map((c,i)=>`<td>${mkx(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+ if(b.tip)return `<div class="crb tip">💡 ${mkx(b.tip)}</div>`;if(b.warn)return `<div class="crb warn">⚠️ ${mkx(b.warn)}</div>`;
+ if(b.reg)return `<div style="overflow-x:auto"><table class="crt reg"><tr><th>😊 informal</th><th>🎩 formal</th><th>meaning</th></tr>${b.reg.map(r=>`<tr><td>${e(r[0])} ${sayB(r[0])}</td><td>${e(r[1])} ${sayB(r[1])}</td><td class="soft">${e(r[2])}</td></tr>`).join('')}</table></div>`;return ''};
+const crLn=id=>CRS.find(l=>l.id==id);
+const crDone=id=>!!CR().done[id];
+const crNext=()=>CRS.find(l=>!crDone(l.id))||CRS[0];
+const crGo=(v,l,s)=>{crv=v;if(l!=null)crl=l;if(s)crs=s;cx=null;re();scrollTo(0,0)};
+const crUnitPct=u=>{const ls=CRS.filter(l=>l.u==u);return ls.filter(l=>crDone(l.id)).length/ls.length};
+const crTipDay=()=>TIPS[Math.floor(Date.now()/864e5)%TIPS.length];
+const crNav=()=>`<div class="tabs" style="margin-bottom:12px">${[['path','📍 path'],['ref','📖 grammar reference'],['reg','🎩 formal vs informal'],['tips','💡 tips'],['asg','📝 assignments'],['tests','🧪 tests']].map(([k,n])=>`<button class="btn sm ${crv==k||(crv=='lesson'&&k=='path')?'':'ghost'}" onclick="crGo('${k}')">${n}</button>`).join('')}</div>`;
+/* exercises runner */
+const crPrep=q=>{const c=Object.assign({},q);if(c.t=='mc')c.o=shuf(c.o);return c};
+const crStart=id=>{const l=crLn(id);cx={kind:'lesson',id,title:l.t,qs:l.ex.map(q=>Object.assign(crPrep(q),{l:id})),i:0,sc:0,r:null,miss:[]};re();scrollTo(0,0)};
+const crTest=u=>{let pool=[];const ls=u=='all'?CRS:CRS.filter(l=>l.u==u);ls.forEach(l=>l.ex.forEach(q=>pool.push(Object.assign(crPrep(q),{l:l.id}))));const n=u=='all'?20:12;cx={kind:'test',id:u,title:u=='all'?'A1 final test':'unit test · '+CU.find(x=>x.id==u).t,qs:shuf(pool).slice(0,n),i:0,sc:0,r:null,miss:[]};re();scrollTo(0,0)};
+const crRegPr=()=>{cx={kind:'reg',id:'reg',title:'formal vs informal practice',qs:shuf(REGX).map(q=>Object.assign(crPrep(q),{l:2})),i:0,sc:0,r:null,miss:[]};re();scrollTo(0,0)};
+const crNorm=s=>(s||'').toLowerCase().replace(/’/g,"'").replace(/\s+([?!:;,.])/g,'$1').replace(/[?!.,;:]+$/,'').replace(/\s+/g,' ').trim();
+const crAns=v=>{if(cx.r)return;const c=cx.qs[cx.i];let ok=false,near=false;if(c.t=='mc')ok=v===c.a;else{const n=crNorm(v),as=c.a.map(crNorm);ok=as.includes(n);if(!ok){const k=nrm(n);if(as.some(a=>nrm(a)==k)&&n){ok=true;near=true}}}cx.r={ok,near,v};if(ok)cx.sc++;else cx.miss.push(c);re()};
+const crNx=()=>{cx.i++;cx.r=null;if(cx.i>=cx.qs.length)crFin();re()};
+const crFin=()=>{const pct=Math.round(cx.sc/cx.qs.length*100),C=CR();S.fr.rev[T]=(S.fr.rev[T]||0)+cx.qs.length;
+ if(cx.kind=='lesson'){C.best[cx.id]=Math.max(C.best[cx.id]||0,pct);if(pct>=70)C.done[cx.id]=1}
+ else if(cx.kind=='test'){(C.tests[cx.id]=C.tests[cx.id]||[]).push({d:T,s:cx.sc,n:cx.qs.length,w:[...new Set(cx.miss.map(m=>m.l))]})}
+ else{C.best.reg=Math.max(C.best.reg||0,pct)}
+ cx.pct=pct;save()};
+const crRun=()=>{const c=cx.qs[cx.i];
+ if(!c){const p=cx.pct,wk=[...new Set(cx.miss.map(m=>m.l))].filter(Boolean);return `<div class="card" style="text-align:center"><div class="big">${p>=80?'🎉':p>=60?'🌷':'💪'} ${cx.sc}/${cx.qs.length}</div><p>${p>=80?'très bien !':p>=70?'bravo, you passed ♡':'good practice, you’ve got this'}${cx.kind=='lesson'&&p>=70?'<br><small class="soft">lesson marked as done ✅</small>':cx.kind=='lesson'?'<br><small class="soft">score 70% to complete this lesson</small>':''}</p>${wk.length?`<p class="soft">review: ${wk.map(l=>`<a href="#" onclick="crGo('lesson',${l},'learn');return false" style="color:var(--rose)">lesson ${l}</a>`).join(', ')}</p>`:''}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" onclick="${cx.kind=='lesson'?`crStart(${cx.id})`:cx.kind=='test'?`crTest('${cx.id}')`:'crRegPr()'}">try again</button>${cx.kind=='lesson'?`<button class="btn ghost" onclick="crGo('lesson',${cx.id},'asg')">📝 assignment</button>`:''}<button class="btn ghost" onclick="crGo('${cx.kind=='lesson'?'path':cx.kind=='test'?'tests':'reg'}')">done</button></div></div>`}
+ const r=cx.r;return `<div class="row"><button class="btn ghost" onclick="cx=null;re()">✕ quit</button><b>${e(cx.title)}</b><span class="soft" style="margin-left:auto">${cx.i+1} / ${cx.qs.length}</span></div>${bar(cx.i/cx.qs.length)}<div class="card" style="margin-top:10px"><p style="font-size:20px;margin:0 0 12px;line-height:1.4">${e(c.q)} ${c.fr?sayB(c.q):''}</p>${c.t=='fill'?(r?'':`<div class="row"><input id="cra" autocomplete="off" autocapitalize="off" placeholder="type your answer" onkeydown="event.key=='Enter'&&crAns(this.value)"><button class="btn" onclick="crAns(val('cra'))">check</button></div>`):`<div class="grid" style="grid-template-columns:1fr 1fr">${c.o.map(o=>`<button class="btn ${r&&o==c.a?'':'ghost'}" style="white-space:normal;${r&&!r.ok&&o==r.v?'opacity:.5;text-decoration:line-through':''}" data-v="${e(o)}" onclick="crAns(this.dataset.v)">${e(o)}</button>`).join('')}</div>`}${r?`<div class="crb ${r.ok?'tip':'warn'}"><b>${r.ok?(r.near?'✅ yes! (watch the accents)':'✅ oui !'):'💛 not quite'}</b>${r.ok&&!r.near?'':`<br>answer: <b>${e(c.a.join?c.a[0]:c.a)}</b>`}${c.w?`<br><span class="soft">${e(c.w)}</span>`:''}</div><button class="btn" onclick="crNx()">${cx.i+1>=cx.qs.length?'see my score':'next →'}</button>`:''}</div>`};
+/* path */
+const crPath=()=>{const C=CR(),n=CRS.filter(l=>crDone(l.id)).length,nx=crNext(),tp=crTipDay();
+ return `<div class="card"><h3>your french path ♡</h3><p style="margin:0">${n} / ${CRS.length} lessons completed</p>${bar(n/CRS.length)}<div class="row" style="flex-wrap:wrap"><button class="btn" onclick="crGo('lesson',${nx.id},'learn')">▶ ${n?'continue':'start'}: ${e(nx.t)}</button><button class="btn ghost" onclick="crTest('all')">🧪 A1 final test</button></div><div class="crb tip">💡 tip of the day: ${e(tp[1])}</div></div>
+${CU.map(u=>{const ls=CRS.filter(l=>l.u==u.id),tt=(C.tests[u.id]||[]),bt=tt.length?Math.max(...tt.map(x=>Math.round(x.s/x.n*100))):null;return `<div class="card" style="margin-top:14px"><div class="row" style="margin:0"><h3 style="flex:1;margin:0">${u.e} unit ${u.id.slice(1)} · ${e(u.t)}</h3><span class="soft">${u.lvl}</span></div><p class="soft" style="margin:2px 0 6px">${e(u.d)}</p>${bar(crUnitPct(u.id))}${ls.map(l=>{const b=C.best[l.id],a=C.asg[l.id];return `<div class="item" style="cursor:pointer" onclick="crGo('lesson',${l.id},'learn')"><span class="chk" style="${crDone(l.id)?'background:var(--rose)':''};pointer-events:none">${crDone(l.id)?'✓':''}</span><span><b>${l.id}. ${e(l.t)}</b><br><span class="soft">${e(l.goal)} · ~${l.min} min${b!=null?' · quiz '+b+'%':''}${a&&a.d?' · ✍️ done':''}</span></span></div>`}).join('')}<div class="row" style="margin:10px 0 0"><button class="btn ghost sm" onclick="crTest('${u.id}')">🧪 unit test</button><span class="soft">${bt!=null?'best '+bt+'%':'not taken yet'}</span></div></div>`}).join('')}`};
+/* lesson */
+const crLesson=()=>{const l=crLn(crl);if(!l)return crPath();const C=CR(),idx=CRS.indexOf(l),b=C.best[l.id],tabs=[['learn','📖 learn'],['practice','✏️ practice'],['asg','📝 assignment']];
+ const head=`<button class="btn ghost sm" onclick="crGo('path')">‹ path</button><div class="card" style="margin-top:10px"><div class="row" style="margin:0"><h3 style="flex:1;margin:0">${l.e} ${l.id}. ${e(l.t)}</h3>${crDone(l.id)?'<span class="soft">✅ done</span>':''}</div><p class="soft" style="margin:4px 0 8px">goal: ${e(l.goal)} · ~${l.min} min</p><div class="tabs">${tabs.map(([k,n])=>`<button class="btn sm ${crs==k?'':'ghost'}" onclick="crGo('lesson',${l.id},'${k}')">${n}</button>`).join('')}</div>`;
+ let body='';
+ if(crs=='learn')body=`${l.body.map(crBlock).join('')}<div class="row" style="flex-wrap:wrap;margin-top:14px"><button class="btn" onclick="crGo('lesson',${l.id},'practice')">✏️ practice this lesson</button><button class="btn ghost" onclick="npFr()">🗗 take notes</button>${idx<CRS.length-1?`<button class="btn ghost" onclick="crGo('lesson',${l.id+1},'learn')">next lesson ›</button>`:''}</div>`;
+ else if(crs=='practice')body=`<p>${l.ex.length} questions. Score <b>70%</b> or more to complete the lesson.</p><p class="soft">${b!=null?'best score so far: '+b+'%':'you haven’t tried it yet'}</p><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="crStart(${l.id})">▶ start practice</button><button class="btn ghost" onclick="crGo('lesson',${l.id},'learn')">review the lesson</button></div>`;
+ else{const a=C.asg[l.id]||{},w=((a.x||'').trim().match(/\S+/g)||[]).length;
+  body=`<p style="line-height:1.55"><b>assignment</b><br>${mkx(l.asg.p)}</p><p class="soft" style="margin:0">aim for about ${l.asg.w} words in French</p><textarea id="crax" style="min-height:170px;margin-top:8px" placeholder="écris ici…" oninput="crAsgTxt(${l.id},this.value)">${e(a.x||'')}</textarea><p class="soft" style="margin:4px 0"><span id="crwc">${w}</span> words</p><p style="margin:10px 0 4px"><b>check yourself</b></p>${l.asg.ck.map((c,i)=>`<div class="item" onclick="crCk(${l.id},${i})" style="cursor:pointer"><span class="chk" style="${(a.ck||[]).includes(i)?'background:var(--rose)':''};pointer-events:none">${(a.ck||[]).includes(i)?'✓':''}</span><span>${e(c)}</span></div>`).join('')}<div class="row" style="flex-wrap:wrap"><button class="btn ${a.d?'ghost':''}" onclick="crAsgDone(${l.id})">${a.d?'✅ completed (tap to undo)':'mark as complete'}</button><button class="btn ghost" onclick="crAsgJr(${l.id})">➕ send to my journal</button><button class="btn ghost" onclick="crv2=!crv2;re()">${crv2?'hide':'show'} a model answer</button></div>${crv2?`<div class="crb tip"><b>model answer</b><br>${mkx(l.asg.m)}</div>`:''}`}
+ return head+body+'</div>'};
+let crv2=false;
+const crAsgTxt=(id,v)=>{const a=CR().asg[id]=CR().asg[id]||{};a.x=v;const w=(v.trim().match(/\S+/g)||[]).length;const el=$('#crwc');if(el)el.textContent=w;clearTimeout(crAsgTxt.t);crAsgTxt.t=setTimeout(save,500)};
+const crCk=(id,i)=>{const a=CR().asg[id]=CR().asg[id]||{};a.ck=a.ck||[];const k=a.ck.indexOf(i);if(k>=0)a.ck.splice(k,1);else a.ck.push(i);save();re()};
+const crAsgDone=id=>{const a=CR().asg[id]=CR().asg[id]||{};a.d=a.d?0:1;a.at=a.d?T:'';if(a.d)S.fr.rev[T]=(S.fr.rev[T]||0)+3;save();re()};
+const crAsgJr=id=>{const a=CR().asg[id];if(!a||!(a.x||'').trim())return alert('write something first ♡');S.fr.fd.unshift({id:uid(),d:T,t:'assignment: '+crLn(id).t,x:a.x,en:''});save();alert('added to your journal ♡')};
+/* other pages */
+const crAsgList=()=>{const C=CR(),L2=CRS.map(l=>({l,a:C.asg[l.id]||{}})),d=L2.filter(x=>x.a.d).length;return `<div class="card"><h3>assignments</h3><p class="soft" style="margin:0">${d} / ${CRS.length} completed. Writing is the fastest way to make grammar stick.</p>${bar(d/CRS.length)}</div>${CU.map(u=>`<div class="card" style="margin-top:14px"><h3>${u.e} ${e(u.t)}</h3>${L2.filter(x=>x.l.u==u.id).map(({l,a})=>{const st=a.d?'✅ complete':(a.x||'').trim()?'✍️ in progress':'○ not started';return `<div class="item" style="cursor:pointer" onclick="crGo('lesson',${l.id},'asg')"><span><b>${l.id}. ${e(l.t)}</b><br><span class="soft">${e(l.asg.p.slice(0,95))}…</span></span><span class="soft" style="white-space:nowrap">${st}</span></div>`}).join('')}</div>`).join('')}`};
+const crTests=()=>{const C=CR(),row=(u,name)=>{const t=C.tests[u]||[],last=t[t.length-1],best=t.length?Math.max(...t.map(x=>Math.round(x.s/x.n*100))):null;return `<div class="item"><span><b>${name}</b><br><span class="soft">${t.length?`${t.length} attempt${t.length>1?'s':''} · best ${best}% · last ${Math.round(last.s/last.n*100)}% on ${last.d}`:'not taken yet'}</span></span><button class="btn sm" onclick="crTest('${u}')">${t.length?'retake':'start'}</button></div>`};
+ const all=Object.entries(C.tests).flatMap(([u,a])=>a.map(x=>({u,...x}))).sort((a,b)=>a.d<b.d?1:-1).slice(0,8);
+ return `<div class="card"><h3>tests</h3><p class="soft" style="margin:0">unit tests mix 12 questions from the lessons in a unit. pass with 70%+. every test shows which lessons to review.</p>${CU.map(u=>row(u.id,`${u.e} unit ${u.id.slice(1)} · ${e(u.t)}`)).join('')}${row('all','🏁 A1 final test (20 questions)')}</div>${all.length?`<div class="card" style="margin-top:14px"><h3>recent scores</h3>${all.map(x=>{const p=Math.round(x.s/x.n*100);return `<div class="item"><span class="soft" style="min-width:90px">${x.d}</span><span style="flex:1">${x.u=='all'?'final test':'unit '+x.u.slice(1)}</span><b>${x.s}/${x.n}</b><span>${p>=70?'✅':'💪'}</span></div>`}).join('')}</div>`:''}`};
+const crRef=()=>`<div class="card"><h3>grammar reference</h3><p class="soft" style="margin:0">quick tables for when you need an answer fast. tap a card to open it.</p></div>${CREF.map(r=>`<details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">${r.e} ${e(r.t)}</summary>${r.b.map(crBlock).join('')}</details>`).join('')}`;
+const crReg=()=>{const L2=CRS.find(l=>l.id==2);return `<div class="card"><h3>🎩 formal vs informal French</h3><p>Use <b>tu</b> with friends, family and people your age. Use <b>vous</b> with strangers, older people, customers, teachers, bosses and groups. When unsure, choose vous.</p><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="crRegPr()">✏️ practice (12 questions)</button><button class="btn ghost" onclick="crGo('lesson',2,'learn')">📘 full lesson</button></div>${C_best_reg()}</div>
+<div class="card" style="margin-top:14px"><h3>say it both ways</h3>${crBlock(bReg([['Salut !','Bonjour, madame.','hello'],['Ça va ?','Comment allez-vous ?','how are you?'],['Tu t’appelles comment ?','Comment vous appelez-vous ?','your name?'],['Tu veux de l’aide ?','Souhaitez-vous de l’aide ?','do you want help?'],['Tu peux m’aider ?','Pourriez-vous m’aider ?','can/could you help me?'],['Ouais, d’accord.','Oui, tout à fait.','yes, sure'],['Pas de souci.','Je vous en prie.','no problem / you’re welcome'],['Je te dérange ?','Je vous dérange ?','am I bothering you?'],['Tu es libre demain ?','Seriez-vous disponible demain ?','are you free tomorrow?']]))}</div>
+<div class="card" style="margin-top:14px"><h3>text and chat shorthand</h3><p class="soft" style="margin:0">casual only! don’t use these with teachers or employers.</p>${TXT.map(t=>`<div class="item"><b style="min-width:110px">${e(t[0])}</b><span>${e(t[1])}</span></div>`).join('')}</div>
+<div class="card" style="margin-top:14px"><h3>email templates</h3><p><b>formal</b><br>Bonjour Madame Martin,<br>Je vous écris au sujet de… Je vous remercie d’avance pour votre réponse.<br>Cordialement,<br>Sofia Roy</p><p><b>casual</b><br>Coucou Léa !<br>Tu as le temps de prendre un café demain ? Dis-moi !<br>Bises, Sofia</p></div>`};
+const C_best_reg=()=>CR().best.reg!=null?`<p class="soft" style="margin:8px 0 0">best score: ${CR().best.reg}%</p>`:'';
+const crTips=()=>{const cats=Object.keys(TIPCAT),t=crTipDay();return `<div class="card"><h3>💡 tip of the day</h3><p style="font-size:18px;line-height:1.5;margin:0">${e(t[1])}</p></div><div class="tabs" style="margin:12px 0"><button class="btn sm ${crtp?'ghost':''}" onclick="crtp='';re()">all</button>${cats.map(c=>`<button class="btn sm ${crtp==c?'':'ghost'}" onclick="crtp='${c}';re()">${TIPCAT[c]}</button>`).join('')}</div><div class="grid">${TIPS.filter(x=>!crtp||x[0]==crtp).map(x=>`<div class="card"><small class="soft">${TIPCAT[x[0]]}</small><p style="margin:6px 0 0;line-height:1.5">${e(x[1])}</p></div>`).join('')}</div>`};
+const fCourse=()=>{if(cx)return crRun();return crNav()+({path:crPath,lesson:crLesson,ref:crRef,reg:crReg,tips:crTips,asg:crAsgList,tests:crTests}[crv]||crPath)()};
+
+P.french=()=>{const F=S.fr,b={course:fCourse,home:fHome,vocab:fVocab,cards:fCards,lessons:fLessons,jr:fJournal,fnotes:fNotes,songs:fSongs,grammar:fGram,log:fLog,more:fMore}[ft]();return `<div class='pad'><h2>français</h2><p class='soft'>${e(F.flag)} learning ${e(F.lang)} · level ${F.lvl}</p><div class='tabs'>${[['course','🎓 course'],['lessons','📘 word lists'],['home','overview'],['vocab','vocab'],['cards','flashcards'],['jr','✍️ journal'],['fnotes','📝 notes'],['songs','songs'],['grammar','grammar'],['log','study log'],['more','resources and settings']].map(([k,n])=>`<button class='btn ${ft==k?'':'ghost'}' onclick='ft="${k}";re()'>${n}</button>`).join('')}</div>${b}</div>`};
 /* ===== keep the screen on during workouts ===== */
 let WL=null;
 const wake=async()=>{try{if('wakeLock' in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(x){}};
