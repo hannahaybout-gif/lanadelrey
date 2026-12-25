@@ -3253,4 +3253,13 @@ document.addEventListener('focusout',()=>setTimeout(emPaint,50));
 document.addEventListener('input',emShow);
 document.addEventListener('selectionchange',()=>{const s=getSelection();if(emF&&emF.isConnected&&s.rangeCount&&emF.contains(s.anchorNode))emR=s.getRangeAt(0).cloneRange()});
 </script>
+<script>
+/* ===== add-on 6: songs, playlists, boards and lists in hubs ===== */
+Object.assign(hub_PIN,{
+ song:{n:'🎵 song',all:()=>S.songs,lab:x=>x.n,info:x=>e(x.ar||''),open:id=>mPlay(id,'all')},
+ playlist:{n:'🎧 playlist',all:()=>S.pls,lab:x=>x.n,info:x=>`${x.ids.length} songs <button class='btn ghost' onclick="mPlayList('pl:${x.id}')">▶ play</button>`,open:id=>{pg='music';nav();mGo('pl',id)}},
+ board:{n:'📌 pin board',all:()=>S.boards,lab:x=>x.n,info:x=>`${(x.pins||[]).length} pins`,open:id=>{mbd=id;goP('mood')}},
+ list:{n:'📝 list',all:()=>S.lists||[],lab:x=>(x.e||'📝')+' '+x.n,info:x=>e(short((x.items||[]).map(i=>i.t||i.n||'').filter(Boolean).join(', ')))||`${(x.items||[]).length} items`,open:()=>goP('lists')}});
+re();
+</script>
 </body></html>
