@@ -3298,7 +3298,10 @@ QA.push(['🍅 focus',()=>goP('study')]);re();
 DEF.soft=['🤍','soft day'];
 S.soft=Object.assign({on:false,note:'',days:{}},S.soft);
 const sfD=()=>S.soft.days[iso(new Date())]=S.soft.days[iso(new Date())]||{};
-const sfTg=k=>{sfD()[k]=!sfD()[k];save();re()};
+const sfTg=k=>{const o=sfD(),d=iso(new Date()),on=o[k]=!o[k];
+ if(k=='ate'){if(on){const f={id:uid(),d,slot:'meal',tm:eNow(),st:'ate',food:'something (soft day)',hb:0,fl:0,fb:[],fd:[],fa:[],wh:'',th:'',hp:'',nt:'',ur:0};o.mid=f.id;(S.eat.log[d]=S.eat.log[d]||[]).push(f);eSync(f)}else{S.eat.log[d]=(S.eat.log[d]||[]).filter(x=>x.id!=o.mid);S.act.log=S.act.log.filter(l=>l.mid!=o.mid)}}
+ if(k=='drank'){S.drinks[d]=S.drinks[d]||[];if(on){o.did=uid();S.drinks[d].push({id:o.did,n:'something (soft day)',tm:eNow(),amt:'glass'})}else S.drinks[d]=S.drinks[d].filter(x=>x.id!=o.did)}
+ save();re()};
 const sfSet=(k,v)=>{sfD()[k]=v;save()};
 const STEPS=['take one sip of something','sit up, or get comfier','open a curtain','put one thing where it goes','wash your face, or just your hands','put on something soft','take three slow breaths','plug in your phone','let one message wait without guilt'];
 let sfI=0;
