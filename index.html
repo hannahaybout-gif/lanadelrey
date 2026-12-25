@@ -3183,4 +3183,25 @@ const _nt=P.notes;P.notes=()=>_nt()+(locked()?`<div class='pad'><p class='soft'>
 const _db=P.dbt;P.dbt=()=>_db()+(locked()?'':dbCard());
 re();
 </script>
+<script>
+/* ===== add-on 3: pin single items to a hub ===== */
+const short=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,90);
+const PIN={
+ goal:{n:'💰 savings goal',all:()=>S.ex.goals,lab:g=>g.n,info:g=>`${money(g.saved)} of ${money(g.target)}${bar(g.saved/(g.target||1))}`,open:()=>{etab='goals';goP('ex')}},
+ wish:{n:'🛍 wish',all:()=>S.wish,lab:w=>w.t,info:w=>e([w.p,w.d?'bought ✓':'',w.nt].filter(Boolean).join(', ')),open:()=>goP('wish')},
+ diary:{n:'📖 diary entry',all:()=>[...S.jr.pages].sort((a,b)=>a.d<b.d?1:-1),lab:p=>p.d+(p.t?' '+p.t:''),info:p=>e(short(jready?jtext(p.id):'')),open:id=>{pg='diary';nav();jOpen(id)}},
+ french:{n:'🥐 French entry',all:()=>[...S.fr.fd].sort((a,b)=>a.d<b.d?1:-1),lab:x=>x.d+(x.t?' '+x.t:''),info:x=>e(short(x.x)),open:id=>{pg='french';ft='jr';fdid=id;fjv='page';fded=false;nav();re()}},
+ note:{n:'🤍 note',all:()=>S.notes,lab:x=>x.t||'untitled',info:()=>'',open:id=>npOpen(id)},
+ todo:{n:'🍓 to-do',all:()=>S.todos,lab:x=>x.t,info:x=>x.d?'done ✓':'still to do',open:()=>goP('todo')}};
+let pinT='goal';
+const pinAdd=()=>{const v=val('pinsel');if(!v)return;const h=hub();h.items=h.items||[];const key=pinT+':'+v;if(!h.items.includes(key))h.items.push(key);save();re()};
+const pinDel=key=>{const h=hub();h.items=h.items.filter(x=>x!=key);save();re()};
+const pinOpen=(k,id)=>PIN[k].open(id);
+const pinCard=()=>{const h=hub();if(!h)return '';
+ const rows=(h.items||[]).map(key=>{const[k,id]=key.split(':'),o=PIN[k].all().find(x=>x.id==id);if(!o)return '';return `<div class='item' style='flex-wrap:wrap'><span style='flex:1;min-width:160px'><small class='soft'>${PIN[k].n}</small><br><b>${e(PIN[k].lab(o))}</b><br><small>${PIN[k].info(o)}</small></span><button class='btn ghost' onclick="pinOpen('${k}',${+id})">open</button><button class='btn ghost' onclick="pinDel('${key}')" aria-label='unpin'>✕</button></div>`}).join('');
+ const list=PIN[pinT].all();
+ return `<div class='card' style='margin:10px 0'><h3>📌 linked to this hub</h3>${rows||"<p class='soft'>nothing linked yet, pick something below</p>"}<div class='row' style='flex-wrap:wrap'><select style='width:auto' onchange='pinT=this.value;re()'>${Object.entries(PIN).map(([k,v])=>`<option value='${k}' ${k==pinT?'selected':''}>${v.n}</option>`).join('')}</select><select id='pinsel' style='flex:1;min-width:140px'>${list.map(o=>`<option value='${o.id}'>${e(short(PIN[pinT].lab(o)))}</option>`).join('')||"<option value=''>none yet</option>"}</select><button class='btn' onclick='pinAdd()'>link it</button></div></div>`};
+const _hub=P.hub;P.hub=()=>{const c=pinCard();return _hub().replace('+ new hub</button></div>',m=>m+c)};
+re();
+</script>
 </body></html>
