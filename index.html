@@ -3360,4 +3360,79 @@ Object.assign(hub_PIN,{
  subject:{n:'📚 study subject',all:()=>S.subjects,lab:x=>x.n,info:x=>`${x.tasks.filter(t=>!t.d).length} tasks left`,open:()=>goP('study')}});
 QA.push(['🎬 shows',()=>goP('video')]);nav();re();vxScan();
 </script>
+<style>.bunbob{animation:bunb 2.4s ease-in-out infinite}.bunear{animation:bune 4s infinite;transform-origin:60px 62px}.buneye{animation:bunk 4.5s infinite;transform-origin:60px 76px}.bunwing{animation:bunb 1.2s ease-in-out infinite}.bunegg{animation:bunw .5s ease-in-out 4}@keyframes bunb{50%{transform:translateY(-4px)}}@keyframes bune{92%{transform:none}96%{transform:rotate(5deg)}}@keyframes bunk{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}@keyframes bunw{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@media(prefers-reduced-motion:reduce){.bunbob,.bunear,.buneye,.bunwing{animation:none}}</style>
+<script>
+/* ===== add-on 11: bunny garden ===== */
+DEF.pet=['🐰','bunny garden'];
+const BUNS={cream:['cream puff','#fff3df','common',34],cocoa:['cocoa bean','#c9a084','common',25],cloud:['little cloud','#d9dde6','common',20],berry:['strawberry milk','#ffc9d6','uncommon',13],lav:['lavender','#d9c8f5','rare',7],angel:['angel bunnicorn','#ffffff','✨ legendary',1]};
+const WEAR={bow:['hat','pink bow',80,"<path d='M60 46L42 36v20zM60 46l18-10v20z' fill='#f28cab'/><circle cx='60' cy='46' r='5' fill='#d96a8c'/>"],
+ flower:['hat','daisy',100,"<g fill='#fff' stroke='#e8b4c0'><circle cx='42' cy='46' r='6'/><circle cx='52' cy='46' r='6'/><circle cx='47' cy='39' r='6'/><circle cx='47' cy='53' r='6'/></g><circle cx='47' cy='46' r='4' fill='#ffd45e'/>"],
+ beanie:['hat','beanie',140,"<path d='M36 56q2-22 24-22t24 22z' fill='#9cc5a1'/><circle cx='60' cy='33' r='7' fill='#fff'/>"],
+ crown:['hat','tiny crown',240,"<path d='M46 50l-2-20 10 9 6-13 6 13 10-9-2 20z' fill='#ffd45e'/>"],
+ scarf:['fit','cozy scarf',100,"<path d='M38 99q22 12 44 0v9q-22 12-44 0zM68 108l6 22h11l-7-24z' fill='#d96a6a'/>"],
+ sweater:['fit','sweater',160,"<path d='M38 102q22 10 44 0l6 28q-28 12-56 0z' fill='#a9bfe8'/>"],
+ overalls:['fit','overalls',180,"<path d='M44 103v12h32v-12h6l5 28q-27 11-54 0l5-28z' fill='#6f93c9'/>"],
+ tutu:['fit','ballet tutu',220,"<path d='M34 116q26 8 52 0l12 16q-10 8-19 0-9 9-19 0-10 9-19 0-9 8-19 0z' fill='#f6b3c8' opacity='.92'/>"]};
+S.pet=Object.assign({paws:30,got:null,own:{cream:1},cur:'cream',names:{},wear:{},has:{},eggs:0},S.pet);
+let bunSvg=(k,w={},size=170)=>{const c=BUNS[k][1],a=k=='angel',o="stroke='#8a6a70' stroke-width='2'",ear=x=>`<ellipse cx='${x}' cy='35' rx='11' ry='29' fill='${c}' ${o}/><ellipse cx='${x}' cy='37' rx='5' ry='20' fill='#ffc4d2'/>`;
+ return `<svg viewBox='0 0 120 145' width='${size}' style='max-width:100%;overflow:visible' role='img' aria-label='${BUNS[k][0]}'><g class='bunbob'>${a?"<g class='bunwing' fill='#eef6ff' stroke='#b9cbe8' stroke-width='2'><path d='M35 95Q-6 62 2 100q4 6 12 4 0 9 10 9 2 8 15 3z'/><path d='M85 95q41-33 33 5-4 6-12 4 0 9-10 9-2 8-15 3z'/></g>":''}<g class='bunear'>${ear(45)}${ear(75)}</g>
+ <ellipse cx='60' cy='115' rx='28' ry='23' fill='${c}' ${o}/><ellipse cx='45' cy='136' rx='13' ry='7' fill='${c}' ${o}/><ellipse cx='75' cy='136' rx='13' ry='7' fill='${c}' ${o}/><ellipse cx='60' cy='75' rx='34' ry='29' fill='${c}' ${o}/>
+ <g class='buneye' fill='#4a353a'><circle cx='47' cy='75' r='4.5'/><circle cx='73' cy='75' r='4.5'/></g><g fill='#ff9fb5' opacity='.6'><circle cx='38' cy='85' r='6'/><circle cx='82' cy='85' r='6'/></g><path d='M55 83q5 9 5 0 0 9 5 0' fill='none' ${o}/>
+ ${a?"<path d='M60 25l-7 27h14z' fill='#ffd45e' stroke='#c99a2e'/><ellipse cx='60' cy='7' rx='22' ry='6' fill='none' stroke='#ffd45e' stroke-width='4'/>":''}${w.fit?WEAR[w.fit][3]:''}${w.hat?WEAR[w.hat][3]:''}</g></svg>`};
+const bunKeys=()=>{const K=[],add=(k,v)=>K.push([k,v]);
+ S.todos.filter(t=>t.d).forEach(t=>add('t'+t.id,5));S.habits.forEach(h=>Object.keys(h.days).filter(d=>h.days[d]).forEach(d=>add('h'+h.id+d,3)));
+ (S.stl||[]).forEach(x=>add('s'+x.id,5));S.fr.fd.filter(x=>x.x).forEach(x=>add('f'+x.d,5));S.jr.pages.forEach(p=>add('j'+p.id,5));
+ [S.rev,S.frev].forEach((R,i)=>Object.keys(R||{}).filter(d=>Object.values(R[d]).some(Boolean)).forEach(d=>add('r'+i+d,3)));
+ Object.entries((S.soft||{}).days||{}).forEach(([d,o])=>{for(let i=0;i<Math.min(o.n||0,10);i++)add('n'+d+i,2)});return K};
+const bunSync=()=>{const P0=S.pet,first=!P0.got;P0.got=P0.got||{};let n=0,ch=first;bunKeys().forEach(([k,v])=>{if(P0.got[k])return;P0.got[k]=1;ch=1;if(!first)n+=v});const d=iso(new Date());if(!P0.day||P0.day.d!=d)P0.day={d,n:0};n=Math.min(n,30-P0.day.n);P0.day.n+=n;if(ch){P0.paws+=n;save()}return n};
+let bunMsg='';
+const bunHatch=()=>{const P0=S.pet;if(P0.paws<60)return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*100,k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
+ const dup=P0.own[k];P0.own[k]=1;if(dup)P0.paws+=10;else P0.cur=k;save();bunMsg='<div class="bunegg" style="font-size:60px">🥚</div>';re();
+ setTimeout(()=>{bunMsg=`<p><b>${dup?'another '+BUNS[k][0]+', so you get 10 🐾 back':'you hatched '+BUNS[k][0]+'! ('+BUNS[k][2]+')'}</b></p>${bunSvg(k,{},100)}`;re()},2000)};
+const bunWear=id=>{const P0=S.pet,[slot,n,cost]=WEAR[id];if(!P0.has[id]){if(P0.paws<cost)return alert('not enough paws yet ♡');if(!confirm(`get ${n} for ${cost} paws?`))return;P0.paws-=cost;P0.has[id]=1}const w=P0.wear[P0.cur]=P0.wear[P0.cur]||{};w[slot]=w[slot]==id?'':id;save();re()};
+const bunLove=el=>{const h=document.createElement('span');h.textContent='💗';h.style.cssText='position:absolute;left:'+(30+Math.random()*40)+'%;top:40%;font-size:26px;pointer-events:none';el.appendChild(h);h.animate([{opacity:1},{opacity:0,transform:'translateY(-80px)'}],1200).onfinish=()=>h.remove()};
+P.pet=()=>{bunSync();const P0=S.pet,k=P0.cur,shop=slot=>Object.entries(WEAR).filter(([,v])=>v[0]==slot).map(([id,v])=>`<button class='btn ${(P0.wear[k]||{})[slot]==id?'':'ghost'}' style='margin:4px' onclick="bunWear('${id}')">${v[1]}${P0.has[id]?'':' · '+v[2]+'🐾'}</button>`).join('');
+ return `<div class='pad' style='text-align:center'><h2>bunny garden</h2><p><b>${P0.paws} 🐾</b></p>
+ <div class='card' style='position:relative;background:linear-gradient(#e3f1ff 60%,#d5edc8 60%);color:#4a353a;cursor:pointer' onclick='bunLove(this)'>${bunSvg(k,P0.wear[k])}<h3>${e(P0.names[k]||BUNS[k][0])}</h3></div>
+ <button class='btn ghost' onclick="const n=prompt('name your bunny');if(n){S.pet.names[S.pet.cur]=n;save();re()}">rename</button>
+ <div class='card' style='margin-top:12px'><h3>eggs</h3><button class='btn' onclick='bunHatch()' ${P0.paws<60?'disabled':''}>hatch an egg · 60 🐾</button>${bunMsg}<p class='soft'>the angel bunnicorn is the rarest (1%), and guaranteed by your 60th egg. eggs so far: ${P0.eggs}</p></div>
+ <div class='card' style='margin-top:12px'><h3>my bunnies</h3>${Object.keys(BUNS).map(x=>P0.own[x]?`<button class='btn ${x==k?'':'ghost'}' style='margin:4px' onclick="S.pet.cur='${x}';bunMsg='';save();re()">${bunSvg(x,P0.wear[x],64)}</button>`:`<span style='display:inline-block;width:64px;font-size:30px;opacity:.4'>?</span>`).join('')}</div>
+ <div class='card' style='margin-top:12px'><h3>hats</h3>${shop('hat')}<h3>outfits</h3>${shop('fit')}</div>
+ <p class='soft'>earn 🐾: to-dos, study, French writing and diary pages 5, habits and daily reviews 3, soft day tiny steps 2. up to 30 🐾 a day. earned today: ${P0.day?P0.day.n:0}/30</p></div>`};
+QA.push(['🐰 bunny',()=>{bunMsg='';goP('pet')}]);
+bunSync();setInterval(bunSync,5000);nav();re();
+</script>
+<style>
+.bwrap .btn{border-radius:999px;font-weight:800;box-shadow:0 4px 0 #0000002b;transition:transform .1s}.bwrap .btn:active{transform:translateY(3px);box-shadow:none}
+.bwrap .card{border:4px solid #fff;border-radius:28px;box-shadow:0 8px 20px #c77d9a44}
+.bscene{position:relative;overflow:hidden;cursor:pointer;color:#4a353a;background:linear-gradient(#a8ddff,#e9f7ff 65%,#ffe3f1)}
+.bscene>i{position:absolute;font-style:normal;pointer-events:none}
+.bcloud{width:90px;height:28px;border-radius:30px;background:#fff;box-shadow:22px -12px 0 -2px #fff;animation:bdrift 18s linear infinite;left:-120px}
+.bhill{width:80%;height:130px;border-radius:50%;background:#b5e8a0;bottom:-55px;left:-15%}.bhill+.bhill{left:40%;background:#9fdc8d;bottom:-70px}
+.brain{width:260px;height:130px;left:calc(50% - 130px);top:30px;border-radius:260px 260px 0 0;opacity:.45;background:radial-gradient(circle at 50% 100%,#0000 56%,#c8a8ff 57% 61%,#9fd0ff 62% 66%,#b7efa8 67% 71%,#fff0a0 72% 76%,#ffb3c6 77% 81%,#0000 82%)}
+.bspark{animation:btwink 1.6s ease-in-out infinite;font-size:20px}
+.bhop{position:relative;animation:bhop 3s ease-in-out infinite;transform-origin:bottom}.bjump{animation:bjump .7s}
+@keyframes bdrift{to{transform:translateX(900px)}}@keyframes btwink{50%{transform:scale(.3) rotate(90deg);opacity:.3}}
+@keyframes bhop{0%,60%,100%{transform:none}68%{transform:scale(1.08,.9)}78%{transform:translateY(-22px) scale(.95,1.07)}88%{transform:scale(1.05,.95)}}
+@keyframes bjump{40%{transform:translateY(-55px) rotate(360deg)}}
+.bwing{animation:bflapL .9s ease-in-out infinite;transform-origin:38px 100px}.bwing+.bwing{animation-name:bflapR;transform-origin:82px 100px}
+@keyframes bflapL{50%{transform:rotate(14deg)}}@keyframes bflapR{50%{transform:rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){.bcloud,.bspark,.bhop,.bjump,.bwing{animation:none}}
+</style>
+<script>
+/* ===== add-on 12: shinier bunnies and a kawaii garden ===== */
+bunSvg=(k,w={},size=190)=>{const c=BUNS[k][1],a=k=='angel',g='bg'+k,o="stroke='#7d5560' stroke-width='2.5' stroke-linejoin='round'",f=`fill='url(#${g})' ${o}`;
+ const ear=x=>`<ellipse cx='${x}' cy='35' rx='13' ry='30' ${f}/><ellipse cx='${x}' cy='38' rx='6' ry='21' fill='#ffb8cc'/>`;
+ const wing="<path d='M40 100C25 62-2 52-12 62q8 4 8 10-12-2-14 9 10 0 12 8-10 3-7 14 9-4 15 2-5 8 3 13 8-10 35-10z'/>";
+ const eye=x=>`<ellipse cx='${x}' cy='75' rx='7' ry='9' fill='#3b2630'/><circle cx='${x-2}' cy='71' r='3' fill='#fff'/><circle cx='${x+2.5}' cy='79' r='1.5' fill='#fff'/>`;
+ return `<svg viewBox='-20 -4 160 152' width='${size}' style='max-width:100%;overflow:visible' role='img' aria-label='${BUNS[k][0]}'><defs><radialGradient id='${g}' cx='40%' cy='30%' r='75%'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='${c}'/><stop offset='1' stop-color='${a?'#e8e4ff':c}'/></radialGradient><linearGradient id='brh' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ff8fb1'/><stop offset='.25' stop-color='#ffc46b'/><stop offset='.45' stop-color='#fff27a'/><stop offset='.65' stop-color='#8fe3a0'/><stop offset='.82' stop-color='#86c8ff'/><stop offset='1' stop-color='#c39bff'/></linearGradient></defs>
+ <ellipse cx='60' cy='143' rx='38' ry='5' fill='#0000001f'/><g class='bunbob'>${a?`<g fill='#fff' stroke='#9db6e8' stroke-width='2'><g class='bwing'>${wing}</g><g class='bwing'><g transform='translate(120 0) scale(-1 1)'>${wing}</g></g></g>`:''}<g class='bunear'>${ear(43)}${ear(77)}</g>
+ <circle cx='88' cy='120' r='10' ${f}/><ellipse cx='60' cy='117' rx='27' ry='22' ${f}/><ellipse cx='45' cy='136' rx='14' ry='8' ${f}/><ellipse cx='75' cy='136' rx='14' ry='8' ${f}/><ellipse cx='60' cy='75' rx='39' ry='32' ${f}/>
+ <g class='buneye'>${eye(45)}${eye(75)}</g><g fill='#ff8fb0' opacity='.55'><ellipse cx='33' cy='87' rx='8' ry='5'/><ellipse cx='87' cy='87' rx='8' ry='5'/></g><ellipse cx='60' cy='84' rx='3.5' ry='2.5' fill='#ff7fa0'/><path d='M53 89q4 5 7-1q3 6 7 1' fill='none' ${o}/>
+ ${a?`<path d='M60 14L50 52q10 5 20 0z' fill='url(#brh)' ${o}/><path d='M56 29l10 3M53 40l15 4' stroke='#fff' stroke-width='2'/><ellipse cx='60' cy='3' rx='22' ry='5' fill='none' stroke='#ffd45e' stroke-width='4'/>`:''}${w.fit?WEAR[w.fit][3]:''}${w.hat?(a?`<g transform='translate(-24 8)'>${WEAR[w.hat][3]}</g>`:WEAR[w.hat][3]):''}</g></svg>`};
+const bunScene="<i class='brain'></i><i class='bcloud' style='top:18px'></i><i class='bcloud' style='top:75px;animation-delay:-9s;scale:.7'></i><i class='bhill'></i><i class='bhill'></i><i style='left:10%;bottom:12px'>🌷</i><i style='right:12%;bottom:22px'>🌸</i><i class='bspark' style='left:12%;top:45%'>✨</i><i class='bspark' style='right:14%;top:30%;animation-delay:.7s'>✨</i>";
+const bunJump=el=>{const p=el.querySelector('.bhop');p.classList.remove('bjump');void p.offsetWidth;p.classList.add('bjump');setTimeout(()=>p.classList.remove('bjump'),700);bunLove(el);bunLove(el)};
+const _bp=P.pet;P.pet=()=>_bp().replace("<div class='pad'","<div class='pad bwrap'").replace(/<div class='card' style='position:relative;background:[^']*' onclick='bunLove\(this\)'>(<svg[\s\S]*?<\/svg>)/,(m,svg)=>`<div class='card bscene' onclick='bunJump(this)'>${bunScene}<div class='bhop'>${svg}</div>`);
+re();
+</script>
 </body></html>
