@@ -3157,4 +3157,30 @@ const qaDraw=o=>{qa.innerHTML='';[[o?'✕ close':'＋',()=>qaDraw(!o)],...(o?QA:
 qaDraw(0);
 snMig();nav();re();tcAdd();
 </script>
+<script>
+/* ===== add-on 2: drinks, starter habits, DBT notes ===== */
+S.drinks=S.drinks||{};
+const DRA=['a few sips','half a glass','small glass','glass','can','bottle','mug'];
+let drA='glass';
+const drAdd=d=>{const n=val('drn');if(!n)return alert('add what you drank ♡');(S.drinks[d]=S.drinks[d]||[]).push({id:uid(),n,tm:val('drt')||eNow(),amt:drA});save();re()};
+const drSet=(d,id,k,v)=>{S.drinks[d].find(x=>x.id==id)[k]=v;save()};
+const drDel=(d,id)=>{if(!confirm('remove this drink?'))return;S.drinks[d]=S.drinks[d].filter(x=>x.id!=id);save();re()};
+const drOpt=a=>DRA.map(o=>`<option ${o==a?'selected':''}>${o}</option>`).join('');
+const drCard=d=>`<div class='card' style='margin-top:14px'><h3>🥤 drinks</h3><div class='tabs'>${['🧃 juice','🥤 coke','🍵 tea','☕ coffee','🥛 milk','💧 water'].map(n=>`<button class='btn ghost' onclick="$('#drn').value='${n}'">${n}</button>`).join('')}</div><div class='row' style='flex-wrap:wrap'><input id='drn' placeholder='what did you drink?' style='flex:1;min-width:150px'><select style='width:auto' onchange='drA=this.value'>${drOpt(drA)}</select><input type='time' id='drt' value='${eNow()}' style='width:auto'><button class='btn' onclick="drAdd('${d}')">add drink</button></div>${(S.drinks[d]||[]).map(x=>`<div class='item' style='flex-wrap:wrap'><input type='time' value='${e(x.tm)}' style='width:auto' onchange="drSet('${d}',${x.id},'tm',this.value)"><span style='flex:1'>${e(x.n)}</span><select style='width:auto' onchange="drSet('${d}',${x.id},'amt',this.value)">${drOpt(x.amt)}</select><button class='btn ghost' onclick="drDel('${d}',${x.id})">✕</button></div>`).join('')}</div>`;
+const _eat2=P.eat;P.eat=()=>_eat2().replace(/<\/div>\s*$/,(etb=='today'&&!mlf?drCard(ed2):'')+'</div>');
+QA.splice(2,0,['🥤 drink',()=>{etb='today';mlf=null;ed2=T;goP('eat');setTimeout(()=>{const q=$('#drn');q.scrollIntoView({block:'center'});q.focus()},50)}]);
+
+/* starter habits, added once */
+if(!S.hbSeed){[['🇫🇷','practice French',/french|français/i],['🏝️','play Island Adventure',/island/i],['✨','play Infinity Nikki',/nikki/i]].forEach(([em,n,rx],i)=>{if(!S.habits.some(h=>rx.test(h.n)))S.habits.push({id:Date.now()+i,n,e:em,days:{}})});S.hbSeed=1;save()}
+
+/* DBT skills, notes and weekly goals: same text on the notes and DBT pages */
+S.dbtn=Object.assign({skills:'',notes:'',goals:{}},S.dbtn);
+const dbSet=(k,v)=>{if(k=='goals')S.dbtn.goals[mon(T)]=v;else S.dbtn[k]=v;save()};
+const dbCard=()=>{const N=S.dbtn,w=mon(T),box=(k,l,v,ph)=>`<label class='soft' style='display:block'>${l}<textarea style='width:100%;min-height:90px' placeholder='${ph}' oninput="dbSet('${k}',this.value)">${e(v||'')}</textarea></label>`;
+ return `<div class='pad'><div class='card'><h3>🪷 DBT skills, notes and goals</h3>${box('goals','this week’s goals (week of '+w+')',N.goals[w],'what I’m working on this week')}${box('skills','skills I want to remember',N.skills,'e.g. TIPP, check the facts, opposite action')}${box('notes','notes',N.notes,'from therapy, group, or just me')}${Object.keys(N.goals).filter(d=>d!=w&&N.goals[d]).sort().reverse().map(d=>`<p><b>week of ${d}</b><br>${e(N.goals[d]).replace(/\n/g,'<br>')}</p>`).join('')}</div></div>`};
+const locked=()=>S.dbt.pin&&!dbtOK;
+const _nt=P.notes;P.notes=()=>_nt()+(locked()?`<div class='pad'><p class='soft'>🔒 unlock the DBT page to see your DBT notes</p></div>`:dbCard());
+const _db=P.dbt;P.dbt=()=>_db()+(locked()?'':dbCard());
+re();
+</script>
 </body></html>
