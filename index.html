@@ -3149,7 +3149,7 @@ P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onc
  return out+(hubT&&P[hubT]?P[hubT]():'')};
 
 /* quick add button */
-const qa=document.createElement('div');qa.style.cssText='position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start';document.body.appendChild(qa);
+const qa=document.createElement('div');qa.style.cssText='position:fixed;left:14px;bottom:calc(108px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start';document.body.appendChild(qa);
 const goP=k=>{pg=k;nav();re();scrollTo(0,0)};
 const QA=[['🍎 snack',()=>{etb='today';mlf=null;ed2=T;goP('eat');setTimeout(()=>{const q=$('#snn');q.scrollIntoView({block:'center'});q.focus()},50)}],['🍽️ meal',()=>{etb='today';ed2=T;goP('eat');eNew('meal')}],
  ['😴 going to sleep',()=>{if(!S.sl.live)slBed();goP('sleep')}],['☀️ I woke up',()=>{if(S.sl.live)slWake();goP('sleep')}],['📖 diary',()=>prUse('en')],['🥐 journal',()=>{pg='french';ft='jr';nav();fjNew(T)}],['🔗 hubs',()=>goP('hub')]];
@@ -3261,5 +3261,36 @@ Object.assign(hub_PIN,{
  board:{n:'📌 pin board',all:()=>S.boards,lab:x=>x.n,info:x=>`${(x.pins||[]).length} pins`,open:id=>{mbd=id;goP('mood')}},
  list:{n:'📝 list',all:()=>S.lists||[],lab:x=>(x.e||'📝')+' '+x.n,info:x=>e(short((x.items||[]).map(i=>i.t||i.n||'').filter(Boolean).join(', ')))||`${(x.items||[]).length} items`,open:()=>goP('lists')}});
 re();
+</script>
+<style>.pmring{width:min(240px,70vw);aspect-ratio:1;border-radius:50%;margin:12px auto;display:grid;place-items:center;background:conic-gradient(var(--rose) var(--p),#8883 0)}.pmring>div{width:86%;height:86%;border-radius:50%;background:var(--card,#fff);display:grid;place-content:center;text-align:center}.pmrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}</style>
+<script>
+/* ===== add-on 7: new pomodoro ===== */
+S.pmo=Object.assign({f:25,s:5,l:15,every:4,auto:false,sound:true,sub:'',task:'',count:{}},S.pmo);
+const tmN={f:'focus 🍅',s:'short break ☕',l:'long break 🛋️'};
+let R={mode:'f',end:0,left:null,len:0,msg:''},tmAC=null;
+try{Object.assign(R,JSON.parse(localStorage.getItem('pmRun'))||{})}catch(x){}
+const tmKeep=()=>{try{localStorage.setItem('pmRun',JSON.stringify(R))}catch(x){}};
+const tmLen=()=>R.len||S.pmo[R.mode]*60;
+const tmLeft=()=>R.end?Math.max(0,Math.ceil((R.end-Date.now())/1000)):R.left??tmLen();
+const tmFmt=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const tmMode=m=>{R={mode:m,end:0,left:null,len:0,msg:''};tmKeep();re()};
+const tmUnlock=()=>{try{tmAC=tmAC||new(window.AudioContext||window.webkitAudioContext)();tmAC.resume()}catch(x){}};
+const tmChime=()=>{navigator.vibrate&&navigator.vibrate([200,100,200]);if(!S.pmo.sound||!tmAC)return;[660,880,990].forEach((f,i)=>{const o=tmAC.createOscillator(),g=tmAC.createGain(),t=tmAC.currentTime+i*.25;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(tmAC.destination);o.start(t);o.stop(t+.5)})};
+const tmStart=()=>{tmUnlock();if(R.end){R.left=tmLeft();R.end=0}else{R.len=tmLen();R.end=Date.now()+tmLeft()*1000;R.left=null;R.msg=''}tmKeep();re()};
+const tmAdd=()=>{const l=tmLeft()+300;R.len=tmLen()+300;if(R.end)R.end=Date.now()+l*1000;else R.left=l;tmKeep();re()};
+const tmNext=(done)=>{const P0=S.pmo,was=R.mode,n=P0.count[iso(new Date())]||0;const m=was=='f'?(done&&n%P0.every==0?'l':'s'):'f';tmMode(m)};
+const tmDone=()=>{const was=R.mode,min=tmLen()/60;R.end=0;tmKeep();
+ if(was=='f'){const d=iso(new Date());S.pmo.count[d]=(S.pmo.count[d]||0)+1;stLog(min,S.pmo.sub);save()}
+ tmChime();tmNext(true);R.msg=was=='f'?'focus done, logged ♡ time for a break':'break’s over, ready when you are ♡';if(S.pmo.auto){R.len=tmLen();R.end=Date.now()+R.len*1000}tmKeep();re()};
+const tmEarly=()=>{const min=Math.floor((tmLen()-tmLeft())/60);if(min<1)return alert('less than a minute so far ♡');stLog(min,S.pmo.sub);tmMode('f');R.msg=min+' minutes logged ♡';re()};
+const tmSet=(k,v)=>{S.pmo[k]=['sub','task'].includes(k)?v:['auto','sound'].includes(k)?v:Math.max(1,Math.min(180,Math.round(+v)||1));if(k=='sub')S.pmo.task='';save();re()};
+const tmCard=()=>{const P0=S.pmo,d=iso(new Date()),left=tmLeft(),sub=S.subjects.find(s=>s.n==P0.sub),tasks=sub?sub.tasks.filter(t=>!t.d):[],task=tasks.find(t=>t.id==P0.task),mins=S.stl.filter(x=>x.d==d).reduce((a,x)=>a+x.m,0);
+ const b=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
+ return `<div class='card' style='margin-bottom:14px;text-align:center'><h3>pomodoro</h3><div class='pmrow'>${Object.keys(tmN).map(m=>b(R.mode==m,`tmMode('${m}')`,tmN[m])).join('')}</div>${R.msg?`<p><b>${R.msg}</b></p>`:''}<div class='pmring' id='tmring' style='--p:${100-left/tmLen()*100}%'><div><div class='big' id='tmclock'>${tmFmt(left)}</div><small class='soft'>${task?e(task.t):e(P0.sub||tmN[R.mode])}</small></div></div><div class='pmrow'>${b(1,'tmStart()',R.end?'pause':'start')}${b(0,`tmMode('${R.mode}')`,'reset')}${b(0,'tmAdd()','+5 min')}${b(0,'tmNext(false)','skip')}${R.mode=='f'&&left<tmLen()?b(0,'tmEarly()','finish and log'):''}</div>
+<div class='pmrow'><select style='width:auto' onchange="tmSet('sub',this.value)"><option value=''>what are you working on?</option>${S.subjects.map(s=>`<option ${s.n==P0.sub?'selected':''}>${e(s.n)}</option>`).join('')}</select>${tasks.length?`<select style='width:auto' onchange="tmSet('task',this.value)"><option value=''>pick a task</option>${tasks.map(t=>`<option value='${t.id}' ${t.id==P0.task?'selected':''}>${e(t.t)}</option>`).join('')}</select>`:''}${task?b(0,`stg(${sub.id},${task.id})`,'task done ✓'):''}</div>
+<p>${'🍅'.repeat(Math.min(P0.count[d]||0,20))||'no tomatoes yet today'}<br><small class='soft'>${P0.count[d]||0} focus rounds, ${mins} minutes studied today</small></p><details><summary class='soft' style='cursor:pointer'>timer settings</summary><div class='pmrow'>${[['f','focus'],['s','short break'],['l','long break'],['every','rounds before long break']].map(([k,l])=>`<label class='soft'>${l}<br><input type='number' min='1' value='${P0[k]}' style='width:80px' onchange="tmSet('${k}',this.value)"></label>`).join('')}</div><label><input type='checkbox' ${P0.auto?'checked':''} onchange="tmSet('auto',this.checked)"> start the next one by itself</label> <label><input type='checkbox' ${P0.sound?'checked':''} onchange="tmSet('sound',this.checked)"> chime</label></details></div>`};
+const _std=P.study;P.study=()=>_std().replace(/<div class="card"><h3>focus timer<\/h3>.*?pmSet\(300\)">5<\/button><\/div><\/div>/s,'').replace('</h2>',()=>'</h2>'+tmCard());
+setInterval(()=>{if(!R.end)return;const l=tmLeft();if(l<=0)return tmDone();const c=$('#tmclock');if(c){c.textContent=tmFmt(l);$('#tmring').style.setProperty('--p',100-l/tmLen()*100+'%')}},500);
+QA.push(['🍅 focus',()=>goP('study')]);re();
 </script>
 </body></html>
