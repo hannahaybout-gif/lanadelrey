@@ -3186,22 +3186,22 @@ re();
 <script>
 /* ===== add-on 3: pin single items to a hub ===== */
 const short=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,90);
-const PIN={
+const hub_PIN={
  goal:{n:'💰 savings goal',all:()=>S.ex.goals,lab:g=>g.n,info:g=>`${money(g.saved)} of ${money(g.target)}${bar(g.saved/(g.target||1))}`,open:()=>{etab='goals';goP('ex')}},
  wish:{n:'🛍 wish',all:()=>S.wish,lab:w=>w.t,info:w=>e([w.p,w.d?'bought ✓':'',w.nt].filter(Boolean).join(', ')),open:()=>goP('wish')},
  diary:{n:'📖 diary entry',all:()=>[...S.jr.pages].sort((a,b)=>a.d<b.d?1:-1),lab:p=>p.d+(p.t?' '+p.t:''),info:p=>e(short(jready?jtext(p.id):'')),open:id=>{pg='diary';nav();jOpen(id)}},
  french:{n:'🥐 French entry',all:()=>[...S.fr.fd].sort((a,b)=>a.d<b.d?1:-1),lab:x=>x.d+(x.t?' '+x.t:''),info:x=>e(short(x.x)),open:id=>{pg='french';ft='jr';fdid=id;fjv='page';fded=false;nav();re()}},
  note:{n:'🤍 note',all:()=>S.notes,lab:x=>x.t||'untitled',info:()=>'',open:id=>npOpen(id)},
  todo:{n:'🍓 to-do',all:()=>S.todos,lab:x=>x.t,info:x=>x.d?'done ✓':'still to do',open:()=>goP('todo')}};
-let pinT='goal';
-const pinAdd=()=>{const v=val('pinsel');if(!v)return;const h=hub();h.items=h.items||[];const key=pinT+':'+v;if(!h.items.includes(key))h.items.push(key);save();re()};
-const pinDel=key=>{const h=hub();h.items=h.items.filter(x=>x!=key);save();re()};
-const pinOpen=(k,id)=>PIN[k].open(id);
-const pinCard=()=>{const h=hub();if(!h)return '';
- const rows=(h.items||[]).map(key=>{const[k,id]=key.split(':'),o=PIN[k].all().find(x=>x.id==id);if(!o)return '';return `<div class='item' style='flex-wrap:wrap'><span style='flex:1;min-width:160px'><small class='soft'>${PIN[k].n}</small><br><b>${e(PIN[k].lab(o))}</b><br><small>${PIN[k].info(o)}</small></span><button class='btn ghost' onclick="pinOpen('${k}',${+id})">open</button><button class='btn ghost' onclick="pinDel('${key}')" aria-label='unpin'>✕</button></div>`}).join('');
- const list=PIN[pinT].all();
- return `<div class='card' style='margin:10px 0'><h3>📌 linked to this hub</h3>${rows||"<p class='soft'>nothing linked yet, pick something below</p>"}<div class='row' style='flex-wrap:wrap'><select style='width:auto' onchange='pinT=this.value;re()'>${Object.entries(PIN).map(([k,v])=>`<option value='${k}' ${k==pinT?'selected':''}>${v.n}</option>`).join('')}</select><select id='pinsel' style='flex:1;min-width:140px'>${list.map(o=>`<option value='${o.id}'>${e(short(PIN[pinT].lab(o)))}</option>`).join('')||"<option value=''>none yet</option>"}</select><button class='btn' onclick='pinAdd()'>link it</button></div></div>`};
-const _hub=P.hub;P.hub=()=>{const c=pinCard();return _hub().replace('+ new hub</button></div>',m=>m+c)};
+let hub_pinT='goal';
+const hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub();h.items=h.items||[];const key=hub_pinT+':'+v;if(!h.items.includes(key))h.items.push(key);save();re()};
+const hub_pinDel=key=>{const h=hub();h.items=h.items.filter(x=>x!=key);save();re()};
+const hub_pinOpen=(k,id)=>hub_PIN[k].open(id);
+const hub_pinCard=()=>{const h=hub();if(!h)return '';
+ const rows=(h.items||[]).map(key=>{const[k,id]=key.split(':'),o=hub_PIN[k].all().find(x=>x.id==id);if(!o)return '';return `<div class='item' style='flex-wrap:wrap'><span style='flex:1;min-width:160px'><small class='soft'>${hub_PIN[k].n}</small><br><b>${e(hub_PIN[k].lab(o))}</b><br><small>${hub_PIN[k].info(o)}</small></span><button class='btn ghost' onclick="hub_pinOpen('${k}',${+id})">open</button><button class='btn ghost' onclick="hub_pinDel('${key}')" aria-label='unpin'>✕</button></div>`}).join('');
+ const list=hub_PIN[hub_pinT].all();
+ return `<div class='card' style='margin:10px 0'><h3>📌 linked to this hub</h3>${rows||"<p class='soft'>nothing linked yet, pick something below</p>"}<div class='row' style='flex-wrap:wrap'><select style='width:auto' onchange='hub_pinT=this.value;re()'>${Object.entries(hub_PIN).map(([k,v])=>`<option value='${k}' ${k==hub_pinT?'selected':''}>${v.n}</option>`).join('')}</select><select id='hub_pinsel' style='flex:1;min-width:140px'>${list.map(o=>`<option value='${o.id}'>${e(short(hub_PIN[hub_pinT].lab(o)))}</option>`).join('')||"<option value=''>none yet</option>"}</select><button class='btn' onclick='hub_pinAdd()'>link it</button></div></div>`};
+const _hub=P.hub;P.hub=()=>{const c=hub_pinCard();return _hub().replace('+ new hub</button></div>',m=>m+c)};
 re();
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
@@ -3230,8 +3230,8 @@ nav();re();emPaint();
 let emF=null,emR=null;
 const emBtn=document.createElement('button'),emPan=document.createElement('div'),emPre=document.createElement('div');
 const box='position:fixed;right:14px;z-index:2147483000;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#ddd);border-radius:16px;';
-emBtn.type='button';emBtn.style.cssText=box+'bottom:calc(76px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:24px';emBtn.setAttribute('aria-label','my emojis');
-emPan.style.cssText=box+'bottom:calc(132px + env(safe-area-inset-bottom,0px));display:none;flex-wrap:wrap;gap:6px;padding:10px;width:min(280px,85vw);max-height:40vh;overflow:auto';
+emBtn.type='button';emBtn.style.cssText=box+'bottom:calc(148px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:24px';emBtn.setAttribute('aria-label','my emojis');
+emPan.style.cssText=box+'bottom:calc(208px + env(safe-area-inset-bottom,0px));display:none;flex-wrap:wrap;gap:6px;padding:10px;width:min(280px,85vw);max-height:40vh;overflow:auto';
 emPre.style.cssText=box+'top:calc(10px + env(safe-area-inset-top,0px));left:14px;display:none;padding:8px 12px;pointer-events:none;max-height:25vh;overflow:hidden';
 emBtn.className=emPan.className=emPre.className='emui';document.body.append(emBtn,emPan,emPre);
 const emShow=()=>{const t=emF&&emF.isConnected&&'value' in emF?emF.value:'',has=S.cemo.some(c=>t.includes(':'+c.n+':'));emPre.style.display=has?'block':'none';
