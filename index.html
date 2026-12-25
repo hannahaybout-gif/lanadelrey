@@ -3204,4 +3204,53 @@ const pinCard=()=>{const h=hub();if(!h)return '';
 const _hub=P.hub;P.hub=()=>{const c=pinCard();return _hub().replace('+ new hub</button></div>',m=>m+c)};
 re();
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>.emo{pointer-events:none;font-family:'Noto Color Emoji',sans-serif}.cemo{width:1.3em;height:1.3em;object-fit:contain;vertical-align:-.25em;pointer-events:none}</style>
+<script>
+/* ===== add-on 4: emoji style + custom emojis ===== */
+S.cemo=S.cemo||[];
+const EMRX=/(:[a-z0-9_]+:|(?:\p{Regional_Indicator}{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\uFE0F|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*))/u;
+const emPaint=()=>{const root=document.body,w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),todo=[];let n;
+ while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('script,style,textarea,select,svg,#ed,#npe,.jt,.emui,.emdone')||(p.isContentEditable&&document.activeElement&&document.activeElement.contains(p))||!EMRX.test(n.data))continue;todo.push(n)}
+ todo.forEach(t=>{const box=document.createElement('span');box.className='emdone';let hit=0;
+  t.data.split(new RegExp(EMRX,'gu')).forEach((s,i)=>{if(!s)return;let el=null;
+   if(i%2){const c=S.cemo.find(x=>':'+x.n+':'==s);if(c){el=new Image();el.src=c.src;el.alt=s;el.className='cemo'}else if(s[0]!=':'&&S.emSet=='android'){el=document.createElement('span');el.className='emo';el.textContent=s}}
+   if(el)hit=1;box.appendChild(el||document.createTextNode(s))});
+  if(hit)t.replaceWith(box)})};
+new MutationObserver(emPaint).observe(document.body,{childList:true,subtree:true,characterData:true});
+const emAdd=()=>{const n=val('emn').toLowerCase().replace(/[^a-z0-9_]/g,''),f=$('#emf').files[0];if(!n||!f)return alert('add a name and pick a picture ♡');
+ img(f,96,'image/png').then(src=>{S.cemo=S.cemo.filter(x=>x.n!=n);S.cemo.push({n,src});save();re()})};
+const emDel=n=>{if(!confirm('delete this emoji?'))return;S.cemo=S.cemo.filter(x=>x.n!=n);save();re()};
+const emCard=()=>`<div class='card' style='margin-bottom:14px'><h3>emojis</h3><label class='soft'>emoji style <select onchange="S.emSet=this.value;save();nav();re()"><option value=''>my device</option><option value='android' ${S.emSet=='android'?'selected':''}>android style (Google)</option></select></label><p class='soft'>make your own: name it, pick a picture, then type its code (like :bow:) where you want it</p><div class='row' style='flex-wrap:wrap'><input id='emn' placeholder='name, like bow' style='flex:1;min-width:120px'><input type='file' id='emf' accept='image/*'><button class='btn' onclick='emAdd()'>add emoji</button></div>${S.cemo.map(c=>`<div class='item'><img class='cemo' src='${c.src}' alt=''><span class='emdone' style='flex:1'>&#58;${c.n}&#58;</span><button class='btn ghost' onclick="navigator.clipboard.writeText(':${c.n}:')">copy code</button><button class='btn ghost' onclick="emDel('${c.n}')">✕</button></div>`).join('')}</div>`;
+const _cu=P.custom;P.custom=()=>_cu().replace('<h2>customize</h2>',m=>m+emCard());
+nav();re();emPaint();
+</script>
+<script>
+/* ===== add-on 5: tap-to-pick custom emojis ===== */
+let emF=null,emR=null;
+const emBtn=document.createElement('button'),emPan=document.createElement('div'),emPre=document.createElement('div');
+const box='position:fixed;right:14px;z-index:2147483000;background:var(--card,#fff);color:inherit;border:1px solid var(--line,#ddd);border-radius:16px;';
+emBtn.type='button';emBtn.style.cssText=box+'bottom:calc(76px + env(safe-area-inset-bottom,0px));width:48px;height:48px;font-size:24px';emBtn.setAttribute('aria-label','my emojis');
+emPan.style.cssText=box+'bottom:calc(132px + env(safe-area-inset-bottom,0px));display:none;flex-wrap:wrap;gap:6px;padding:10px;width:min(280px,85vw);max-height:40vh;overflow:auto';
+emPre.style.cssText=box+'top:calc(10px + env(safe-area-inset-top,0px));left:14px;display:none;padding:8px 12px;pointer-events:none;max-height:25vh;overflow:hidden';
+emBtn.className=emPan.className=emPre.className='emui';document.body.append(emBtn,emPan,emPre);
+const emShow=()=>{const t=emF&&emF.isConnected&&'value' in emF?emF.value:'',has=S.cemo.some(c=>t.includes(':'+c.n+':'));emPre.style.display=has?'block':'none';
+ if(has)emPre.innerHTML=e(t).replace(/:([a-z0-9_]+):/g,(m,n)=>{const c=S.cemo.find(x=>x.n==n);return c?`<img class='cemo' src='${c.src}' alt='${m}'>`:m})};
+const emPut=c=>{const el=emF,code=':'+c.n+':';if(!el||!el.isConnected)return alert('tap where you want the emoji first ♡');el.focus();
+ if('value' in el){const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.value=el.value.slice(0,a)+code+el.value.slice(b);try{el.setSelectionRange(a+code.length,a+code.length)}catch(x){}el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+ else{if(emR&&el.contains(emR.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(emR)}
+  if(el.id=='ed'||el.id=='npe')document.execCommand('insertHTML',false,`<img src="${c.src}" alt="${code}" style="width:1.3em;height:1.3em;object-fit:contain;vertical-align:-.25em">`);else document.execCommand('insertText',false,code)}
+ emPan.style.display='none';emShow()};
+const emFill=()=>{emPan.innerHTML='';S.cemo.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='btn ghost';b.title=c.n;b.innerHTML=`<img src='${c.src}' alt='${c.n}' style='width:32px;height:32px;object-fit:contain'>`;b.onclick=()=>emPut(c);emPan.appendChild(b)});
+ if(!S.cemo.length)emPan.textContent='add your first emoji in ⚙️ customize ♡'};
+emBtn.textContent='😊';
+emBtn.onclick=()=>{const o=emPan.style.display=='none';if(o)emFill();emPan.style.display=o?'flex':'none'};
+[emBtn,emPan].forEach(x=>x.addEventListener('pointerdown',v=>v.preventDefault()));
+document.addEventListener('focusin',v=>{const t=v.target;if(t.closest('.emui'))return;
+ if(t.matches('textarea,input:not([type]),input[type=text],input[type=search]')||t.isContentEditable){emF=t;
+  if(t.isContentEditable&&!t.matches('#ed,#npe,.jt'))t.querySelectorAll('.emdone').forEach(s=>{s.querySelectorAll('img').forEach(i=>i.replaceWith(i.alt));s.replaceWith(s.textContent)});emShow()}});
+document.addEventListener('focusout',()=>setTimeout(emPaint,50));
+document.addEventListener('input',emShow);
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(emF&&emF.isConnected&&s.rangeCount&&emF.contains(s.anchorNode))emR=s.getRangeAt(0).cloneRange()});
+</script>
 </body></html>
