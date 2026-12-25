@@ -2351,7 +2351,7 @@ let etb='today',ed2=T,mlf=null,esup=0;
 const EST=[['ate','✅ ate'],['part','🌗 ate some'],['hard','💛 a hard one'],['skip','⏳ not yet / skipped']],EH=['😩 very hungry','😋 hungry','😐 neutral','😊 satisfied','😮‍💨 very full'],EFL=['🪶 barely','🙂 a little','😊 comfortable','😌 quite full','😮‍💨 very full'],EU=['none','a little','some','strong','very strong'];
 const KIND=['eating is one way you take care of yourself ♡','you’re allowed to take up space and be nourished.','small and steady counts.','a hard meal doesn’t erase the ones you did.','be as gentle with yourself as you would be with a friend.'];
 const eList=d=>S.eat.log[d]||[],eNow=()=>new Date().toTimeString().slice(0,5);
-const eNew=sl=>{mlf={id:0,d:ed2,slot:sl||'snack',tm:ed2==T?eNow():'12:00',st:'ate',food:'',hb:0,fl:0,fb:[],fd:[],fa:[],wh:'',th:'',hp:'',nt:'',ur:0};re();scrollTo(0,0)};
+const eNew=sl=>{mlf={id:0,d:ed2,slot:sl||'meal',tm:ed2==T?eNow():'12:00',st:'ate',food:'',hb:0,fl:0,fb:[],fd:[],fa:[],wh:'',th:'',hp:'',nt:'',ur:0};re();scrollTo(0,0)};
 const eOpen=(d,id)=>{const x=eList(d).find(v=>v.id==id);mlf={...x,fb:[...x.fb],fd:[...x.fd],fa:[...x.fa]};re();scrollTo(0,0)};
 const efs=(k,v)=>{mlf[k]=v};
 const eftg=(k,v)=>{const a=mlf[k],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);re()};
@@ -2359,7 +2359,7 @@ const efset=(k,v)=>{mlf[k]=mlf[k]===v?0:v;re()};
 const eSave=()=>{const f={...mlf};if(f.id){const a=eList(f.d),i=a.findIndex(x=>x.id==f.id);if(i>=0)a[i]=f}else{f.id=uid();(S.eat.log[f.d]=S.eat.log[f.d]||[]).push(f)}esup=(f.st=='hard'||f.st=='skip')?1:0;eSync(f);mlf=null;save();re()};
 const eDel=()=>{S.eat.log[mlf.d]=eList(mlf.d).filter(x=>x.id!=mlf.id);S.act.log=S.act.log.filter(l=>l.mid!=mlf.id);mlf=null;save();re()};
 const eatTy=()=>S.act.types.find(t=>/eat|meal/i.test(t.n));
-const eSync=f=>{const ty=eatTy();if(!ty)return;S.act.log=S.act.log.filter(l=>l.mid!=f.id);if(f.st=='ate'||f.st=='part')S.act.log.push({id:uid(),d:f.d,time:f.tm||eNow(),tid:ty.id,amt:1,tag:f.slot,nt:'',mid:f.id})};
+const eSync=f=>{const ty=eatTy();if(!ty)return;S.act.log=S.act.log.filter(l=>l.mid!=f.id);if(!['hard','skip'].includes(f.st))S.act.log.push({id:uid(),d:f.d,time:f.tm||eNow(),tid:ty.id,amt:1,tag:f.slot,nt:'',mid:f.id})};
 const eTime=(d,id,v)=>{const x=eList(d).find(z=>z.id==id);if(!x||!v)return;x.tm=v;eSync(x);save();re()};
 const eSupport=()=>`<div class='card' style='margin-bottom:14px;border-style:solid'><h3>that’s okay to notice ♡</h3><p style='margin:0'>one hard meal doesn’t undo anything. if you can, try one small thing from your list, or reach out to someone before the feeling gets bigger.</p>${S.eat.kit.slice(0,6).map(x=>`<div class='item'><span>${e(x.t)}</span></div>`).join('')}${S.eat.contacts?`<p style='white-space:pre-wrap'><b>my people:</b> ${e(S.eat.contacts)}</p>`:''}<p class='soft' style='margin:6px 0'>if things feel unsafe, please reach out right now: 9-8-8 (call or text, Canada, any time) or the eating disorder helpline NEDIC, 1-866-633-4220 (chat on nedic.ca).</p><button class='btn ghost' onclick='esup=0;re()'>close</button></div>`;
 const eForm=()=>{const f=mlf,ch=k=>`<div class='tabs'>${S.eat.feel.map(x=>`<button class='btn ${f[k].includes(x.t)?'':'ghost'}' data-w="${e(x.t)}" onclick='eftg("${k}",this.dataset.w)'>${FE[x.t]||''} ${e(x.t)}</button>`).join('')}</div>`,sc=(k,a)=>`<div class='tabs'>${a.map((l,i)=>`<button class='btn ${f[k]==i+1?'':'ghost'}' onclick='efset("${k}",${i+1})'>${l}</button>`).join('')}</div>`,q=t=>`<p class='soft' style='margin:10px 0 2px'>${t}</p>`;
@@ -2387,7 +2387,7 @@ const eWater=d=>{const n=eWt(d),g=eWg();return `<div class='card'><h3>💧 water
 const eFreq=()=>{const c={},fv=new Set(S.eat.fav.map(v=>v.e+' '+v.n));Object.values(S.eat.log).flat().forEach(x=>{const t=(x.food||'').trim();if(t)c[t]=(c[t]||0)+1});return Object.entries(c).filter(([t,n])=>n>1&&!fv.has(t)).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0])};
 const eFavAdd=(n,em,sl)=>{n=(n||'').trim();if(!n)return;const m=n.match(/^(\p{Extended_Pictographic}\S*)\s+(.+)$/u);if(m){em=m[1];n=m[2]}S.eat.fav.push({id:uid(),n,e:em||eGuess(n),sl:sl||''});save();re()};
 const eFv=(id,k,v)=>{S.eat.fav.find(x=>x.id==id)[k]=v;save()};
-const eQuick=(id,sl)=>{const v=S.eat.fav.find(x=>x.id==id);if(!v)return;const L=eList(ed2),slot=sl||v.sl||(S.eat.slots.find(s=>!L.some(x=>x.slot==s.n))||{n:'snack'}).n,f={id:uid(),d:ed2,slot,tm:ed2==T?eNow():(S.eat.slots.find(s=>s.n==slot)||{}).tm||'12:00',st:'ate',food:v.e+' '+v.n,hb:0,fl:0,fb:[],fd:[],fa:[],wh:'',th:'',hp:'',nt:'',ur:0};(S.eat.log[ed2]=S.eat.log[ed2]||[]).push(f);eSync(f);save();re()};
+let eQuick=(id,sl)=>{const v=S.eat.fav.find(x=>x.id==id);if(!v)return;const L=eList(ed2),slot=sl||v.sl||(S.eat.slots.find(s=>!L.some(x=>x.slot==s.n))||{n:'snack'}).n,f={id:uid(),d:ed2,slot,tm:ed2==T?eNow():(S.eat.slots.find(s=>s.n==slot)||{}).tm||'12:00',st:'ate',food:v.e+' '+v.n,hb:0,fl:0,fb:[],fd:[],fa:[],wh:'',th:'',hp:'',nt:'',ur:0};(S.eat.log[ed2]=S.eat.log[ed2]||[]).push(f);eSync(f);save();re()};
 const eFill=t=>{mlf.food=t;re()};
 const eChips=()=>{const a=[...S.eat.fav.map(v=>v.e+' '+v.n),...eFreq()];return (a.length?`<div class='tabs' style='margin:6px 0 0'>${a.map(t=>`<button class='btn ghost' data-w="${e(t)}" onclick='eFill(this.dataset.w)'>${e(t)}</button>`).join('')}</div>`:'')+`<button class='btn ghost' onclick='eFavAdd(mlf.food,"",mlf.slot)'>⭐ save as a usual</button>`};
 const eSlotChips=sn=>{const f=S.eat.fav.filter(v=>!v.sl||v.sl==sn).slice(0,4);return `<p class='soft' style='margin:0'>nothing logged yet</p>${f.length?`<div class='tabs' style='margin:6px 0 0'>${f.map(v=>`<button class='btn ghost' data-s="${e(sn)}" onclick='eQuick(${v.id},this.dataset.s)'>${e(v.e)} ${e(v.n)}</button>`).join('')}</div>`:''}`};
@@ -2454,7 +2454,7 @@ function syncAll(){
  if(wt){const ids=new Set(S.fit.log.map(l=>l.id));S.act.log=S.act.log.filter(l=>!l.fid||ids.has(l.fid));
   S.fit.log.forEach(l=>{if(S.act.log.some(a=>a.fid==l.id))return;const m=S.act.log.find(a=>!a.fid&&!a.mid&&a.tid==wt.id&&a.d==l.d&&a.amt==l.dur);if(m)m.fid=l.id;else S.act.log.push({id:uid(),d:l.d,time:l.tm||'12:00',tid:wt.id,amt:l.dur,tag:l.n||'',nt:'',fid:l.id})})}
  /* what counts as "done" for a to-do or habit, from what you've logged */
- const aAny=(rx,d)=>S.act.log.some(l=>l.d==d&&(+l.amt||0)>0&&S.act.types.some(t=>t.id==l.tid&&rx.test(t.n))),ml=d=>(S.eat.log[d]||[]).filter(x=>x.st=='ate'||x.st=='part');
+ const aAny=(rx,d)=>S.act.log.some(l=>l.d==d&&(+l.amt||0)>0&&S.act.types.some(t=>t.id==l.tid&&rx.test(t.n))),ml=d=>(S.eat.log[d]||[]).filter(x=>!['hard','skip'].includes(x.st));
  const dbF=d=>{const D=(S.dbt&&S.dbt.days[d])||{};return D.mood!=null||Object.keys(D.emo||{}).length>0||Object.keys(D.urge||{}).length>0||Object.values(D.pr||{}).some(v=>v&&String(v).trim())};
  const RU=[
   [/dbt.*(journal|diary|card)|(journal|diary|card).*dbt/i,d=>dbF(d)],
@@ -2569,7 +2569,7 @@ P.recap=()=>{
  const act=S.act.log.filter(l=>inR(l.d)),fit=S.fit.log.filter(l=>inR(l.d)),stl=(S.stl||[]).filter(x=>inR(x.d));
  const tyOf=l=>S.act.types.find(t=>t.id==l.tid)||{n:'activity',e:'📍',unit:'min'};
  const moveMin=d=>sumOf(act.filter(l=>l.d==d&&tyOf(l).unit=='min'&&mvTy(tyOf(l))).map(l=>+l.amt||0))+sumOf(fit.filter(l=>l.d==d&&!S.act.log.some(a=>a.fid==l.id)).map(l=>+l.dur||0));
- const stuMin=d=>sumOf(stl.filter(x=>x.d==d).map(x=>+x.m||0)),mealN=d=>(S.eat.log[d]||[]).filter(x=>x.st=='ate'||x.st=='part').length;
+ const stuMin=d=>sumOf(stl.filter(x=>x.d==d).map(x=>+x.m||0)),mealN=d=>(S.eat.log[d]||[]).filter(x=>!['hard','skip'].includes(x.st)).length;
  const slH=d=>{const x=S.sl.log[d];return x&&x.dur?Math.round(x.dur/6)/10:null},habN=d=>S.habits.filter(h=>h.days[d]).length;
  const evs=ds.map(d=>evOn2(d).filter(x=>!x.lg)),evAll=evs.flat(),evDone=evAll.filter(x=>x.dn&&x.dn[x.dt]).length,evLg=ds.reduce((n,d)=>n+evOn2(d).filter(x=>x.lg).length,0);
  const sl=ds.map(slH).filter(x=>x!=null),hTick=sumOf(ds.map(habN)),hPct=S.habits.length?hTick/(S.habits.length*7):0;
@@ -3091,4 +3091,70 @@ const checkUpdate=async()=>{try{
 }catch(x){}};
 setTimeout(checkUpdate,2500);
 })();
-</script></body></html>
+</script><script>
+/* ===== add-on: snacks, portions, quick add, time buttons, daily review, prompts, hubs ===== */
+EST.splice(1,0,['most','🌔 ate most'],['half','🌓 ate half'],['bites','🤏 a few bites']);
+S.eat.sn=S.eat.sn||{};S.rev=S.rev||{};S.frev=S.frev||{};
+const snMig=()=>{let ch=0;S.eat.slots=S.eat.slots.filter(s=>!/snack/i.test(s.n));
+ Object.entries(S.eat.log).forEach(([d,L])=>{const sn=L.filter(x=>/snack/i.test(x.slot));if(!sn.length)return;ch=1;const A=S.eat.sn[d]=S.eat.sn[d]||[];
+  sn.forEach(x=>{if(!A.some(a=>a.id==x.id))A.push({id:x.id,tm:x.tm,n:x.food,amt:x.st,old:x});S.act.log=S.act.log.filter(l=>l.mid!=x.id)});S.eat.log[d]=L.filter(x=>!sn.includes(x))});if(ch)save()};
+let snAmt='ate';
+const snAdd=(n,d)=>{(S.eat.sn[d]=S.eat.sn[d]||[]).push({id:uid(),n:n||'snack',tm:val('sntm')||eNow(),amt:snAmt});snAmt='ate';save();re()};
+const snSet=(d,id,k,v)=>{S.eat.sn[d].find(x=>x.id==id)[k]=v;save()};
+const snDel=(d,id)=>{if(!confirm('remove this snack?'))return;S.eat.sn[d]=S.eat.sn[d].filter(x=>x.id!=id);save();re()};
+const snPick=(k,b)=>{snAmt=k;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('ghost',x!=b))};
+const snCard=d=>`<div class='card' style='margin-top:14px'><h3>🍎 snacks</h3><div class='row' style='flex-wrap:wrap'><input id='snn' placeholder='what was it?' style='flex:1;min-width:150px' onkeydown="if(event.key=='Enter')snAdd(this.value,'${d}')"><input type='time' id='sntm' value='${eNow()}' style='width:auto'></div><div class='tabs'>${EST.filter(a=>a[0]!='skip'&&a[0]!='hard').map(([k,l])=>`<button class='btn ${k==snAmt?'':'ghost'}' onclick='snPick("${k}",this)'>${l}</button>`).join('')}</div><button class='btn' onclick="snAdd(val('snn'),'${d}')">add snack</button>${(S.eat.sn[d]||[]).map(x=>`<div class='item' style='flex-wrap:wrap'><input type='time' value='${e(x.tm)}' style='width:auto' onchange="snSet('${d}',${x.id},'tm',this.value)"><span style='flex:1'>${e(x.n)}</span><select style='width:auto' onchange="snSet('${d}',${x.id},'amt',this.value)">${EST.map(([k,l])=>`<option value='${k}' ${k==x.amt?'selected':''}>${l}</option>`).join('')}</select><button class='btn ghost' onclick="snDel('${d}',${x.id})">✕</button></div>`).join('')}</div>`;
+const _eat=P.eat;P.eat=()=>{snMig();return _eat().replace(/<\/div>\s*$/,(etb=='today'&&!mlf?snCard(ed2):'')+'</div>')};
+const _eq=eQuick;eQuick=(id,sl)=>{const v=S.eat.fav.find(x=>x.id==id);if(v&&/snack/i.test(sl||v.sl)){(S.eat.sn[ed2]=S.eat.sn[ed2]||[]).push({id:uid(),n:v.e+' '+v.n,tm:eNow(),amt:'ate'});save();re()}else _eq(id,sl)};
+
+/* time buttons under every time box */
+const tcAdd=()=>document.querySelectorAll('input[type=time]:not([data-tc])').forEach(i=>{i.dataset.tc=1;const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:4px;margin:2px 4px';w.onclick=v=>v.stopPropagation();
+ [['now',null],['−1h',-60],['−15',-15],['+15',15]].forEach(([l,m])=>{const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=l;b.style.cssText='padding:6px 9px;font-size:13px';
+  b.onclick=v=>{v.preventDefault();let t=eNow();if(m!==null){const[h,n]=(i.value||t).split(':').map(Number),x=(h*60+n+m+1440)%1440;t=String(x/60|0).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))};w.appendChild(b)});
+ (i.closest('label')||i).after(w)});
+new MutationObserver(tcAdd).observe(document.body,{childList:true,subtree:true});
+
+/* prompts + daily review */
+const PR={en:['what made you smile today?','what’s taking up space in your head?','describe your perfect slow morning.','write a note to yourself one year from now.','what are you proud of lately?','what would you like more of this week?','name three small things you noticed today.','what’s something you want to learn, and why?','if today were a song, what would it be?','what can wait until tomorrow?','who made your life easier recently?','what does your dream room look like?'],
+ fr:[['Qu’est-ce que tu as fait aujourd’hui ?','what did you do today?'],['Décris ta chambre.','describe your room.'],['Quel temps fait-il ? Qu’est-ce que tu portes ?','what’s the weather, what are you wearing?'],['Parle d’une personne que tu aimes.','talk about someone you love.'],['Qu’est-ce que tu veux faire ce week-end ?','what do you want to do this weekend?'],['Décris ton film préféré.','describe your favourite film.'],['Où aimerais-tu voyager ?','where would you like to travel?'],['Trois choses qui te rendent heureuse ou heureux.','three things that make you happy.'],['Raconte un souvenir d’enfance.','tell a childhood memory.'],['Quel est ton rêve pour l’avenir ?','what is your dream for the future?']]};
+const skip={en:0,fr:0};
+const prI=l=>(Math.floor(Date.parse(T)/864e5)*7+skip[l])%PR[l].length;
+const prCard=l=>{const p=PR[l][prI(l)],fr=l=='fr';return `<div class='card' style='margin:10px 0'><h3>${fr?'🥐 le défi du jour':'🎲 try this today'}</h3><p style='margin:0 0 8px;font-size:18px'>${fr?p[0]+`<br><small class='soft'>${p[1]}</small>`:p}</p><button class='btn' onclick="prUse('${l}')">write about it</button> <button class='btn ghost' onclick="skip.${l}++;re()">another one</button></div>`};
+const prUse=l=>{if(l=='fr'){pg='french';ft='jr';nav();fjNew(T);const o=fdCur();if(!o.t){o.t=PR.fr[prI('fr')][0];save();re()}}else{pg='diary';nav();if(jready)jToday();else re()}};
+const RQ={en:[['good','a good thing about today'],['hard','something that was hard'],['next','tomorrow I want to…'],['note','anything else? just type']],fr:[['good','un bon moment (a good moment)'],['word','un mot nouveau (a new word)'],['hard','c’était difficile… (what was hard)'],['next','demain, je vais… (tomorrow I will)']]};
+const rvSet=(l,k,v)=>{const R=l=='fr'?S.frev:S.rev;(R[T]=R[T]||{})[k]=v;save()};
+let rvOpen=0;
+const rvCard=l=>{const fr=l=='fr',R=fr?S.frev:S.rev,r=R[T]||{},sl=S.sl.log[T],wk=[0,1,2,3,4,5,6].map(i=>addD(T,-i));
+ const sum=fr?[`${wk.filter(d=>S.fr.fd.some(x=>x.d==d&&x.x)).length} of the last 7 days written`,`${((S.fr.fd.find(x=>x.d==T)||{}).x||'').split(/\s+/).filter(Boolean).length} words today`]:[sl?'😴 slept '+hrs(sl.dur):'😴 sleep not logged',(S.eat.log[T]||[]).length+(S.eat.sn[T]||[]).length?'🍽️ food logged ♡':'🍽️ nothing logged yet',S.jr.pages.some(p=>p.d==T)?'📖 diary page started':'📖 no diary page yet'];
+ const old=Object.keys(R).filter(d=>d!=T).sort().reverse().slice(0,7);
+ return `<details class='card' style='margin:10px 0' ${rvOpen?'open':''} ontoggle='rvOpen=this.open?1:0'><summary style='cursor:pointer'><b>🌙 ${fr?'mon bilan du jour':'my daily review'}</b></summary><p class='soft'>${sum.join(', ')}</p>${RQ[l].map(([k,q])=>`<label class='soft' style='display:block'>${q}<textarea style='min-height:52px;width:100%' oninput="rvSet('${l}','${k}',this.value)">${e(r[k]||'')}</textarea></label>`).join('')}<p class='soft'>saves as you type ♡</p>${old.map(d=>`<p><b>${d}</b><br>${Object.values(R[d]).filter(Boolean).map(e).join('<br>')}</p>`).join('')}</details>`};
+const addTop=(h,x)=>h.replace(/(<\/h2>)/,'$1'+x);
+const _dy=P.diary;P.diary=()=>`<div class='pad' style='padding-bottom:0'>${prCard('en')}${rvCard('en')}</div>`+_dy();
+const _fr=P.french;P.french=()=>ft=='jr'?addTop(_fr(),prCard('fr')+rvCard('fr')):_fr();
+const _hm=P.home;P.home=()=>_hm()+`<div class='pad'>${prCard('en')}${rvCard('en')}</div>`;
+
+/* hubs: linked sections */
+DEF.hub=['🔗','my hubs'];
+S.hubs=S.hubs||[{id:1,n:'planning my future',p:['ex','notes','wish']}];
+let hubI=0,hubT='',hubE=0;
+const hub=()=>S.hubs.find(h=>h.id==hubI)||S.hubs[0];
+const hubNew=()=>{const id=uid();S.hubs.push({id,n:'new hub',p:[]});hubI=id;hubE=1;save();re()};
+const hubTg=k=>{const p=hub().p,i=p.indexOf(k);i<0?p.push(k):p.splice(i,1);save();re()};
+const hubDel=()=>{if(!confirm('delete this hub? the sections themselves stay.'))return;S.hubs=S.hubs.filter(h=>h!=hub());hubE=0;save();re()};
+P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
+ let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='tabs'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
+ if(!h)return out+'</div>';if(!h.p.includes(hubT))hubT=h.p[0]||'';
+ if(hubE)out+=`<div class='card'><input value="${e(h.n)}" onchange="hub().n=this.value;save();re()"><p class='soft'>tap the sections that belong here</p><div class='tabs'>${Object.keys(DEF).filter(k=>!['hub','home','custom'].includes(k)).map(k=>btn(h.p.includes(k),`hubTg('${k}')`,lab(k).join(' '))).join('')}</div>${btn(0,'hubDel()','delete hub')}</div>`;
+ out+=`<div class='tabs'>${h.p.map(k=>btn(k==hubT,`hubT='${k}';re()`,lab(k).join(' '))).join('')}${btn(hubE,'hubE=hubE?0:1;re()',hubE?'done':'✎ link sections')}</div></div>`;
+ return out+(hubT&&P[hubT]?P[hubT]():'')};
+
+/* quick add button */
+const qa=document.createElement('div');qa.style.cssText='position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start';document.body.appendChild(qa);
+const goP=k=>{pg=k;nav();re();scrollTo(0,0)};
+const QA=[['🍎 snack',()=>{etb='today';mlf=null;ed2=T;goP('eat');setTimeout(()=>{const q=$('#snn');q.scrollIntoView({block:'center'});q.focus()},50)}],['🍽️ meal',()=>{etb='today';ed2=T;goP('eat');eNew('meal')}],
+ ['😴 going to sleep',()=>{if(!S.sl.live)slBed();goP('sleep')}],['☀️ I woke up',()=>{if(S.sl.live)slWake();goP('sleep')}],['📖 diary',()=>prUse('en')],['🥐 journal',()=>{pg='french';ft='jr';nav();fjNew(T)}],['🔗 hubs',()=>goP('hub')]];
+const qaDraw=o=>{qa.innerHTML='';[[o?'✕ close':'＋',()=>qaDraw(!o)],...(o?QA:[])].forEach(([l,f],i)=>{const b=document.createElement('button');b.className='btn';b.textContent=l;if(!i)b.setAttribute('aria-label','quick add');b.onclick=()=>{if(i)qaDraw(0);f()};qa.appendChild(b)})};
+qaDraw(0);
+snMig();nav();re();tcAdd();
+</script>
+</body></html>
