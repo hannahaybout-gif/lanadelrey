@@ -3293,4 +3293,67 @@ const _std=P.study;P.study=()=>_std().replace(/<div class="card"><h3>focus timer
 setInterval(()=>{if(!R.end)return;const l=tmLeft();if(l<=0)return tmDone();const c=$('#tmclock');if(c){c.textContent=tmFmt(l);$('#tmring').style.setProperty('--p',100-l/tmLen()*100+'%')}},500);
 QA.push(['🍅 focus',()=>goP('study')]);re();
 </script>
+<script>
+/* ===== add-on 8: soft day ===== */
+DEF.soft=['🤍','soft day'];
+S.soft=Object.assign({on:false,note:'',days:{}},S.soft);
+const sfD=()=>S.soft.days[iso(new Date())]=S.soft.days[iso(new Date())]||{};
+const sfTg=k=>{sfD()[k]=!sfD()[k];save();re()};
+const sfSet=(k,v)=>{sfD()[k]=v;save()};
+const STEPS=['take one sip of something','sit up, or get comfier','open a curtain','put one thing where it goes','wash your face, or just your hands','put on something soft','take three slow breaths','plug in your phone','let one message wait without guilt'];
+let sfI=0;
+const sfChips=a=>a.map(([k,l])=>`<button class='btn ${sfD()[k]?'':'ghost'}' style='margin:4px;min-height:48px' onclick="sfTg('${k}')">${sfD()[k]?'✓ ':''}${l}</button>`).join('');
+const sfText=()=>navigator.clipboard.writeText('I’m having a hard week. You don’t need to fix it, could you check in on me?').then(()=>alert('copied, paste it to someone you trust ♡'),()=>alert('I’m having a hard week, could you check in on me?'));
+P.soft=()=>`<div class='pad'><h2>soft day</h2><p>rough is good enough here. skipping anything is fine.</p>
+<div class='card'><h3>just one thing</h3><p style='font-size:20px'>${STEPS[sfI%STEPS.length]}</p><button class='btn' onclick="sfD().n=(sfD().n||0)+1;sfI++;save();re()">did it</button> <button class='btn ghost' onclick='sfI++;re()'>a different one</button>${sfD().n?`<p class='soft'>${sfD().n} done today. that counts.</p>`:''}</div>
+<div class='card' style='margin-top:12px'><h3>rough tracking</h3><p class='soft'>one tap, no times, no amounts</p>${sfChips([['ate','ate something'],['drank','drank something'],['rest','rested'],['meds','took meds, if I have any']])}<textarea style='width:100%;min-height:56px' placeholder='one messy line, if you want' oninput="sfSet('line',this.value)">${e(sfD().line||'')}</textarea></div>
+<div class='card' style='margin-top:12px'><h3>before work or school</h3><p class='soft'>pick any. one is enough.</p>${sfChips([['clothes','clothes out'],['bag','bag by the door'],['alarm','alarm set'],['food','grab-and-go food'],['after','something comfy planned for after']])}<p class='soft'>when I get there, I only have to start with…</p><textarea style='width:100%;min-height:56px' placeholder='say hi, put my things down' oninput="sfSet('first',this.value)">${e(sfD().first||'')}</textarea></div>
+<div class='card' style='margin-top:12px'><h3>from me, to me on a hard day</h3><textarea style='width:100%;min-height:80px' placeholder='what would you say to a friend who felt like this?' oninput="S.soft.note=this.value;save()">${e(S.soft.note)}</textarea></div>
+<div class='card' style='margin-top:12px'><button class='btn' onclick='sfText()'>copy a “check in on me” text</button> <button class='btn ghost' onclick="go('dbt')">my DBT page</button><p class='soft'>If you feel unsafe or might hurt yourself, call or text 9-8-8 (Canada), or 911 in an emergency.</p><label><input type='checkbox' ${S.soft.on?'checked':''} onchange="S.soft.on=this.checked;save()"> open the app here until I turn this off</label></div></div>`;
+QA.unshift(['🤍 soft day',()=>goP('soft')]);
+nav();if(S.soft.on)goP('soft');else re();
+</script>
+<script>
+/* ===== add-on 9: shows / MP4 player ===== */
+DEF.video=['🎬','my shows'];
+S.vids=S.vids||[];S.vpls=S.vpls||[];
+let vxHave=[],vxShow='',vxQ=[],vxI=0,vxUrl='';
+const vxDB=new Promise((ok,no)=>{const r=indexedDB.open('myShows',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const vxTx=async(mode,fn)=>{const d=await vxDB;return new Promise((ok,no)=>{const t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r&&r.result);t.onabort=t.onerror=()=>no(t.error)})};
+const vxScan=()=>vxTx('readonly',s=>s.getAllKeys()).then(k=>{vxHave=k;if(pg=='video'||pg=='hub')re()});
+const vxSort=a=>[...a].sort((x,y)=>x.season-y.season||x.ep-y.ep||x.n.localeCompare(y.n));
+const vxAdd=async files=>{const show=val('vxs'),sea=+val('vxn')||1;let fail=0;
+ for(const f of files){const m=f.name.match(/s(\d+)\s*e(\d+)/i),n=f.name.replace(/\.\w+$/,'');
+  let v=S.vids.find(x=>x.file==f.name&&!vxHave.includes(x.id));const nu=!v;
+  if(nu)v={id:uid(),file:f.name,n,show:show||'my videos',season:m?+m[1]:sea,ep:m?+m[2]:S.vids.filter(x=>x.show==(show||'my videos')&&x.season==sea).length+1};
+  try{await vxTx('readwrite',s=>s.put(f,v.id));if(nu)S.vids.push(v)}catch(x){fail++}}
+ save();await vxScan();if(fail)alert(fail+' file(s) didn’t fit. this device may be low on space.')};
+const vxLoad=async()=>{const v=vxQ[vxI],f=await vxTx('readonly',s=>s.get(v));const o=$('#vxo');if(!o)return;const m=S.vids.find(x=>x.id==v)||{n:''};o.querySelector('b').textContent=m.n;
+ if(!f){o.querySelector('b').textContent=m.n+' (file isn’t on this device)';return}const p=o.querySelector('video');URL.revokeObjectURL(vxUrl);vxUrl=URL.createObjectURL(f);p.src=vxUrl;p.play().catch(()=>{})};
+const vxStep=d=>{if(vxQ[vxI+d]!=null){vxI+=d;vxLoad()}};
+const vxClose=()=>{$('#vxo').remove();URL.revokeObjectURL(vxUrl)};
+const vxPlay=(ids,i=0)=>{vxQ=ids.filter(id=>vxHave.includes(id));if(!vxQ.length)return alert('those files aren’t on this device yet ♡');vxI=Math.max(0,vxQ.indexOf(ids[i]));$('#vxo')?.remove();
+ const o=document.createElement('div');o.id='vxo';o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 8px env(safe-area-inset-bottom,0px)';
+ o.innerHTML=`<b style='padding:10px'></b><video controls playsinline style='flex:1;min-height:0;width:100%'></video><div class='row' style='justify-content:center;padding:10px'><button class='btn' onclick='vxStep(-1)'>previous</button><button class='btn' onclick='vxClose()'>close</button><button class='btn' onclick='vxStep(1)'>next</button></div>`;
+ o.querySelector('video').onended=()=>vxStep(1);document.body.appendChild(o);vxLoad()};
+const vxEdit=(id,k,label)=>{const v=S.vids.find(x=>x.id==id),a=prompt(label,v[k]);if(a===null||!a.trim())return;v[k]=k=='season'||k=='ep'?+a||1:a.trim();save();re()};
+const vxDel=async id=>{if(!confirm('remove this video from the app?'))return;await vxTx('readwrite',s=>s.delete(id));S.vids=S.vids.filter(x=>x.id!=id);S.vpls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));save();vxScan()};
+const vxToPl=(id,p)=>{if(!p)return;let l=S.vpls.find(x=>x.id==p);if(p=='new'){const n=prompt('playlist name?');if(!n)return re();l={id:uid(),n,ids:[]};S.vpls.push(l)}if(!l.ids.includes(id))l.ids.push(id);save();re()};
+const vxRmPl=id=>{if(confirm('delete this playlist? the videos stay.')){S.vpls=S.vpls.filter(x=>x.id!=id);save();re()}};
+const vxRow=v=>`<div class='item' style='flex-wrap:wrap'><span style='flex:1;min-width:150px'>${v.ep}. ${e(v.n)}${vxHave.includes(v.id)?'':"<br><small class='soft'>file not on this device</small>"}</span><button class='btn' onclick='vxPlay([${v.id}])'>▶</button><select style='width:auto' onchange='vxToPl(${v.id},this.value)'><option value=''>+ playlist</option>${S.vpls.map(p=>`<option value='${p.id}'>${e(p.n)}</option>`).join('')}<option value='new'>new playlist…</option></select>${[['n','name'],['season','season'],['ep','episode number'],['show','show name']].map(([k,l])=>`<button class='btn ghost' onclick="vxEdit(${v.id},'${k}','${l}')">${k=='n'?'✎':l.split(' ')[0]}</button>`).join('')}<button class='btn ghost' onclick='vxDel(${v.id})'>✕</button></div>`;
+P.video=()=>{const shows=[...new Set(S.vids.map(v=>v.show))];if(!shows.includes(vxShow))vxShow=shows[0]||'';const eps=vxSort(S.vids.filter(v=>v.show==vxShow));
+ return `<div class='pad'><h2>my shows</h2><div class='card'><div class='row' style='flex-wrap:wrap'><input id='vxs' placeholder='show name' value="${e(vxShow)}" style='flex:1;min-width:140px'><input id='vxn' type='number' min='1' placeholder='season' style='width:90px'></div><label class='soft'>add MP4 files <input type='file' accept='video/mp4,video/*' multiple onchange='vxAdd([...this.files])'></label></div>
+ <div class='tabs'>${shows.map((s,i)=>`<button class='btn ${s==vxShow?'':'ghost'}' onclick="vxShow=[...new Set(S.vids.map(v=>v.show))][${i}];re()">${e(s)}</button>`).join('')}</div>
+ ${[...new Set(eps.map(v=>v.season))].map(n=>{const a=eps.filter(v=>v.season==n);return `<div class='card' style='margin-bottom:12px'><h3>season ${n} <button class='btn' onclick='vxPlay(${JSON.stringify(a.map(v=>v.id))})'>▶ play season</button></h3>${a.map(vxRow).join('')}</div>`}).join('')}
+ ${S.vpls.map(p=>`<div class='item'><span style='flex:1'>🎞️ ${e(p.n)} (${p.ids.length})</span><button class='btn' onclick='vxPlay(${JSON.stringify(p.ids)})'>▶ play</button><button class='btn ghost' onclick='vxRmPl(${p.id})'>✕</button></div>`).join('')}</div>`};
+const vxGo=s=>{vxShow=s;goP('video')};
+hub_PIN.playlist.n='🎧 music playlist';
+Object.assign(hub_PIN,{
+ show:{n:'🎬 show',all:()=>[...new Set(S.vids.map(v=>v.show))].map(s=>({id:S.vids.find(v=>v.show==s).id,s})),lab:x=>x.s,info:x=>`${S.vids.filter(v=>v.show==x.s).length} videos`,open:id=>vxGo(S.vids.find(v=>v.id==id).show)},
+ video:{n:'▶ episode',all:()=>S.vids,lab:v=>v.show+': '+v.n,info:v=>`season ${v.season}`,open:id=>vxPlay([id])},
+ vplaylist:{n:'🎞️ video playlist',all:()=>S.vpls,lab:p=>p.n,info:p=>`${p.ids.length} videos`,open:id=>vxPlay(S.vpls.find(p=>p.id==id).ids)},
+ habit:{n:'🌷 habit',all:()=>S.habits,lab:h=>(h.e||'')+' '+h.n,info:()=>'',open:()=>goP('habit')},
+ subject:{n:'📚 study subject',all:()=>S.subjects,lab:x=>x.n,info:x=>`${x.tasks.filter(t=>!t.d).length} tasks left`,open:()=>goP('study')}});
+QA.push(['🎬 shows',()=>goP('video')]);nav();re();vxScan();
+</script>
 </body></html>
