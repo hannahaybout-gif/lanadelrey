@@ -3516,4 +3516,22 @@ bunHatch=()=>{const P0=S.pet;if(P0.paws<60||$('#bhx'))return;P0.paws-=60;P0.eggs
   o.querySelector('button').onclick=()=>o.remove();navigator.vibrate&&navigator.vibrate(60);
   for(let i=0;i<22;i++){const s=document.createElement('span');s.className='st';s.textContent=['✨','💗','⭐','🌸'][i%4];o.appendChild(s);const a=i/22*6.28,d=130+Math.random()*180;s.animate([{transform:'translate(-50%,-50%) scale(.3)'},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(180deg)`,opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'})}},2600)};
 </script>
+<script>
+/* ===== add-on 17: easy sleep editor ===== */
+let sxD=iso(new Date());
+const sxSegs=x=>x?(x.segs||[{bed:x.bed,wake:x.wake,dur:x.dur}]):[];
+const sxPut=segs=>{const L=S.sl.log;if(!segs.length)delete L[sxD];else{const x=L[sxD]||{q:0,tags:[],nt:'',nap:0};L[sxD]=Object.assign(x,{segs,bed:segs[0].bed,wake:segs[segs.length-1].wake,dur:segs.reduce((a,s)=>a+s.dur,0)})}save();re()};
+const sxSet=(i,k,v)=>{if(!v)return;const a=sxSegs(S.sl.log[sxD]).map(s=>({...s}));a[i][k]=v;a[i].dur=sdur(a[i].bed,a[i].wake);sxPut(a)};
+const sxAdd=()=>sxPut([...sxSegs(S.sl.log[sxD]),{bed:'23:00',wake:'07:00',dur:480}]);
+const sxDel=i=>{if(confirm('remove this sleep?'))sxPut(sxSegs(S.sl.log[sxD]).filter((s,j)=>j!=i))};
+const sxInfo=(k,v)=>{S.sl.log[sxD][k]=v;save()};
+const sxDay=d=>{if(d){sxD=d;re()}};
+const sxCard=()=>{const x=S.sl.log[sxD],segs=sxSegs(x),today=iso(new Date());
+ return `<div class='card' style='margin-bottom:14px'><h3>add or fix sleep</h3><p class='soft'>pick the day you woke up. changes save by themselves.</p><div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick="sxDay(addD(sxD,-1))">‹</button><input type='date' value='${sxD}' style='width:auto' onchange='sxDay(this.value)'><button class='btn ghost' onclick="sxDay(addD(sxD,1))">›</button><button class='btn ghost' onclick="sxDay('${today}')">today</button></div>
+ ${segs.map((s,i)=>`<div class='item' style='flex-wrap:wrap'><label class='soft'>asleep <input type='time' value='${e(s.bed)}' style='width:auto' onchange="sxSet(${i},'bed',this.value)"></label><label class='soft'>awake <input type='time' value='${e(s.wake)}' style='width:auto' onchange="sxSet(${i},'wake',this.value)"></label><b>${hrs(s.dur)}</b><button class='btn ghost' onclick='sxDel(${i})' aria-label='remove'>✕</button></div>`).join('')}
+ <button class='btn' onclick='sxAdd()'>${segs.length?'+ another sleep':'+ add sleep'}</button>
+ ${x?`<p>total <b>${hrs(x.dur)}</b></p><p class='soft'>how was it? ${[1,2,3,4,5].map(n=>`<button class='btn ghost' style='padding:6px 10px' onclick="sxInfo('q',${n});re()">${n<=x.q?'★':'☆'}</button>`).join('')}</p><textarea style='width:100%;min-height:52px' placeholder='notes' oninput="sxInfo('nt',this.value)">${e(x.nt||'')}</textarea>`:''}</div>`};
+const _sl=P.sleep;P.sleep=()=>_sl().replace('</h2>',()=>'</h2>'+sxCard());
+re();
+</script>
 </body></html>
