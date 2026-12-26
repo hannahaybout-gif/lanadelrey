@@ -3495,4 +3495,9 @@ const _bp2=P.pet;P.pet=()=>{let h=_bp2();const s=bunStat(),idle=bunIdle(),d=iso(
  return h.replace("<p>"+(bunSay?e(bunSay):'what should we do?'),m=>card+m)};
 bunSync();re();
 </script>
+<script>
+/* ===== add-on 15: clouds keep drifting through redraws ===== */
+const _bp3=P.pet;P.pet=()=>{const t=Date.now()/1000%18;return _bp3().replace("style='top:18px'",`style='top:18px;animation-delay:-${t.toFixed(2)}s'`).replace("animation-delay:-9s",`animation-delay:-${((t+9)%18).toFixed(2)}s`)};
+re();
+</script>
 </body></html>
