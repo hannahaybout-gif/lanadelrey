@@ -3400,7 +3400,7 @@ P.pet=()=>{bunSync();const P0=S.pet,k=P0.cur,shop=slot=>Object.entries(WEAR).fil
  <div class='card' style='margin-top:12px'><h3>hats</h3>${shop('hat')}<h3>outfits</h3>${shop('fit')}</div>
  <p class='soft'>earn 🐾: to-dos, study, French writing and diary pages 5, habits and daily reviews 3, soft day tiny steps 2. up to 30 🐾 a day. earned today: ${P0.day?P0.day.n:0}/30</p></div>`};
 QA.push(['🐰 bunny',()=>{bunMsg='';goP('pet')}]);
-bunSync();setInterval(bunSync,5000);nav();re();
+bunSync();setInterval(()=>bunSync(),1500);nav();re();
 </script>
 <style>
 .bwrap .btn{border-radius:999px;font-weight:800;box-shadow:0 4px 0 #0000002b;transition:transform .1s}.bwrap .btn:active{transform:translateY(3px);box-shadow:none}
@@ -3424,10 +3424,10 @@ bunSync();setInterval(bunSync,5000);nav();re();
 /* ===== add-on 12: shinier bunnies and a kawaii garden ===== */
 bunSvg=(k,w={},size=190)=>{const c=BUNS[k][1],a=k=='angel',g='bg'+k,o="stroke='#7d5560' stroke-width='2.5' stroke-linejoin='round'",f=`fill='url(#${g})' ${o}`;
  const ear=x=>`<ellipse cx='${x}' cy='35' rx='13' ry='30' ${f}/><ellipse cx='${x}' cy='38' rx='6' ry='21' fill='#ffb8cc'/>`;
- const wing="<path d='M40 100C25 62-2 52-12 62q8 4 8 10-12-2-14 9 10 0 12 8-10 3-7 14 9-4 15 2-5 8 3 13 8-10 35-10z'/>";
+ const wing="<path d='M42 98C34 70 6 56-10 68q-9 10 8 21q-13 10 3 18q6 3 13-1q-3 14 14 11q8-2 12-9z'/>";
  const eye=x=>`<ellipse cx='${x}' cy='75' rx='7' ry='9' fill='#3b2630'/><circle cx='${x-2}' cy='71' r='3' fill='#fff'/><circle cx='${x+2.5}' cy='79' r='1.5' fill='#fff'/>`;
  return `<svg viewBox='-20 -4 160 152' width='${size}' style='max-width:100%;overflow:visible' role='img' aria-label='${BUNS[k][0]}'><defs><radialGradient id='${g}' cx='40%' cy='30%' r='75%'><stop offset='0' stop-color='#fff'/><stop offset='.55' stop-color='${c}'/><stop offset='1' stop-color='${a?'#e8e4ff':c}'/></radialGradient><linearGradient id='brh' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ff8fb1'/><stop offset='.25' stop-color='#ffc46b'/><stop offset='.45' stop-color='#fff27a'/><stop offset='.65' stop-color='#8fe3a0'/><stop offset='.82' stop-color='#86c8ff'/><stop offset='1' stop-color='#c39bff'/></linearGradient></defs>
- <ellipse cx='60' cy='143' rx='38' ry='5' fill='#0000001f'/><g class='bunbob'>${a?`<g fill='#fff' stroke='#9db6e8' stroke-width='2'><g class='bwing'>${wing}</g><g class='bwing'><g transform='translate(120 0) scale(-1 1)'>${wing}</g></g></g>`:''}<g class='bunear'>${ear(43)}${ear(77)}</g>
+ <ellipse cx='60' cy='143' rx='38' ry='5' fill='#0000001f'/><g class='bunbob'>${a?`<g fill='#fff' stroke='#7d5560' stroke-width='2.5' stroke-linejoin='round'><g class='bwing'>${wing}</g><g class='bwing'><g transform='translate(120 0) scale(-1 1)'>${wing}</g></g></g>`:''}<g class='bunear'>${ear(43)}${ear(77)}</g>
  <circle cx='88' cy='120' r='10' ${f}/><ellipse cx='60' cy='117' rx='27' ry='22' ${f}/><ellipse cx='45' cy='136' rx='14' ry='8' ${f}/><ellipse cx='75' cy='136' rx='14' ry='8' ${f}/><ellipse cx='60' cy='75' rx='39' ry='32' ${f}/>
  <g class='buneye'>${eye(45)}${eye(75)}</g><path class='bshut' d='M37 75q8 8 16 0M67 75q8 8 16 0' fill='none' stroke='#3b2630' stroke-width='3.5' stroke-linecap='round'/><g fill='#ff8fb0' opacity='.55'><ellipse cx='33' cy='87' rx='8' ry='5'/><ellipse cx='87' cy='87' rx='8' ry='5'/></g><ellipse cx='60' cy='84' rx='3.5' ry='2.5' fill='#ff7fa0'/><path d='M53 89q4 5 7-1q3 6 7 1' fill='none' ${o}/>
  ${a?`<path d='M60 14L50 52q10 5 20 0z' fill='url(#brh)' ${o}/><path d='M56 29l10 3M53 40l15 4' stroke='#fff' stroke-width='2'/><ellipse cx='60' cy='3' rx='22' ry='5' fill='none' stroke='#ffd45e' stroke-width='4'/>`:''}${w.fit?WEAR[w.fit][3]:''}${w.hat?(a?`<g transform='translate(-24 8)'>${WEAR[w.hat][3]}</g>`:WEAR[w.hat][3]):''}</g></svg>`};
@@ -3447,7 +3447,7 @@ const _sync=bunSync;bunSync=()=>{const n=_sync();if(n>0)bunToast(`🐾 you earne
 let bunTry={},bunSay='';
 S.pet.love=S.pet.love||{};
 const ACTS={pet:['🤍 pet','💗','purrs happily'],carrot:['🥕 carrot','🥕','munches the carrot'],play:['🎾 play','🎾','chases the ball'],brush:['🪮 brush','✨','feels extra fluffy'],nap:['💤 nap','💤','has a tiny nap']};
-const bunDo=a=>{const k=S.pet.cur,d=iso(new Date()),l=S.pet.love[k]=S.pet.love[k]||{n:0,d,t:0};if(l.d!=d){l.d=d;l.t=0}if(l.t<5){l.t++;l.n++;save()}
+let bunDo=a=>{const k=S.pet.cur,d=iso(new Date()),l=S.pet.love[k]=S.pet.love[k]||{n:0,d,t:0};if(l.d!=d){l.d=d;l.t=0}if(l.t<5){l.t++;l.n++;save()}
  bunSay=(S.pet.names[k]||BUNS[k][0])+' '+ACTS[a][2];re();const el=$('.bscene');if(!el)return;const p=el.querySelector('.bhop');p.classList.add('bjump');setTimeout(()=>p.classList.remove('bjump'),a=='nap'?2500:700);
  for(let i=0;i<3;i++)setTimeout(()=>{const h=document.createElement('span');h.textContent=ACTS[a][1];h.style.cssText=`position:absolute;left:${25+i*22}%;top:55%;font-size:30px;pointer-events:none`;el.appendChild(h);h.animate([{opacity:1},{opacity:0,transform:'translateY(-90px) rotate(20deg)'}],1400).onfinish=()=>h.remove()},i*180)};
 const bunPick=id=>{const s=WEAR[id][0];if(S.pet.has[id]){delete bunTry[s];bunWear(id)}else{bunTry[s]=bunTry[s]==id?'':id;re()}};
@@ -3464,6 +3464,35 @@ P.pet=()=>{bunSync();const P0=S.pet,k=P0.cur,worn=P0.wear[k]||{},look={...worn};
  ${card('hats',shop('hat'))}${card('outfits',shop('fit'))}
  ${card('eggs',`<button class='btn' onclick='bunHatch()' ${P0.paws<60?'disabled':''}>hatch an egg · 60 🐾</button>${bunMsg}<p class='soft'>angel bunnicorn: 1%, guaranteed by your 60th egg. eggs so far: ${P0.eggs}</p>`)}
  ${card(`my collection ${all.filter(x=>P0.own[x]).length}/${all.length}`,`<div class='bgrid'>${all.map(x=>P0.own[x]?`<button class='${x==k?'on':''}' onclick="S.pet.cur='${x}';bunMsg='';bunSay='';bunTry={};save();re()">${bunSvg(x,P0.wear[x],64)}<br><small>${e(P0.names[x]||BUNS[x][0])}</small></button>`:`<button disabled aria-label='not found yet'><span class='bsil' style='display:inline-block'>${bunSvg(x,{},64)}</span><br><small>??? ${BUNS[x][2]}</small></button>`).join('')}</div>`)}</div>`};
+bunSync();re();
+</script>
+<style>.bstat{display:flex;align-items:center;gap:8px;margin:6px 0;text-align:left}.bstat span{width:105px}.bstat i{flex:1;height:14px;border-radius:9px;background:linear-gradient(90deg,#f28cab var(--v),#8883 0)}
+.bplay{position:absolute;inset:0;z-index:3;touch-action:none}.bplay button{position:absolute;border:0;background:none;font-size:46px;touch-action:none;cursor:pointer}.bsad .bhop{animation:none;filter:saturate(.45)}</style>
+<script>
+/* ===== add-on 14: stats, gentle consequences, mini games, friendship bonus ===== */
+S.pet.stat=Object.assign({happy:80,clean:80,t:Date.now()},S.pet.stat);
+S.pet.work=S.pet.work||T;
+const bunLv=()=>Math.floor(((S.pet.love[S.pet.cur]||{}).n||0)/10)+1;
+const bunStat=()=>{const s=S.pet.stat,h=(Date.now()-s.t)/36e5;if(h>=1){s.happy=Math.max(20,s.happy-h*2);s.clean=Math.max(20,s.clean-h*2);s.t=Date.now()}return s};
+const bunCozy=()=>S.soft.on||Object.values(S.soft.days[iso(new Date())]||{}).some(Boolean);
+const bunIdle=()=>bunCozy()?0:Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(S.pet.work))/864e5)-1);
+const _sync2=bunSync;bunSync=()=>{const n=_sync2();if(n>0){const P0=S.pet,D=P0.day;P0.work=iso(new Date());const extra=Math.max(0,Math.min(bunLv()-1,5,15-(D.b||0)));D.b=(D.b||0)+extra;P0.paws+=extra;P0.stat.happy=Math.min(100,P0.stat.happy+15);save();if(extra)bunToast(`🐾 you earned ${n} paws + ${extra} friendship bonus!`)}else if(bunCozy())S.pet.work=iso(new Date());return n};
+const bunWin=(k,v,msg)=>{const s=bunStat();s[k]=Math.min(100,s[k]+v);save();$('.bplay')?.remove();bunSay=msg;_do('pet');bunSay=msg;re()};
+const bunGame=a=>{const sc=$('.bscene');if(!sc)return;$('.bplay')?.remove();const G=document.createElement('div');G.className='bplay';G.onclick=v=>v.stopPropagation();sc.appendChild(G);sc.scrollIntoView({block:'nearest'});
+ const say=t=>{bunSayEl.textContent=t},bunSayEl=document.createElement('b');bunSayEl.style.cssText='position:absolute;top:8px;left:0;right:0;background:#fffc';G.appendChild(bunSayEl);
+ const item=(e1,x,y)=>{const b=document.createElement('button');b.type='button';b.textContent=e1;b.style.left=x+'%';b.style.top=y+'%';G.appendChild(b);return b};
+ if(a=='carrot'){say('drag the carrot to my mouth!');const c=item('🥕',8,70);c.onpointerdown=v=>{c.setPointerCapture(v.pointerId);c.onpointermove=m=>{const r=G.getBoundingClientRect();c.style.left=(m.clientX-r.left-28)+'px';c.style.top=(m.clientY-r.top-28)+'px'};c.onpointerup=m=>{c.onpointermove=null;const r=G.getBoundingClientRect();if(Math.abs(m.clientX-r.left-r.width/2)<70&&Math.abs(m.clientY-r.top-r.height*.6)<80)bunWin('happy',15,'nom nom nom, yummy!');else say('a little closer!')}}}
+ if(a=='play'){let n=0;const go1=()=>{say(`catch the ball! ${n}/5`);const b=item('🎾',5+Math.random()*75,20+Math.random()*55);b.onclick=()=>{b.remove();if(++n==5)bunWin('happy',25,'that was so fun!');else go1()}};go1()}
+ if(a=='brush'){let n=0,last=0;say('rub your finger over me to brush');G.onpointermove=m=>{if(Date.now()-last<120)return;last=Date.now();const r=G.getBoundingClientRect(),s=item('✨',(m.clientX-r.left)/r.width*100-5,(m.clientY-r.top)/r.height*100-10);s.style.pointerEvents='none';setTimeout(()=>s.remove(),600);if(++n>=20){G.onpointermove=null;bunWin('clean',40,'so soft and fluffy!')}else say(`brushing… ${n*5}%`)}}
+ const q=item('✕',86,2);q.style.fontSize='22px';q.onclick=()=>G.remove()};
+const _do=bunDo;bunDo=a=>{if(a=='carrot'||a=='play'||a=='brush')return bunGame(a);const s=bunStat();s.happy=Math.min(100,s.happy+3);_do(a)};
+const _bp2=P.pet;P.pet=()=>{let h=_bp2();const s=bunStat(),idle=bunIdle(),d=iso(new Date());
+ const fed=(S.eat.log[d]||[]).filter(x=>x.st!='skip').length+(S.eat.sn[d]||[]).length,dr=(S.drinks[d]||[]).length+eWt(d);
+ const bar1=(n,v)=>`<div class='bstat'><span>${n}</span><i style='--v:${Math.round(v)}%'></i></div>`;
+ const mood=idle?(idle>1?'is moping in a little raincloud ☁️ one finished thing will cheer me up':'misses doing things with you, shall we tick one tiny thing?'):bunCozy()?'is cozy with you today. no rush ♡':'is happy to see you!';
+ const card=`<div class='card' style='margin-top:10px'><p style='margin-top:0'><b>${e(S.pet.names[S.pet.cur]||BUNS[S.pet.cur][0])} ${mood}</b></p>${bar1('🍎 tummy',fed?Math.min(100,40+fed*30):35)}${bar1('💧 thirst',Math.min(100,35+dr*20))}${bar1('💗 happy',idle?Math.min(s.happy,idle>1?20:40):s.happy)}${bar1('🫧 fluffy',idle>1?20:s.clean)}<small class='soft'>tummy and thirst fill when you log food and drinks, any amount counts. friendship bonus: +${idle?0:Math.min(bunLv()-1,5)} 🐾</small></div>`;
+ if(idle>1)h=h.replace("class='card bscene'","class='card bscene bsad'").replace("<div class='bhop'>","<i style='left:calc(50% - 25px);top:30px;font-size:46px;z-index:2'>🌧️</i><div class='bhop'>");
+ return h.replace("<p>"+(bunSay?e(bunSay):'what should we do?'),m=>card+m)};
 bunSync();re();
 </script>
 </body></html>
