@@ -3386,7 +3386,7 @@ const bunKeys=()=>{const K=[],add=(k,v)=>K.push([k,v]);
  Object.entries((S.soft||{}).days||{}).forEach(([d,o])=>{for(let i=0;i<Math.min(o.n||0,10);i++)add('n'+d+i,2)});return K};
 let bunSync=()=>{const P0=S.pet,first=!P0.got;P0.got=P0.got||{};let n=0,ch=first;bunKeys().forEach(([k,v])=>{if(P0.got[k])return;P0.got[k]=1;ch=1;if(!first)n+=v});const d=iso(new Date());if(!P0.day||P0.day.d!=d)P0.day={d,n:0};n=Math.min(n,30-P0.day.n);P0.day.n+=n;if(ch){P0.paws+=n;save()}return n};
 let bunMsg='';
-const bunHatch=()=>{const P0=S.pet;if(P0.paws<60)return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*ks.reduce((t,x)=>t+BUNS[x][3],0),k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
+let bunHatch=()=>{const P0=S.pet;if(P0.paws<60)return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*ks.reduce((t,x)=>t+BUNS[x][3],0),k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
  const dup=P0.own[k];P0.own[k]=1;if(dup)P0.paws+=10;else P0.cur=k;save();bunMsg='<div class="bunegg" style="font-size:60px">🥚</div>';re();
  setTimeout(()=>{bunMsg=`<p><b>${dup?'another '+BUNS[k][0]+', so you get 10 🐾 back':'you hatched '+BUNS[k][0]+'! ('+BUNS[k][2]+')'}</b></p>${bunSvg(k,{},100)}`;re()},2000)};
 const bunWear=id=>{const P0=S.pet,[slot,n,cost]=WEAR[id];if(!P0.has[id]){if(P0.paws<cost)return alert('not enough paws yet ♡');if(!confirm(`get ${n} for ${cost} paws?`))return;P0.paws-=cost;P0.has[id]=1}const w=P0.wear[P0.cur]=P0.wear[P0.cur]||{};w[slot]=w[slot]==id?'':id;save();re()};
@@ -3499,5 +3499,21 @@ bunSync();re();
 /* ===== add-on 15: clouds keep drifting through redraws ===== */
 const _bp3=P.pet;P.pet=()=>{const t=Date.now()/1000%18;return _bp3().replace("style='top:18px'",`style='top:18px;animation-delay:-${t.toFixed(2)}s'`).replace("animation-delay:-9s",`animation-delay:-${((t+9)%18).toFixed(2)}s`)};
 re();
+</script>
+<style>#bhx{position:fixed;inset:0;z-index:2147483600;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(circle,#fff 0,#ffe3f1 45%,#e4d9ff 100%);color:#4a353a;padding:20px;animation:bhin .3s}
+#bhx .egg{transform-origin:50% 90%;animation:bhw 2.4s ease-in-out forwards}#bhx .crk{stroke-dasharray:160;stroke-dashoffset:160;animation:bhc .9s 1.4s forwards}
+#bhx .pop{animation:bhp .7s cubic-bezier(.3,1.7,.5,1)}#bhx .st{position:fixed;left:50%;top:45%;font-size:30px;pointer-events:none}@keyframes bhin{from{opacity:0}}
+@keyframes bhw{15%,35%{transform:rotate(-7deg)}25%,45%{transform:rotate(7deg)}55%,70%,85%{transform:rotate(-13deg) scale(1.03)}62%,78%,92%{transform:rotate(13deg) scale(1.03)}100%{transform:scale(1.15)}}
+@keyframes bhc{to{stroke-dashoffset:0}}@keyframes bhp{from{transform:scale(.1);opacity:0}}</style>
+<script>
+/* ===== add-on 16: cute hatching ===== */
+bunHatch=()=>{const P0=S.pet;if(P0.paws<60||$('#bhx'))return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*ks.reduce((t,x)=>t+BUNS[x][3],0),k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
+ const dup=P0.own[k];P0.own[k]=1;if(dup)P0.paws+=10;else P0.cur=k;bunMsg='';bunTry={};save();re();
+ const o=document.createElement('div');o.id='bhx';o.setAttribute('role','dialog');
+ o.innerHTML=`<svg class='egg' viewBox='0 0 120 150' width='190'><path d='M60 8C28 8 12 62 12 92a48 50 0 0 0 96 0C108 62 92 8 60 8z' fill='#fff6e8' stroke='#7d5560' stroke-width='3'/><g fill='#ffc4d8'><circle cx='38' cy='55' r='9'/><circle cx='84' cy='105' r='11'/></g><g fill='#cfe3ff'><circle cx='80' cy='48' r='7'/><circle cx='36' cy='112' r='8'/></g><path class='crk' d='M14 84l16-9 13 15 16-18 15 18 14-15 18 9' fill='none' stroke='#7d5560' stroke-width='3' stroke-linejoin='round'/></svg><h2>something’s wiggling…</h2>`;
+ document.body.appendChild(o);
+ setTimeout(()=>{if(!o.isConnected)return;o.innerHTML=`<div class='pop'>${bunSvg(k,{},220)}</div><h2>${dup?'another '+BUNS[k][0]+'!':'hello, '+BUNS[k][0]+'!'}</h2><p>${BUNS[k][2]}${dup?', you got 10 🐾 back':', a new friend ♡'}</p><button class='btn' style='border-radius:999px'>yay!</button>`;
+  o.querySelector('button').onclick=()=>o.remove();navigator.vibrate&&navigator.vibrate(60);
+  for(let i=0;i<22;i++){const s=document.createElement('span');s.className='st';s.textContent=['✨','💗','⭐','🌸'][i%4];o.appendChild(s);const a=i/22*6.28,d=130+Math.random()*180;s.animate([{transform:'translate(-50%,-50%) scale(.3)'},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(180deg)`,opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'})}},2600)};
 </script>
 </body></html>
