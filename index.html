@@ -3384,9 +3384,9 @@ const bunKeys=()=>{const K=[],add=(k,v)=>K.push([k,v]);
  (S.stl||[]).forEach(x=>add('s'+x.id,5));S.fr.fd.filter(x=>x.x).forEach(x=>add('f'+x.d,5));S.jr.pages.forEach(p=>add('j'+p.id,5));
  [S.rev,S.frev].forEach((R,i)=>Object.keys(R||{}).filter(d=>Object.values(R[d]).some(Boolean)).forEach(d=>add('r'+i+d,3)));
  Object.entries((S.soft||{}).days||{}).forEach(([d,o])=>{for(let i=0;i<Math.min(o.n||0,10);i++)add('n'+d+i,2)});return K};
-const bunSync=()=>{const P0=S.pet,first=!P0.got;P0.got=P0.got||{};let n=0,ch=first;bunKeys().forEach(([k,v])=>{if(P0.got[k])return;P0.got[k]=1;ch=1;if(!first)n+=v});const d=iso(new Date());if(!P0.day||P0.day.d!=d)P0.day={d,n:0};n=Math.min(n,30-P0.day.n);P0.day.n+=n;if(ch){P0.paws+=n;save()}return n};
+let bunSync=()=>{const P0=S.pet,first=!P0.got;P0.got=P0.got||{};let n=0,ch=first;bunKeys().forEach(([k,v])=>{if(P0.got[k])return;P0.got[k]=1;ch=1;if(!first)n+=v});const d=iso(new Date());if(!P0.day||P0.day.d!=d)P0.day={d,n:0};n=Math.min(n,30-P0.day.n);P0.day.n+=n;if(ch){P0.paws+=n;save()}return n};
 let bunMsg='';
-const bunHatch=()=>{const P0=S.pet;if(P0.paws<60)return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*100,k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
+const bunHatch=()=>{const P0=S.pet;if(P0.paws<60)return;P0.paws-=60;P0.eggs++;const ks=Object.keys(BUNS);let r=Math.random()*ks.reduce((t,x)=>t+BUNS[x][3],0),k=ks.find(x=>(r-=BUNS[x][3])<0)||'cream';if(!P0.own.angel&&P0.eggs>=60)k='angel';
  const dup=P0.own[k];P0.own[k]=1;if(dup)P0.paws+=10;else P0.cur=k;save();bunMsg='<div class="bunegg" style="font-size:60px">🥚</div>';re();
  setTimeout(()=>{bunMsg=`<p><b>${dup?'another '+BUNS[k][0]+', so you get 10 🐾 back':'you hatched '+BUNS[k][0]+'! ('+BUNS[k][2]+')'}</b></p>${bunSvg(k,{},100)}`;re()},2000)};
 const bunWear=id=>{const P0=S.pet,[slot,n,cost]=WEAR[id];if(!P0.has[id]){if(P0.paws<cost)return alert('not enough paws yet ♡');if(!confirm(`get ${n} for ${cost} paws?`))return;P0.paws-=cost;P0.has[id]=1}const w=P0.wear[P0.cur]=P0.wear[P0.cur]||{};w[slot]=w[slot]==id?'':id;save();re()};
@@ -3435,5 +3435,35 @@ const bunScene="<i class='brain'></i><i class='bcloud' style='top:18px'></i><i c
 const bunJump=el=>{const p=el.querySelector('.bhop');p.classList.remove('bjump');void p.offsetWidth;p.classList.add('bjump');setTimeout(()=>p.classList.remove('bjump'),700);bunLove(el);bunLove(el)};
 const _bp=P.pet;P.pet=()=>_bp().replace("<div class='pad'","<div class='pad bwrap'").replace(/<div class='card' style='position:relative;background:[^']*' onclick='bunLove\(this\)'>(<svg[\s\S]*?<\/svg>)/,(m,svg)=>`<div class='card bscene' onclick='bunJump(this)'>${bunScene}<div class='bhop'>${svg}</div>`);
 re();
+</script>
+<style>.bname{position:relative;display:inline-block;background:#fff;border-radius:999px;padding:4px 16px;font-weight:800;box-shadow:0 3px 0 #0002;margin-bottom:6px}.bsil{filter:brightness(0);opacity:.22}.bgrid{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.bgrid button{min-width:92px;border:3px solid #fff;border-radius:20px;background:#ffe9f2;color:#4a353a;padding:6px;font-weight:700;box-shadow:0 3px 0 #0002}.bgrid button.on{border-color:#f28cab}
+#btoast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:2147483500;background:#fff;color:#4a353a;border:3px solid #f6b3c8;border-radius:999px;padding:10px 20px;font-weight:800;box-shadow:0 6px 18px #0003;white-space:nowrap}</style>
+<script>
+/* ===== add-on 13: more bunnies, play, try-ons, names, paw pop-ups ===== */
+Object.assign(BUNS,{butter:['butter bun','#ffe9a3','common',12],mint:['mint chip','#bfead2','uncommon',9],sky:['blueberry','#b8d4ff','uncommon',6],galaxy:['galaxy','#a593e6','rare',3],sakura:['sakura','#ffadc9','rare',2]});
+Object.entries({cream:20,cocoa:16,cloud:14,berry:10,lav:7,angel:1}).forEach(([k,v])=>BUNS[k][3]=v);
+const bunToast=t=>{$('#btoast')?.remove();const d=document.createElement('div');d.id='btoast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)};
+const _sync=bunSync;bunSync=()=>{const n=_sync();if(n>0)bunToast(`🐾 you earned ${n} paws!${S.pet.day.n>=30?' that’s today’s limit ♡':''}`);return n};
+let bunTry={},bunSay='';
+S.pet.love=S.pet.love||{};
+const ACTS={pet:['🤍 pet','💗','purrs happily'],carrot:['🥕 carrot','🥕','munches the carrot'],play:['🎾 play','🎾','chases the ball'],brush:['🪮 brush','✨','feels extra fluffy'],nap:['💤 nap','💤','has a tiny nap']};
+const bunDo=a=>{const k=S.pet.cur,d=iso(new Date()),l=S.pet.love[k]=S.pet.love[k]||{n:0,d,t:0};if(l.d!=d){l.d=d;l.t=0}if(l.t<5){l.t++;l.n++;save()}
+ bunSay=(S.pet.names[k]||BUNS[k][0])+' '+ACTS[a][2];re();const el=$('.bscene');if(!el)return;const p=el.querySelector('.bhop');p.classList.add('bjump');setTimeout(()=>p.classList.remove('bjump'),a=='nap'?2500:700);
+ for(let i=0;i<3;i++)setTimeout(()=>{const h=document.createElement('span');h.textContent=ACTS[a][1];h.style.cssText=`position:absolute;left:${25+i*22}%;top:55%;font-size:30px;pointer-events:none`;el.appendChild(h);h.animate([{opacity:1},{opacity:0,transform:'translateY(-90px) rotate(20deg)'}],1400).onfinish=()=>h.remove()},i*180)};
+const bunPick=id=>{const s=WEAR[id][0];if(S.pet.has[id]){delete bunTry[s];bunWear(id)}else{bunTry[s]=bunTry[s]==id?'':id;re()}};
+const bunBuy=id=>{bunWear(id);if(S.pet.has[id]){delete bunTry[WEAR[id][0]];re()}};
+P.pet=()=>{bunSync();const P0=S.pet,k=P0.cur,worn=P0.wear[k]||{},look={...worn};Object.entries(bunTry).forEach(([s,id])=>{if(id)look[s]=id});
+ const name=P0.names[k]||BUNS[k][0],lv=Math.floor(((P0.love[k]||{}).n||0)/10)+1,all=Object.keys(BUNS),card=(t,h)=>`<div class='card' style='margin-top:12px'><h3>${t}</h3>${h}</div>`;
+ const shop=slot=>`<div class='bgrid'>${Object.entries(WEAR).filter(([,v])=>v[0]==slot).map(([id,v])=>`<button class='${look[slot]==id?'on':''}' onclick="bunPick('${id}')"><svg viewBox='${slot=='hat'?'30 20 60 44':'30 95 60 42'}' width='60' height='42' class='${P0.has[id]?'':'bsil'}'>${v[3]}</svg><br>${v[1]}<br><small>${P0.has[id]?(worn[slot]==id?'wearing':'owned'):v[2]+' 🐾'}</small></button>`).join('')}</div>`;
+ const trying=Object.values(bunTry).filter(Boolean);
+ return `<div class='pad bwrap' style='text-align:center'><h2>bunny garden</h2><p><b>${P0.paws} 🐾</b> <small class='soft'>earned today: ${P0.day?P0.day.n:0}/30</small></p>
+ <div class='card bscene' onclick="bunDo('pet')">${bunScene}<div style='position:relative'><span class='bname'>${e(name)}</span></div><div class='bhop'>${bunSvg(k,look)}</div></div>
+ <p>${bunSay?e(bunSay):'what should we do?'}<br><small class='soft'>friendship level ${lv}</small></p>
+ <div>${Object.entries(ACTS).map(([a,v])=>`<button class='btn' style='margin:4px' onclick="bunDo('${a}')">${v[0]}</button>`).join('')}<button class='btn ghost' style='margin:4px' onclick="const n=prompt('name your bunny');if(n){S.pet.names[S.pet.cur]=n;save();re()}">✎ rename</button></div>
+ ${trying.length?card('trying on',trying.map(id=>`<button class='btn' style='margin:4px' onclick="bunBuy('${id}')">buy ${WEAR[id][1]} · ${WEAR[id][2]} 🐾</button>`).join('')+`<button class='btn ghost' onclick='bunTry={};re()'>take off preview</button>`):''}
+ ${card('hats',shop('hat'))}${card('outfits',shop('fit'))}
+ ${card('eggs',`<button class='btn' onclick='bunHatch()' ${P0.paws<60?'disabled':''}>hatch an egg · 60 🐾</button>${bunMsg}<p class='soft'>angel bunnicorn: 1%, guaranteed by your 60th egg. eggs so far: ${P0.eggs}</p>`)}
+ ${card(`my collection ${all.filter(x=>P0.own[x]).length}/${all.length}`,`<div class='bgrid'>${all.map(x=>P0.own[x]?`<button class='${x==k?'on':''}' onclick="S.pet.cur='${x}';bunMsg='';bunSay='';bunTry={};save();re()">${bunSvg(x,P0.wear[x],64)}<br><small>${e(P0.names[x]||BUNS[x][0])}</small></button>`:`<button disabled aria-label='not found yet'><span class='bsil' style='display:inline-block'>${bunSvg(x,{},64)}</span><br><small>??? ${BUNS[x][2]}</small></button>`).join('')}</div>`)}</div>`};
+bunSync();re();
 </script>
 </body></html>
