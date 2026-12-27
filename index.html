@@ -576,7 +576,7 @@ const mOrder=(ids,first)=>{let a=ids.filter(sg);if(mshuf){a=a.filter(i=>i!=first
 const play=async(id,list)=>{const s=sg(id);if(!s)return;
  if(list){QB=list.filter(sg);Q=mOrder(QB,id)}else if(!Q.includes(id)){QB=[id];Q=[id]}
  qi=Q.indexOf(id);let src=s.u;
- if(!src){const b=await idbGet(s.id);if(!b)return alert('song file not found on this device');if(murl)URL.revokeObjectURL(murl);src=murl=URL.createObjectURL(b)}
+ if(!src){let b=await idbGet(s.id);if(!b&&window.cloudSong)b=await cloudSong(s.id);if(!b)return alert('this song isn’t here yet. open the device you added it on and let it sync ♡');if(murl)URL.revokeObjectURL(murl);src=murl=URL.createObjectURL(b)}
  if(s.art&&!ART[s.id]){const b=await idbGet('art'+s.id);if(b)ART[s.id]=URL.createObjectURL(b)}
  au.src=src;try{await au.play()}catch(x){}
  S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,20);save();mBar();if(pg=='music')re()};
@@ -647,7 +647,7 @@ const mMenu=(id,plid)=>{const s=sg(id);if(!s)return;let m=$('#spm');if(!m){m=doc
  m.innerHTML=`<div class="sh"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${mThumb(s)}<div style="min-width:0"><b>${e(s.n)}</b><div style="color:#b3b3b3">${e(s.ar||'')}</div></div></div><button class="mi" onclick="mLike(${id});mMenu(${id},${plid||0})">${lk?'♥ remove from liked songs':'♡ save to liked songs'}</button><div class="mh">add to playlist</div>${S.pls.map(p=>`<button class="mi" onclick="mTogPl(${p.id},${id},${plid||0})">${p.ids.includes(id)?'✓ ':'＋ '}${e(p.n)}</button>`).join('')}<div style="display:flex;gap:8px;margin:8px 0"><input id="mnp" placeholder="new playlist name" onkeydown="event.key=='Enter'&&mNewFrom(${id},${plid||0})"><button class="spgreen" onclick="mNewFrom(${id},${plid||0})">create</button></div>${plid?`<button class="mi" onclick="mTogPl(${plid},${id},${plid});mx()">− remove from this playlist</button>`:''}<button class="mi" onclick="mEdit(${id})">✎ edit song info</button><button class="mi" style="color:#ff7b7b" onclick="if(confirm('delete this song from your library?')){mDelSong(${id});mx()}">🗑 delete song</button><button class="mi" style="color:#b3b3b3" onclick="mx()">close</button></div>`;m.style.display='flex'};
 const mTogPl=(pid,id,plid)=>{const p=mPl(pid),i=p.ids.indexOf(id);if(i<0)p.ids.push(id);else p.ids.splice(i,1);save();if(pg=='music')re();mMenu(id,plid)};
 const mNewFrom=(id,plid)=>{const n=val('mnp');if(!n)return;S.pls.push({id:uid(),n,ids:[id]});save();if(pg=='music')re();mMenu(id,plid)};
-const mDelSong=id=>{S.songs=S.songs.filter(s=>s.id!=id);S.liked=S.liked.filter(x=>x!=id);S.rec=S.rec.filter(x=>x!=id);S.pls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));if(Q[qi]==id){au.pause();au.removeAttribute('src');qi=-1}Q=Q.filter(x=>x!=id);QB=QB.filter(x=>x!=id);if(Q.length&&qi<0)qi=0;idbPut(id,null);idbPut('art'+id,null);save();mBar();if(pg=='music')re()};
+const mDelSong=id=>{window.cloudSongDel&&cloudSongDel(id);S.songs=S.songs.filter(s=>s.id!=id);S.liked=S.liked.filter(x=>x!=id);S.rec=S.rec.filter(x=>x!=id);S.pls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));if(Q[qi]==id){au.pause();au.removeAttribute('src');qi=-1}Q=Q.filter(x=>x!=id);QB=QB.filter(x=>x!=id);if(Q.length&&qi<0)qi=0;idbPut(id,null);idbPut('art'+id,null);save();mBar();if(pg=='music')re()};
 const mBoot=async()=>{if(mBoot.r)return;mBoot.r=1;try{let n=0;for(const s of S.songs){if(s.art&&!ART[s.id]){const b=await idbGet('art'+s.id);if(b){ART[s.id]=URL.createObjectURL(b);n++}}}if(n&&pg=='music')re();let c=0;for(const s of S.songs){if(s.m||s.u)continue;const b=await idbGet(s.id);if(b)await mRead(s,b);else s.m=1;c++;if(pg=='music'&&c%4==0){mbusy='reading song info…';save();re()}}if(c){mbusy='';save();mBar();if(pg=='music')re()}}finally{mBoot.r=0}};
 /* banners, photos, theme */
 const banner=()=>bannerHTML(pg);
@@ -1409,17 +1409,25 @@ S.sl=Object.assign({goal:8,tags:'woke up a lot, nightmare, vivid dream, screens 
 let slSel=[];
 const sdur=(b,w)=>{let m=tm(w)-tm(b);if(m<=0)m+=1440;return m};
 const hrs=m=>Math.floor(m/60)+'h '+String(Math.round(m%60)).padStart(2,'0')+'m';
-const slSave=()=>{const b=val('slb'),w=val('slw');if(!b||!w)return alert('add bedtime and wake time ♡');S.sl.log[val('sld')||T]={bed:b,wake:w,dur:sdur(b,w),q:+val('slq')||0,tags:[...slSel],nt:val('sln'),nap:+val('slnap')||0};slSel=[];save();re()};
+/* woke on a later date: that date. started and ended the same day from 6pm on: the next day's night */
+const slDay=(a,b)=>{const s=new Date(a),d=iso(new Date(b));return iso(s)==d&&s.getHours()>=18?addD(d,1):d};
+/* a nap starts between 9am and 8pm and lasts under 4 hours. naps are kept apart from night sleep */
+const isNap=g=>tm(g.bed)>=540&&tm(g.bed)<1200&&g.dur<240;
+const slNaps=d=>(S.sl.naps||{})[d]||[];
+const slSegs=x=>x?(x.segs||[{bed:x.bed,wake:x.wake,dur:x.dur}]):[];
+/* night order runs from 6pm to 6pm, so 11pm comes before 1am */
+const slPut=(d,segs,info)=>{const L=S.sl.log;if(!segs.length){delete L[d];return}const o=t=>(tm(t)+360)%1440;segs=[...segs].sort((a,b)=>o(a.bed)-o(b.bed));L[d]=Object.assign({q:0,tags:[],nt:'',nap:0},L[d],info,{segs,bed:segs[0].bed,wake:segs[segs.length-1].wake,dur:segs.reduce((n,g)=>n+g.dur,0)})};
+const slPutNaps=(d,a)=>{S.sl.naps=S.sl.naps||{};if(a.length)S.sl.naps[d]=[...a].sort((x,y)=>tm(x.bed)-tm(y.bed));else delete S.sl.naps[d]};
+const slAdd=(d,g,info)=>{const same=a=>a.some(y=>y.bed==g.bed&&y.wake==g.wake);if(isNap(g)){const a=slNaps(d);if(!same(a))slPutNaps(d,[...a,g])}else{const a=slSegs(S.sl.log[d]);slPut(d,same(a)?a:[...a,g],info)}};
+const slSave=()=>{const b=val('slb'),w=val('slw');if(!b||!w)return alert('add bedtime and wake time ♡');const g={bed:b,wake:w,dur:sdur(b,w)},info={};if(+val('slq'))info.q=+val('slq');if(slSel.length)info.tags=[...slSel];if(val('sln'))info.nt=val('sln');if(+val('slnap'))info.nap=+val('slnap');slAdd(val('sld')||T,g,info);slSel=[];save();re()};
 const slBed=()=>{S.sl.live={start:Date.now()};save();re()};
-const slWake=()=>{const L=S.sl.live;if(!L)return;const t=x=>new Date(x).toTimeString().slice(0,5),d=iso(new Date()),add=Math.max(1,Math.round((Date.now()-L.start)/60000)),seg={bed:t(L.start),wake:t(Date.now()),dur:add},x=S.sl.log[d];
- if(x){x.segs=x.segs||[{bed:x.bed,wake:x.wake,dur:x.dur}];x.segs.push(seg);x.dur+=add;x.wake=seg.wake}
- else S.sl.log[d]={bed:seg.bed,wake:seg.wake,dur:add,q:0,tags:[],nt:'',nap:0,segs:[seg]};
- S.sl.live=null;save();re()};
+const slWake=()=>{const L=S.sl.live;if(!L)return;const t=x=>new Date(x).toTimeString().slice(0,5),now=Date.now(),g={bed:t(L.start),wake:t(now),dur:Math.max(1,Math.round((now-L.start)/60000))};
+ slAdd(isNap(g)?iso(new Date(L.start)):slDay(L.start,now),g);S.sl.live=null;save();re()};
 const slEdit=v=>{if(!v||!S.sl.live)return;const[h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);if(d.getTime()>Date.now())d.setDate(d.getDate()-1);S.sl.live.start=d.getTime();save();re()};
 setInterval(()=>{const q=$('#sldur');if(q&&S.sl.live)q.textContent=hrs((Date.now()-S.sl.live.start)/60000)},10000);
 const slTg=t=>{const i=slSel.indexOf(t);if(i<0)slSel.push(t);else slSel.splice(i,1);const b=document.querySelector(`[data-sl="${t}"]`);if(b)b.classList.toggle('ghost')};
-P.sleep=()=>{const L=S.sl.log,ds=[...Array(14)].map((_,i)=>addD(T,i-13)),last=ds.filter(d=>L[d]),avg=last.length?last.reduce((n,d)=>n+L[d].dur,0)/last.length:0,wk=ds.slice(7).filter(d=>L[d]),debt=wk.reduce((n,d)=>n+Math.max(0,S.sl.goal*60-L[d].dur),0),bt=last.map(d=>{let m=tm(L[d].bed);if(m<720)m+=1440;return m}),mean=bt.reduce((a,b)=>a+b,0)/(bt.length||1),sd=Math.sqrt(bt.reduce((a,b)=>a+(b-mean)**2,0)/(bt.length||1)),tg=S.sl.tags.split(',').map(x=>x.trim()).filter(Boolean),ln=L[T];
- return `<div class='pad'><h2>sleep 😴</h2><div class='grid'><div class='card' style='text-align:center'><h3>tonight</h3>${S.sl.live?`<p>sleeping since <input type='time' value='${new Date(S.sl.live.start).toTimeString().slice(0,5)}' style='width:auto' onchange='slEdit(this.value)'> ☾</p><div class='big' id='sldur' style='font-size:44px'>${hrs((Date.now()-S.sl.live.start)/60000)}</div><button class='btn' onclick='slWake()'>☀ I’m awake</button> <button class='btn ghost' onclick='S.sl.live=null;save();re()'>cancel</button><p class='soft' style='margin:6px 0 0'>when you wake up this gets added to today’s sleep.</p>`:`<button class='btn' onclick='slBed()'>☾ sleep</button>`}<p class='soft'>${ln?'today so far: '+hrs(ln.dur)+(ln.q?' · '+'★'.repeat(ln.q):'')+((ln.segs||[]).length>1?' · '+ln.segs.length+' sleeps':'')+' · press sleep again to add more':'nothing logged for today yet'}</p></div><div class='card'><h3>last 14 nights</h3><p style='margin:0'>average <b>${last.length?hrs(avg):'–'}</b> · goal ${S.sl.goal}h</p><p class='soft' style='margin:0'>sleep debt this week: ${hrs(debt)} · bedtime varies by about ${Math.round(sd)} min</p></div></div><div class='card' style='margin-top:14px'><div style='display:flex;gap:5px;align-items:flex-end;height:150px'>${ds.map(d=>{const x=L[d],h=x?x.dur/60:0;return `<div style='flex:1;text-align:center'><small class='soft'>${x?Math.round(h*10)/10:''}</small><div style='height:${Math.min(h,12)/12*110}px;min-height:2px;background:${x&&h>=S.sl.goal?'#7fa88a':'var(--rose)'};border-radius:6px 6px 0 0'></div><small class='soft'>${dn(d)[0]}</small></div>`}).join('')}</div><small class='soft'>green = reached your goal</small></div><div class='card' style='margin-top:14px'><h3>log a night</h3><div class='row' style='flex-wrap:wrap'><label class='soft'>woke up on <input id='sld' type='date' value='${T}' style='width:auto'></label><label class='soft'>bed <input id='slb' type='time' value='23:30' style='width:auto'></label><label class='soft'>awake <input id='slw' type='time' value='07:30' style='width:auto'></label><label class='soft'>nap min <input id='slnap' type='number' style='width:80px'></label></div><div class='row' style='flex-wrap:wrap'>${[1,2,3,4,5].map(i=>`<label class='row soft'><input type='radio' name='slqr' style='width:auto' onclick='document.getElementById("slq").value=${i}'> ${'★'.repeat(i)}</label>`).join('')}<input id='slq' type='hidden'></div><div class='tabs'>${tg.map(t=>`<button class='btn ghost' data-sl="${e(t)}" onclick='slTg(this.dataset.sl)'>${e(t)}</button>`).join('')}</div><input id='sln' placeholder='dreams, notes…'><div class='row'><button class='btn' onclick='slSave()'>save</button></div></div><div class='card' style='margin-top:14px'><h3>history</h3>${Object.keys(L).sort().reverse().slice(0,30).map(d=>`<div class='item'><span><b>${d}</b> ${L[d].bed} → ${L[d].wake} · ${hrs(L[d].dur)}${(L[d].segs||[]).length>1?' ('+L[d].segs.length+' sleeps)':''} ${'★'.repeat(L[d].q||0)}${L[d].nap?' · nap '+L[d].nap+'m':''}${(L[d].tags||[]).length?`<br><small class='soft'>${e(L[d].tags.join(', '))}</small>`:''}${L[d].nt?`<br><small class='soft'>${e(L[d].nt)}</small>`:''}</span><button class='x' onclick='delete S.sl.log["${d}"];save();re()'>×</button></div>`).join('')||'<p class="soft">no nights yet ♡</p>'}</div><div class='card' style='margin-top:14px'><h3>customize</h3><div class='row'><label class='soft'>goal hours <input type='number' step='0.5' value='${S.sl.goal}' style='width:90px' onchange='S.sl.goal=+this.value||8;save();re()'></label></div><p class='soft' style='margin:4px 0'>tags (comma separated)</p><input value="${e(S.sl.tags)}" onchange='S.sl.tags=this.value;save();re()'></div></div>`};
+P.sleep=()=>{const T=iso(new Date()),L=S.sl.log,ds=[...Array(14)].map((_,i)=>addD(T,i-13)),last=ds.filter(d=>L[d]),avg=last.length?last.reduce((n,d)=>n+L[d].dur,0)/last.length:0,wk=ds.slice(7).filter(d=>L[d]),debt=wk.reduce((n,d)=>n+Math.max(0,S.sl.goal*60-L[d].dur),0),bt=last.map(d=>{let m=tm(L[d].bed);if(m<720)m+=1440;return m}),mean=bt.reduce((a,b)=>a+b,0)/(bt.length||1),sd=Math.sqrt(bt.reduce((a,b)=>a+(b-mean)**2,0)/(bt.length||1)),tg=S.sl.tags.split(',').map(x=>x.trim()).filter(Boolean),ln=L[T];
+ return `<div class='pad'><h2>sleep 😴</h2><div class='grid'><div class='card' style='text-align:center'><h3>tonight</h3>${S.sl.live?`<p>sleeping since <input type='time' value='${new Date(S.sl.live.start).toTimeString().slice(0,5)}' style='width:auto' onchange='slEdit(this.value)'> ☾</p><div class='big' id='sldur' style='font-size:44px'>${hrs((Date.now()-S.sl.live.start)/60000)}</div><button class='btn' onclick='slWake()'>☀ I’m awake</button> <button class='btn ghost' onclick='S.sl.live=null;save();re()'>cancel</button><p class='soft' style='margin:6px 0 0'>night sleep counts toward the day you wake up. under 4 hours, starting 9am–8pm, is saved as a nap on that day.</p>`:`<button class='btn' onclick='slBed()'>☾ sleep</button>`}<p class='soft'>${ln?'night: '+hrs(ln.dur)+(ln.q?' · '+'★'.repeat(ln.q):'')+((ln.segs||[]).length>1?' · '+ln.segs.length+' sleeps':'')+'':'no night sleep logged for today'}${slNaps(T).length?'<br>naps today: '+hrs(slNaps(T).reduce((n,g)=>n+g.dur,0)):''}${L[addD(T,1)]?'<br>already logged toward tomorrow: '+hrs(L[addD(T,1)].dur):''}</p></div><div class='card'><h3>last 14 nights</h3><p style='margin:0'>average <b>${last.length?hrs(avg):'–'}</b> · goal ${S.sl.goal}h</p><p class='soft' style='margin:0'>sleep debt this week: ${hrs(debt)} · bedtime varies by about ${Math.round(sd)} min</p></div></div><div class='card' style='margin-top:14px'><div style='display:flex;gap:5px;align-items:flex-end;height:150px'>${ds.map(d=>{const x=L[d],h=x?x.dur/60:0;return `<div style='flex:1;text-align:center'><small class='soft'>${x?Math.round(h*10)/10:''}</small><div style='height:${Math.min(h,12)/12*110}px;min-height:2px;background:${x&&h>=S.sl.goal?'#7fa88a':'var(--rose)'};border-radius:6px 6px 0 0'></div><small class='soft'>${dn(d)[0]}</small></div>`}).join('')}</div><small class='soft'>green = reached your goal</small></div><div class='card' style='margin-top:14px'><h3>log a night</h3><div class='row' style='flex-wrap:wrap'><label class='soft'>woke up on <input id='sld' type='date' value='${T}' style='width:auto'></label><label class='soft'>bed <input id='slb' type='time' value='23:30' style='width:auto'></label><label class='soft'>awake <input id='slw' type='time' value='07:30' style='width:auto'></label><label class='soft'>nap min <input id='slnap' type='number' style='width:80px'></label></div><div class='row' style='flex-wrap:wrap'>${[1,2,3,4,5].map(i=>`<label class='row soft'><input type='radio' name='slqr' style='width:auto' onclick='document.getElementById("slq").value=${i}'> ${'★'.repeat(i)}</label>`).join('')}<input id='slq' type='hidden'></div><div class='tabs'>${tg.map(t=>`<button class='btn ghost' data-sl="${e(t)}" onclick='slTg(this.dataset.sl)'>${e(t)}</button>`).join('')}</div><input id='sln' placeholder='dreams, notes…'><div class='row'><button class='btn' onclick='slSave()'>save</button></div></div><div class='card' style='margin-top:14px'><h3>history</h3>${[...new Set([...Object.keys(L),...Object.keys(S.sl.naps||{})])].sort().reverse().slice(0,30).map(d=>{const x=L[d];return `<div class='item'><span><b>${d}</b><br>${x?`night ${x.bed} → ${x.wake} · ${hrs(x.dur)} ${'★'.repeat(x.q||0)}${x.nap?' · nap '+x.nap+'m':''}${(x.tags||[]).length?`<br><small class='soft'>${e(x.tags.join(', '))}</small>`:''}${x.nt?`<br><small class='soft'>${e(x.nt)}</small>`:''}`:''}${slNaps(d).map(g=>`${x?'<br>':''}<small class='soft'>nap ${g.bed} → ${g.wake} · ${hrs(g.dur)}${g.nt?' · '+e(g.nt):''}</small>`).join(x?'':'<br>')}</span><button class='x' onclick='if(confirm("delete this day’s sleep and naps?")){delete S.sl.log["${d}"];slPutNaps("${d}",[]);save();re()}'>×</button></div>`}).join('')||'<p class="soft">nothing logged yet ♡</p>'}</div><div class='card' style='margin-top:14px'><h3>customize</h3><div class='row'><label class='soft'>goal hours <input type='number' step='0.5' value='${S.sl.goal}' style='width:90px' onchange='S.sl.goal=+this.value||8;save();re()'></label></div><p class='soft' style='margin:4px 0'>tags (comma separated)</p><input value="${e(S.sl.tags)}" onchange='S.sl.tags=this.value;save();re()'></div></div>`};
 WGS.sleep=['sleep',()=>{const d=Object.keys(S.sl.log).sort().pop(),x=d&&S.sl.log[d];return `<div class='card'><h3>😴 sleep</h3><p>${x?hrs(x.dur)+(x.q?' · '+'★'.repeat(x.q):'')+` <small class='soft'>(${d})</small>`:'no nights logged yet'}</p><button class='btn ghost' onclick='go("sleep")'>${S.sl.live?'I’m awake…':'open sleep'}</button></div>`}];
 /* ===== infinity nikki ===== */
 S.nk=Object.assign({reset:4,vmax:350,vit:{v:0,at:Date.now()},wp:{},daily:L(['log in','spend 150 vital energy (Realm Challenges)','take a photo','craft a clothing piece','catch insects or gather materials','play a mini-game','claim monthly gift / weekly gains (if I have them)']),weekly:L(['Mira Journey tasks','don’t let Vital Energy sit at the cap']),coll:[['Diamonds',0,0],['Bling',0,0],['Threads of Purity',0,0],['Resonance Crystals',0,0],['wish pity counter',0,0]].map(c=>({id:k_++,n:c[0],cur:c[1],tot:c[2]})),outfits:[],goals:L([]),events:[],notes:''},S.nk);
@@ -2449,7 +2457,8 @@ function syncAll(){
   Object.keys(st.au).forEach(d=>{if(!S.sl.log[d]){delete st.vals[d];delete st.au[d]}})}
  /* sleep log -> DBT diary card sleep hours (your own typed number is never overwritten) */
  if(S.dbt&&S.dbt.days){Object.entries(S.sl.log).forEach(([d,x])=>{if(!x||!x.dur)return;const v=Math.round(x.dur/6)/10,D=S.dbt.days[d]||(S.dbt.days[d]={});if(D.sleep==null||D.sau){D.sleep=v;D.sau=1}})}
- /* workouts -> activity log */
+ Object.entries((S.dbt&&S.dbt.days)||{}).forEach(([d,D])=>{if(D.sau&&!S.sl.log[d]){delete D.sleep;delete D.sau}});
+  /* workouts -> activity log */
  const wt=S.act.types.find(t=>/work ?out|exercise|gym/i.test(t.n));
  if(wt){const ids=new Set(S.fit.log.map(l=>l.id));S.act.log=S.act.log.filter(l=>!l.fid||ids.has(l.fid));
   S.fit.log.forEach(l=>{if(S.act.log.some(a=>a.fid==l.id))return;const m=S.act.log.find(a=>!a.fid&&!a.mid&&a.tid==wt.id&&a.d==l.d&&a.amt==l.dur);if(m)m.fid=l.id;else S.act.log.push({id:uid(),d:l.d,time:l.tm||'12:00',tid:wt.id,amt:l.dur,tag:l.n||'',nt:'',fid:l.id})})}
@@ -2496,7 +2505,8 @@ function autoSched(){
  (S.fit.log||[]).forEach(l=>{if(act.some(a=>a.fid==l.id))return;put('fit'+l.id,l.d,l.tm,mm(l.tm,l.dur),`💪 ${l.n||'workout'}${l.dur?' '+l.dur+' min':''}`,fitC)});
  Object.entries(S.eat.log||{}).forEach(([d,a])=>a.forEach(m=>{if((m.st=='ate'||m.st=='part')&&!act.some(x=>x.mid==m.id))put('eat'+m.id,d,m.tm,'',`🍽️ ${m.slot||'meal'}`,selfC)}));
  (S.stl||[]).forEach(x=>put('stu'+x.id,x.d,x.tm,mm(x.tm,x.m),`📚 study${x.sub?' · '+x.sub:''} ${x.m} min`,schC));
- Object.entries(S.sl.log||{}).forEach(([d,x])=>{if(!x||!x.dur)return;const same=x.bed&&x.wake&&tm(x.bed)<tm(x.wake);put('slp'+d,d,same?x.bed:'00:00',x.wake,`😴 slept ${hrs(x.dur)}`,selfC)});
+ Object.entries(S.sl.naps||{}).forEach(([d,a])=>a.forEach((g,i)=>put('nap'+d+'_'+i,d,g.bed,g.wake,`😴 nap ${hrs(g.dur)}`,selfC)));
+ Object.entries(S.sl.log||{}).forEach(([d,x])=>{if(!x||!x.dur)return;slSegs(x).forEach((g,i)=>{const same=tm(g.bed)<tm(g.wake);put('slp'+d+'_'+i,same&&tm(g.bed)>=1080?addD(d,-1):d,same?g.bed:'00:00',g.wake,`😴 slept ${hrs(g.dur)}`,selfC)})});
  (S.fr.log||[]).forEach(x=>put('fr'+x.id,x.d,'','',`${S.fr.flag||'🇫🇷'} ${x.a||'practice'}${x.m?' '+x.m+' min':''}`,schC,x.n));
  (S.jr.pages||[]).forEach(p=>{const D=typeof JP!=='undefined'&&JP[p.id];if(D&&!(D.els||[]).some(x=>(x.tp=='text'&&(x.t||'').trim())||x.tp=='img'))return;put('jr'+p.id,p.d,'','','📖 journal page',selfC)});
  S.evs=S.evs.filter(v=>!v.ak||W[v.ak]);
@@ -2857,7 +2867,8 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 const CID='66333727626-5mkh46jm30pj311n7hdvfadqodhrmoo2.apps.googleusercontent.com';
 const SC='https://www.googleapis.com/auth/drive.appdata';
 const D='https://www.googleapis.com/drive/v3',U='https://www.googleapis.com/upload/drive/v3';
-const LOCAL_ONLY=['songs','liked','rec','pls']; /* audio files are too big to sync, so music stays per device */
+const LOCAL_ONLY=['rec']; /* song files sync one by one, in songSync below */
+const MUSIC=['songs','liked','pls'];
 const BOOT=Date.now();
 const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
 let meta=Object.assign({rev:0,kh:{},kt:{},sd:0,lt:0,jr:{},dj:{},rid:'',seen:[],js:{},hv:2},lg('cq_sync')||{});
@@ -2938,7 +2949,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v14 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs stay on the device they were added on.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v15 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs you upload, playlists and likes sync too. leave the app open while songs upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -2971,6 +2982,7 @@ const syncNow=async()=>{
   const m0=marks,plt=Math.max(meta.lt||0,+localStorage.getItem('cq_lt')||0),lt=first?plt:(meta.lt||Date.now());
   const L=(meta.sd||first)?khAll(S):null;
   let dirty=(L&&!first)?keysOf(S).filter(k=>L[k]!==meta.kh[k]):[];
+   if(!first)MUSIC.forEach(k=>{if(k in S&&meta.kh[k]===undefined&&!dirty.includes(k))dirty.push(k)});
   let out=null,outKt={},pullS=0,pushS=0,all=0,keepOld=0,moved=0;const won=new Set();
   const merge=(R,rkt)=>{
    const nS={};let takeR=0,keepL=0;
@@ -3049,7 +3061,7 @@ const syncNow=async()=>{
   if(fin){try{if(!noApply)BASE=clone(fin);else{BASE=BASE||{};won.forEach(k=>{if(k in fin)BASE[k]=clone(fin[k])})}idbPut('cqbase',JSON.stringify(BASE))}catch(x){}}
   const pg0=note.length?note.join(', '):'up to date';
   logit((noApply?'(typing) ':'')+pg0);
-  ridN=0;pushN=0;deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(meta.behind)setTimeout(syncNow,3000);
+  ridN=0;pushN=0;deferN=0;sm();setSt(meta.behind?'syncing':'ok');if(!meta.behind)setTimeout(songSync,0);if(meta.behind)setTimeout(syncNow,3000);
   if(pullS||pulls.length){ /* show the new data right where you are: no reload, so music keeps playing */
    let shown=false;
    try{pulledDocs.forEach(([p,d])=>{if(typeof JP!=='undefined')JP[p]=d});if(pullS&&typeof applyTheme==='function')applyTheme();re();shown=true}catch(x){console.error(x)}
@@ -3061,6 +3073,34 @@ const syncNow=async()=>{
   else{console.error(x);logit('error: '+String(x&&x.message||x).slice(0,160));setSt('err',String(x&&x.message||x))}
  }finally{clearTimeout(wd);busy=0;if(again){again=0;setTimeout(syncNow,800)}}
 };
+
+/* ---- song files: one drive file per song, sent and fetched in the background (no time limit) ---- */
+let sBusy=0,sSig='',sAt=0;
+const sendBig=async(name,blob)=>{const r=await api(U+'/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({name,parents:['appDataFolder']})});
+ const x=await fetch(r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':blob.type||'audio/mpeg'},body:blob});if(!x.ok)throw new Error('upload '+x.status)};
+const fetchBig=async id=>{const r=await fetch(D+'/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+tok.t}});if(!r.ok)throw new Error('download '+r.status);return r.blob()};
+const say=t=>{chip.textContent=t;chip.style.display='block'};
+const songSync=async()=>{
+ if(sBusy||!linked()||!tokOk())return;
+ const songs=(S.songs||[]).filter(x=>!x.u),sig=songs.map(x=>x.id+':'+(x.art||0)).join()+'|'+(meta.ad||[]).join();
+ if(sig===sSig&&Date.now()-sAt<120000)return;
+ sBusy=1;let bad=0,got=0;
+ try{const by={};(await list()).forEach(f=>by[f.name]=f);
+  for(const id of (meta.ad||[]).slice()){try{for(const n of ['au-'+id,'ar-'+id])if(by[n])await api(D+'/files/'+by[n].id,{method:'DELETE'});meta.ad=meta.ad.filter(x=>x!==id);sm()}catch(x){bad=1}}
+  let i=0;for(const x of songs){i++;
+   for(const [local,remote] of [[String(x.id),'au-'+x.id],['art'+x.id,'ar-'+x.id]]){try{
+    const k=local.startsWith('art')?local:x.id,has=await idbGet(k),f=by[remote];
+    if(has&&!f){say('☁ uploading song '+i+' of '+songs.length);await sendBig(remote,has)}
+    else if(!has&&f){say('☁ downloading song '+i+' of '+songs.length);await idbSet(k,await fetchBig(f.id));got=1}
+   }catch(e){bad=1;logit('song "'+x.n+'": '+String(e&&e.message||e).slice(0,100))}}
+  }
+  if(!bad){sSig=sig;sAt=Date.now()}
+ }catch(e){bad=1;logit('songs: '+String(e&&e.message||e).slice(0,120))}
+ finally{sBusy=0;if(st==='ok'){setSt('ok');if(bad)say('☁ some songs didn’t sync, will retry')}}
+ if(got){for(const x of songs)if(x.art&&!ART[x.id]){const b=await idbGet('art'+x.id);if(b)ART[x.id]=URL.createObjectURL(b)}if(pg==='music')re()}
+};
+window.cloudSong=async id=>{if(!linked()||!tokOk())return;try{const f=(await list()).find(f=>f.name==='au-'+id);if(!f)return;const b=await fetchBig(f.id);await idbSet(id,b);return b}catch(x){console.error(x)}};
+window.cloudSongDel=id=>{if(!linked())return;meta.ad=(meta.ad||[]).concat([id]);sm()};
 
 /* ---- things the page can call ---- */
 const connect=async()=>{
@@ -3077,10 +3117,10 @@ window.cloudIdb=k=>{k=String(k);if(!linked()||applying||k.slice(0,2)!=='jp')retu
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||meta.sd||Object.keys(meta.dj).length)syncNow()}); /* send straight away when you leave the app, fetch straight away when you come back */
 addEventListener('online',()=>syncNow());
 setInterval(()=>{if(!document.hidden)syncNow()},15000);
-setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){meta.kh=khAll(S);meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
+setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=14;
+const VER=15;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3519,18 +3559,22 @@ bunHatch=()=>{const P0=S.pet;if(P0.paws<60||$('#bhx'))return;P0.paws-=60;P0.eggs
 <script>
 /* ===== add-on 17: easy sleep editor ===== */
 let sxD=iso(new Date());
-const sxSegs=x=>x?(x.segs||[{bed:x.bed,wake:x.wake,dur:x.dur}]):[];
-const sxPut=segs=>{const L=S.sl.log;if(!segs.length)delete L[sxD];else{const x=L[sxD]||{q:0,tags:[],nt:'',nap:0};L[sxD]=Object.assign(x,{segs,bed:segs[0].bed,wake:segs[segs.length-1].wake,dur:segs.reduce((a,s)=>a+s.dur,0)})}save();re()};
-const sxSet=(i,k,v)=>{if(!v)return;const a=sxSegs(S.sl.log[sxD]).map(s=>({...s}));a[i][k]=v;a[i].dur=sdur(a[i].bed,a[i].wake);sxPut(a)};
-const sxAdd=()=>sxPut([...sxSegs(S.sl.log[sxD]),{bed:'23:00',wake:'07:00',dur:480}]);
-const sxDel=i=>{if(confirm('remove this sleep?'))sxPut(sxSegs(S.sl.log[sxD]).filter((s,j)=>j!=i))};
+const sxList=n=>n?slNaps(sxD):slSegs(S.sl.log[sxD]);
+const sxPut=(n,a)=>{if(n)slPutNaps(sxD,a);else slPut(sxD,a);save();re()};
+const sxSet=(n,i,k,v)=>{if(!v)return;const a=sxList(n).map(g=>({...g}));a[i][k]=v;a[i].dur=sdur(a[i].bed,a[i].wake);sxPut(n,a)};
+const sxAdd=n=>sxPut(n,[...sxList(n),n?{bed:'14:00',wake:'15:00',dur:60}:{bed:'23:00',wake:'07:00',dur:480}]);
+const sxDel=(n,i)=>{if(confirm('remove this sleep?'))sxPut(n,sxList(n).filter((g,j)=>j!=i))};
+const sxMove=(n,i)=>{const g=sxList(n)[i];slPutNaps(sxD,n?slNaps(sxD).filter((y,j)=>j!=i):[...slNaps(sxD),g]);slPut(sxD,n?[...sxList(0),g]:sxList(0).filter((y,j)=>j!=i));save();re()};
+const sxRows=n=>sxList(n).map((g,i)=>`<div class='item' style='flex-wrap:wrap'><label class='soft'>asleep <input type='time' value='${e(g.bed)}' style='width:auto' onchange=\"sxSet(${n},${i},'bed',this.value)\"></label><label class='soft'>awake <input type='time' value='${e(g.wake)}' style='width:auto' onchange=\"sxSet(${n},${i},'wake',this.value)\"></label><b>${hrs(g.dur)}</b><button class='btn ghost' onclick='sxMove(${n},${i})'>${n?'move to night':'move to naps'}</button><button class='btn ghost' onclick='sxDel(${n},${i})' aria-label='remove'>✕</button></div>`).join('');
 const sxInfo=(k,v)=>{S.sl.log[sxD][k]=v;save()};
 const sxDay=d=>{if(d){sxD=d;re()}};
-const sxCard=()=>{const x=S.sl.log[sxD],segs=sxSegs(x),today=iso(new Date());
- return `<div class='card' style='margin-bottom:14px'><h3>add or fix sleep</h3><p class='soft'>pick the day you woke up. changes save by themselves.</p><div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick="sxDay(addD(sxD,-1))">‹</button><input type='date' value='${sxD}' style='width:auto' onchange='sxDay(this.value)'><button class='btn ghost' onclick="sxDay(addD(sxD,1))">›</button><button class='btn ghost' onclick="sxDay('${today}')">today</button></div>
- ${segs.map((s,i)=>`<div class='item' style='flex-wrap:wrap'><label class='soft'>asleep <input type='time' value='${e(s.bed)}' style='width:auto' onchange="sxSet(${i},'bed',this.value)"></label><label class='soft'>awake <input type='time' value='${e(s.wake)}' style='width:auto' onchange="sxSet(${i},'wake',this.value)"></label><b>${hrs(s.dur)}</b><button class='btn ghost' onclick='sxDel(${i})' aria-label='remove'>✕</button></div>`).join('')}
- <button class='btn' onclick='sxAdd()'>${segs.length?'+ another sleep':'+ add sleep'}</button>
+const sxCard=()=>{const x=S.sl.log[sxD],today=iso(new Date());
+ return `<div class='card' style='margin-bottom:14px'><h3>add or fix sleep</h3><p class='soft'>for night sleep, pick the day you woke up. for naps, the day you napped. changes save by themselves.</p><div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick=\"sxDay(addD(sxD,-1))\">‹</button><input type='date' value='${sxD}' style='width:auto' onchange='sxDay(this.value)'><button class='btn ghost' onclick=\"sxDay(addD(sxD,1))\">›</button><button class='btn ghost' onclick=\"sxDay('${today}')\">today</button></div>
+  <h4>night sleep</h4>${sxRows(0)}<button class='btn' onclick='sxAdd(0)'>+ night sleep</button>
+  <h4>naps</h4>${sxRows(1)}<button class='btn' onclick='sxAdd(1)'>+ nap</button>
  ${x?`<p>total <b>${hrs(x.dur)}</b></p><p class='soft'>how was it? ${[1,2,3,4,5].map(n=>`<button class='btn ghost' style='padding:6px 10px' onclick="sxInfo('q',${n});re()">${n<=x.q?'★':'☆'}</button>`).join('')}</p><textarea style='width:100%;min-height:52px' placeholder='notes' oninput="sxInfo('nt',this.value)">${e(x.nt||'')}</textarea>`:''}</div>`};
+/* one time: move daytime naps already saved as night sleep. dates stay the same */
+if(!S.sl.napsMoved){Object.keys(S.sl.log).forEach(d=>{const x=S.sl.log[d],a=slSegs(x).filter(g=>g.bed&&g.wake);const n=a.filter(isNap);if(!n.length)return;slPutNaps(d,[...slNaps(d),...n]);slPut(d,a.filter(g=>!isNap(g)))});S.sl.napsMoved=1;save()}
 const _sl=P.sleep;P.sleep=()=>_sl().replace('</h2>',()=>'</h2>'+sxCard());
 re();
 </script>
