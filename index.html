@@ -2949,7 +2949,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v15 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs you upload, playlists and likes sync too. leave the app open while songs upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v16 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs you upload, playlists and likes sync too. leave the app open while songs upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3120,7 +3120,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=15;
+const VER=16;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3577,5 +3577,36 @@ const sxCard=()=>{const x=S.sl.log[sxD],today=iso(new Date());
 if(!S.sl.napsMoved){Object.keys(S.sl.log).forEach(d=>{const x=S.sl.log[d],a=slSegs(x).filter(g=>g.bed&&g.wake);const n=a.filter(isNap);if(!n.length)return;slPutNaps(d,[...slNaps(d),...n]);slPut(d,a.filter(g=>!isNap(g)))});S.sl.napsMoved=1;save()}
 const _sl=P.sleep;P.sleep=()=>_sl().replace('</h2>',()=>'</h2>'+sxCard());
 re();
+</script>
+<style>
+.nx{margin-top:14px}.nx input{width:auto;min-width:0;flex:1}.nx .row{flex-wrap:wrap}
+.nxtl{border-left:3px solid var(--rose,#d98fa0);padding-left:12px;margin:10px 4px}
+.nxmap{overflow:auto;max-height:60vh}.nxmap g{cursor:pointer}
+</style>
+<script>
+/* ===== add-on: timeline, mind map and budget inside a note ===== */
+const nxX=()=>cn().x||{},nxDo=f=>{fl();const n=cn();n.x=n.x||{};f(n.x);n.u=Date.now();save();re()};
+let nxSel=0;
+const nxStart=k=>nxDo(x=>{x[k]=k=='tl'?[]:k=='mm'?[{id:uid(),p:0,t:cn().t||'main idea'}]:{inc:0,rows:[]}});
+const nxRemove=k=>{if(confirm('remove this from the note?'))nxDo(x=>delete x[k])};
+const nxHead=(k,t)=>`<div class='row'><h3 style='flex:1;margin:0'>${t}</h3><button class='x' onclick="nxRemove('${k}')" aria-label='remove'>×</button></div>`;
+/* timeline: dated events sort themselves */
+const nxEv=(id,k,v)=>nxDo(x=>{x.tl.find(a=>a.id==id)[k]=v});
+const nxTl=a=>`<div class='card nx'>${nxHead('tl','⏳ timeline')}${[...a].sort((p,q)=>(p.d||'9999').localeCompare(q.d||'9999')).map(v=>`<div class='nxtl row'><input type='date' value='${e(v.d)}' style='flex:0' onchange="nxEv(${v.id},'d',this.value)"><input value="${e(v.t)}" placeholder='what happens' onchange="nxEv(${v.id},'t',this.value)"><button class='x' onclick="nxDo(x=>x.tl=x.tl.filter(a=>a.id!=${v.id}))">×</button></div>`).join('')}<button class='btn' onclick="nxDo(x=>x.tl.push({id:uid(),d:'',t:''}))">+ event</button></div>`;
+/* mind map: tap a bubble, then add, rename or delete */
+const nxAsk=(q,v)=>(prompt(q,v||'')||'').trim();
+const nxAdd=()=>{const t=nxAsk('new idea');if(t)nxDo(x=>x.mm.push({id:uid(),p:nxSel||x.mm[0].id,t}))};
+const nxName=()=>{const m=nxX().mm,id=nxSel||m[0].id,t=nxAsk('rename',m.find(a=>a.id==id).t);if(t)nxDo(x=>{x.mm.find(a=>a.id==id).t=t})};
+const nxCut=()=>{const m=nxX().mm;if(!nxSel||nxSel==m[0].id)return alert('tap a branch first (the middle idea stays)');if(!confirm('delete this idea and its branches?'))return;const gone=new Set([nxSel]);let n;do{n=gone.size;m.forEach(a=>{if(gone.has(a.p))gone.add(a.id)})}while(gone.size>n);nxSel=0;nxDo(x=>x.mm=x.mm.filter(a=>!gone.has(a.id)))};
+const nxMap=m=>{let row=0,deep=0;const at={},walk=(a,d)=>{deep=Math.max(deep,d);const k=m.filter(c=>c.p==a.id),ys=k.map(c=>walk(c,d+1));return (at[a.id]={x:10+d*170,y:ys.length?(ys[0]+ys[ys.length-1])/2:30+54*row++}).y};walk(m[0],0);
+ const W=deep*170+170,H=Math.max(1,row)*54+10,shown=m.filter(a=>at[a.id]);
+ return `<div class='card nx'>${nxHead('mm','🧠 mind map')}<div class='nxmap'><svg width='${W}' height='${H}'>${shown.filter(a=>at[a.p]).map(a=>{const p=at[a.p],c=at[a.id];return `<path d='M${p.x+140} ${p.y}C${p.x+155} ${p.y} ${c.x-15} ${c.y} ${c.x} ${c.y}' fill='none' stroke='var(--rose,#d98fa0)' stroke-width='2'/>`}).join('')}${shown.map(a=>{const q=at[a.id];return `<g onclick='nxSel=${a.id};fl();re()'><title>${e(a.t)}</title><rect x='${q.x}' y='${q.y-19}' width='140' height='38' rx='19' fill='var(--pink,#f8e4e8)' stroke='${nxSel==a.id?'var(--rose,#d98fa0)':'none'}' stroke-width='3'/><text x='${q.x+70}' y='${q.y+5}' text-anchor='middle' font-size='14' fill='currentColor'>${e(a.t.length>18?a.t.slice(0,17)+'…':a.t)}</text></g>`}).join('')}</svg></div><div class='row'><button class='btn' onclick='nxAdd()'>+ branch</button><button class='btn ghost' onclick='nxName()'>rename</button><button class='btn ghost' onclick='nxCut()'>delete</button></div></div>`};
+/* budget */
+const nxB=(id,k,v)=>nxDo(x=>{x.bg.rows.find(a=>a.id==id)[k]=v});
+const nxBud=b=>{const sum=k=>b.rows.reduce((n,r)=>n+(+r[k]||0),0),$$=v=>(v<0?'-':'')+e(S.ex.cur||'$')+Math.abs(v).toFixed(2);
+ return `<div class='card nx'>${nxHead('bg','💸 budget')}<label class='soft'>money available <input type='number' inputmode='decimal' value='${b.inc||''}' onchange='nxDo(x=>x.bg.inc=+this.value)'></label>${b.rows.map(r=>`<div class='row'><input value="${e(r.n)}" placeholder='item' onchange="nxB(${r.id},'n',this.value)">${['p','a'].map(k=>`<input type='number' inputmode='decimal' value='${r[k]??''}' placeholder='${k=='p'?'planned':'spent'}' style='width:90px;flex:0 0 90px' onchange="nxB(${r.id},'${k}',this.value)">`).join('')}<button class='x' onclick="nxDo(x=>x.bg.rows=x.bg.rows.filter(a=>a.id!=${r.id}))">×</button></div>`).join('')}<button class='btn' onclick="nxDo(x=>x.bg.rows.push({id:uid(),n:'',p:'',a:''}))">+ item</button><p>planned ${$$(sum('p'))} · spent ${$$(sum('a'))}<br><b>left after spending: ${$$((+b.inc||0)-sum('a'))}</b><br><span class='soft'>not yet planned: ${$$((+b.inc||0)-sum('p'))}</span></p></div>`};
+const nxNotes=P.notes;P.notes=()=>{const h=nxNotes(),n=cn();if(!n||nview!='doc')return h;const x=n.x||{};
+ return h+`<div class='pad'><div class='row'>${[['tl','⏳ add timeline'],['mm','🧠 add mind map'],['bg','💸 add budget']].filter(a=>!x[a[0]]).map(a=>`<button class='btn ghost' onclick="nxStart('${a[0]}')">${a[1]}</button>`).join('')}</div>${x.tl?nxTl(x.tl):''}${x.mm?nxMap(x.mm):''}${x.bg?nxBud(x.bg):''}</div>`};
+if(pg=='notes')re();
 </script>
 </body></html>
