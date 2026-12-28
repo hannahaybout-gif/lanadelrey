@@ -2959,7 +2959,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v21 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v22 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3134,7 +3134,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=21;
+const VER=22;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3651,6 +3651,15 @@ const nxNotes=P.notes;P.notes=()=>{nmig();const n=cn()||S.notes[0];if(n)nxOld(n)
  return h.replace('<div class="ncanvas">',bar+'<div class="ncanvas">')};
 if(pg=='notes')re();nxPaint();
 </script>
+<style>
+.hubbox{border:2px solid var(--line,#e6cdd3);border-radius:16px;padding:10px 12px;margin:10px 0}
+.hubin{border-color:var(--rose,#d98fa0)}
+.hublab{font-weight:800;font-size:13px;letter-spacing:.04em;margin:0 0 8px;opacity:.75;align-items:center}
+.hubbox .tabs{margin:0;flex-wrap:wrap;gap:6px}
+.hubpick .btn{border-radius:8px}
+.hubline{display:flex;align-items:center;gap:10px;margin:18px 0 4px;font-weight:800;font-size:17px;text-align:center}
+.hubline::before,.hubline::after{content:'';flex:1;border-top:3px solid var(--rose,#d98fa0);min-width:20px}
+</style>
 <script>
 /* ===== add-on: linked things open live inside the hub ===== */
 let hubApplied='',hubVid=0,hubUrl='';
@@ -3674,13 +3683,15 @@ const hubShow=key=>{const[k,id]=key.split(':');
 const hubItems=h=>(h.items||[]).filter(key=>{const[k,id]=key.split(':');return hub_PIN[k]&&hub_PIN[k].all().some(x=>x.id==id)});
 hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub(),key=hub_pinT+':'+v;h.items=h.items||[];if(!h.items.includes(key))h.items.push(key);hubT=key;save();re()};
 P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
- let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='tabs'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
- if(!h)return out+'</div>';
+ let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='hubbox'><div class='hublab'>1 · pick a hub</div><div class='tabs hubpick'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
+ if(!h)return out+'</div></div>';
+ out=out.replace(/<\/div>$/,'</div></div>');
  const items=hubItems(h),all=[...h.p,...items];if(!all.includes(hubT))hubT=all[0]||'';
  const name=key=>{if(!key.includes(':'))return lab(key).join(' ');const[k,id]=key.split(':');return hub_PIN[k].n.split(' ')[0]+' '+e(short(hub_PIN[k].lab(hub_PIN[k].all().find(x=>x.id==id))).slice(0,28))};
  if(hubE||!all.length)out+=`<div class='card'><input value="${e(h.n)}" onchange="hub().n=this.value;save();re()"><p class='soft'>tap the sections that belong here</p><div class='tabs'>${Object.keys(DEF).filter(k=>!['hub','home','custom'].includes(k)).map(k=>btn(h.p.includes(k),`hubTg('${k}')`,lab(k).join(' '))).join('')}</div>${btn(0,'hubDel()','delete hub')}</div>`+hub_pinCard();
- out+=`<div class='tabs'>${all.map(k=>btn(k==hubT,`hubT='${k}';hubApplied='';re()`,name(k))).join('')}${btn(hubE,'hubE=hubE?0:1;re()',hubE?'done':'✎ link things')}</div></div>`;
+ out+=`<div class='hubbox hubin'><div class='row hublab'><span style='flex:1'>2 · inside “${e(h.n)}”</span>${btn(hubE,'hubE=hubE?0:1;re()',hubE?'done':'✎ edit hub')}</div><div class='tabs'>${all.map(k=>btn(k==hubT,`hubT='${k}';hubApplied='';re()`,name(k))).join('')}${all.length?'':"<span class='soft'>nothing here yet, add something above</span>"}</div></div></div>`;
  if(!hubT)return out;
+ out+=`<div class='pad' style='padding-top:0;padding-bottom:0'><div class='hubline'><span>${name(hubT)}</span></div></div>`;
  return out+(hubT.includes(':')?hubShow(hubT):P[hubT]?P[hubT]():'')};
 if(pg=='hub')re();
 </script>
