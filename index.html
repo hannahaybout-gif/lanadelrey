@@ -2452,9 +2452,23 @@ const dcs=(k,v)=>{(S.deco=S.deco||{})[k]=v;save();applyTheme();re()};
 const decoCard=()=>{const D=S.deco||{},o=(k,l,a)=>`<label class='soft'>${l} <select onchange='dcs("${k}",this.value)'>${a.map(([v,n])=>`<option value='${v}' ${(D[k]||a[0][0])==v?'selected':''}>${n}</option>`).join('')}</select></label>`;
  return `<div class='card' style='margin-top:16px'><h3>🎀 decorate</h3><div class='grid' style='gap:10px'>${o('bg','background',[['none','plain'],['dots','dots'],['grid','grid'],['emoji','emoji pattern']])}<label class='soft'>pattern emoji <input value="${e(D.em||'🎀')}" style='width:80px' onchange='dcs("em",this.value)'></label>${o('nav','menu style',[['pill','pills'],['line','underline'],['plain','plain']])}${o('sh','card shadows',[['off','none'],['on','soft shadow']])}${o('cw','page width',[['wide','wide'],['narrow','narrow and tidy']])}<label class='soft'>emoji strip on dashboard <input value="${e(D.strip||'')}" placeholder='🎀 ✨ 🌸' onchange='dcs("strip",this.value)'></label><label class='soft'>cover height<input type='range' min='60' max='220' value='${D.ch??110}' onchange='dcs("ch",+this.value)'></label><label class='soft'>page color <input type='color' value='${(S.th&&S.th.bg)||"#fffafa"}' onchange='S.th=Object.assign({},S.th,{bg:this.value});save();applyTheme()'></label><label class='soft'>card color <input type='color' value='${(S.th&&S.th.card)||"#ffffff"}' onchange='S.th=Object.assign({},S.th,{card:this.value});save();applyTheme()'></label></div><div class='row'><button class='btn ghost' onclick='S.th={a:(S.th||{}).a};save();applyTheme();re()'>reset page and card colors</button></div></div>`};
 const _pc=P.custom;P.custom=()=>_pc().replace("<div class='card' style='margin-top:16px'><h3>pages</h3>",decoCard()+"<div class='card' style='margin-top:16px'><h3>pages</h3>");
+/* ===== add-on: resize dashboard cards ===== */
+const wdW=w=>w.cw||(w.w?2:1),wdM=w=>w.cw==1?1:2;
+const wdGet=id=>S.hw.find(w=>w.id==id);
+const wdSet=(id,k,v)=>{const w=wdGet(id);if(v)w[k]=v;else delete w[k];save();re()};
+const wdBar=w=>{const phone=innerWidth<=760,cur=phone?wdM(w):wdW(w);return `<div class='row' style='flex-wrap:wrap;gap:4px'>${(phone?[[1,'half'],[2,'full']]:[[1,'small'],[2,'medium'],[3,'large'],[4,'full']]).map(([n,l])=>`<button class='btn ${cur==n?'':'ghost'}' onclick="wdSet('${w.id}','cw',${phone&&n==2?4:n})">${l}</button>`).join('')}${w.h?`<button class='btn ghost' onclick="wdSet('${w.id}','h',0)">fit height</button>`:''}</div>`};
+/* drag the corner: width snaps to columns, height to 20px steps */
+document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.target.closest('.rz');if(!h)return;ev.preventDefault();ev.stopPropagation();h.setPointerCapture(ev.pointerId);
+ const card=h.closest('.wcard'),grid=card.parentElement,body=card.querySelector('.wbody'),w=wdGet(card.dataset.id),phone=innerWidth<=760,cols=phone?2:4,gap=phone?10:16,col=(grid.clientWidth-gap*(cols-1))/cols,r=card.getBoundingClientRect(),x0=ev.clientX,y0=ev.clientY,h0=body.offsetHeight;
+ let n=phone?wdM(w):wdW(w),ht=w.h||0;
+ const mv=e2=>{n=Math.max(1,Math.min(cols,Math.round((r.width+e2.clientX-x0+gap)/(col+gap))));card.style.setProperty(phone?'--m':'--w',n);
+  if(Math.abs(e2.clientY-y0)>12){ht=Math.max(100,Math.round((h0+e2.clientY-y0)/20)*20);body.style.height=ht+'px';body.classList.add('tall')}};
+ const up=e2=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+  if(n!=(phone?wdM(w):wdW(w)))w.cw=phone&&n==2?4:n;if(ht)w.h=ht;save();re()};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)},true);
 const tidy=()=>{S.hw.forEach(w=>w.on=['today','todo','habits','upcoming','trk'].includes(w.id)?1:0);save();re()};
 P.home=()=>{const h=new Date().getHours(),g=h<12?'good morning':h<18?'good afternoon':'good evening',D=S.deco||{},ws=S.hw.filter(w=>WGS[w.id]&&(hedit||w.on));
- return `<div class="cover ${S.cover?'img':''}" style="height:${D.ch??110}px;${S.cover?`background-image:url(${S.cover})`:''}" onclick="pickImg('cover',1400)" title="tap to change cover"></div><div class="pad" style="padding-top:0"><div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap"><div class="avatar" style="width:84px;height:84px;margin:-42px 0 0;font-size:34px;${S.avatar?`background-image:url(${S.avatar})`:''}" onclick="pickImg('avatar',300,'image/png')">${S.avatar?'':'🎀'}</div><div style="flex:1;min-width:200px;padding-top:8px"><div class="soft">${g} ♡ ${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</div><h1 style="font-size:34px" contenteditable="true" onblur="S.title=this.textContent;save()">${e(S.title)}</h1></div><button class="btn ghost" onclick="hedit=!hedit;re()">${hedit?'done ✓':'✎ arrange'}</button></div>${D.strip?`<div style="font-size:22px;letter-spacing:6px;margin:10px 0 0">${e(D.strip)}</div>`:''}<div class="quote" style="font-size:19px;padding:6px 14px" contenteditable="true" onblur="S.quote=this.textContent;save()">${e(S.quote)}</div>${hedit?`<div class="row" style="flex-wrap:wrap"><span class="soft">drag ⠿ to move, make wide or narrow, hide what you don’t need</span><button class="btn ghost" onclick="tidy()">✨ tidy up</button></div>`:''}<div class="${hedit?'grid sortable':'dcols'}" data-g="1" data-k="hw">${ws.map(w=>`<div class='wcard sit' data-id='${w.id}' style='${hedit&&w.w?'grid-column:span 2':''}'>${hedit?`<div class='row'>${DH}<b style='flex:1'>${WGS[w.id][0]}</b><button class='btn ghost' onclick='hw("${w.id}","w")'>${w.w?'narrow':'wide'}</button><button class='btn ghost' onclick='hw("${w.id}","on")'>${w.on?'hide':'show'}</button></div>`:''}<div style='${w.on?'':'opacity:.4'}'>${WGS[w.id][1]()}</div></div>`).join('')}</div></div>`};
+ return `<div class="cover ${S.cover?'img':''}" style="height:${D.ch??110}px;${S.cover?`background-image:url(${S.cover})`:''}" onclick="pickImg('cover',1400)" title="tap to change cover"></div><div class="pad" style="padding-top:0"><div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap"><div class="avatar" style="width:84px;height:84px;margin:-42px 0 0;font-size:34px;${S.avatar?`background-image:url(${S.avatar})`:''}" onclick="pickImg('avatar',300,'image/png')">${S.avatar?'':'🎀'}</div><div style="flex:1;min-width:200px;padding-top:8px"><div class="soft">${g} ♡ ${new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'})}</div><h1 style="font-size:34px" contenteditable="true" onblur="S.title=this.textContent;save()">${e(S.title)}</h1></div><button class="btn ghost" onclick="hedit=!hedit;re()">${hedit?'done ✓':'✎ arrange'}</button></div>${D.strip?`<div style="font-size:22px;letter-spacing:6px;margin:10px 0 0">${e(D.strip)}</div>`:''}<div class="quote" style="font-size:19px;padding:6px 14px" contenteditable="true" onblur="S.quote=this.textContent;save()">${e(S.quote)}</div>${hedit?`<div class="row" style="flex-wrap:wrap"><span class="soft">drag ⠿ to move, drag ◢ to resize, or tap a size</span><button class="btn ghost" onclick="tidy()">✨ tidy up</button></div>`:''}<div class="wgrid ${hedit?'sortable':''}" data-g="1" data-k="hw">${ws.map(w=>`<div class='wcard sit' data-id='${w.id}' style='--w:${wdW(w)};--m:${wdM(w)}'>${hedit?`<div class='row'>${DH}<b style='flex:1'>${WGS[w.id][0]}</b><button class='btn ghost' onclick='hw("${w.id}","on")'>${w.on?'hide':'show'}</button></div>${wdBar(w)}`:''}<div class='wbody ${w.h?'tall':''}' style='${w.h?`height:${w.h}px;`:''}${w.on?'':'opacity:.4'}'>${WGS[w.id][1]()}</div>${hedit?"<span class='rz' aria-label='resize'>◢</span>":''}</div>`).join('')}</div></div>`};
 /* ===== one sync layer: runs on every save() ===== */
 S.sync=Object.assign({on:1},S.sync);
 function syncAll(){
@@ -2959,7 +2973,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v22 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v24 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3134,7 +3148,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=22;
+const VER=24;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3729,4 +3743,65 @@ hub_PIN.wishlist={n:'🛍 wishlist',all:()=>S.wlists,lab:l=>l.n,info:l=>`${S.wis
 HUBGO.wishlist=['wish',id=>{wl=+id}];
 if(pg=='wish'||pg=='hub')re();
 </script>
+<style>
+.item,.sit,.hubbox .btn,[data-hold]{-webkit-touch-callout:none}
+.held{outline:3px solid var(--rose,#d98fa0);outline-offset:2px;opacity:.85;position:relative;z-index:50;user-select:none;-webkit-user-select:none}
+.dropat{outline:3px dashed var(--rose,#d98fa0)}
+#hmenu{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.3);display:flex;align-items:flex-end;justify-content:center}
+#hmenu>div{background:#fff;color:#3a3a3a;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));width:100%;max-width:420px}
+#hmenu button{display:block;width:100%;padding:13px;margin:6px 0;border:0;border-radius:12px;background:#f8e4e8;color:#3a3a3a;font:700 16px inherit}
+</style>
+<script>
+/* ===== add-on: press and hold to edit, delete or drag ===== */
+/* what was held: its neighbours, their ids, how to save a new order, and how to edit or delete it */
+const hdTarget=t=>{
+ if(t.closest('input,select,textarea,video,svg,canvas,#ed,#npe,#hmenu,.dh,.rz,[contenteditable]:not([contenteditable=false])'))return;
+ const tab=t.closest('button[onclick]'),oc=tab?tab.getAttribute('onclick'):'';let m;
+ const tabs=(rx,get,apply,edit,del)=>{const els=[...tab.parentElement.children].filter(b=>rx.test(b.getAttribute('onclick')||''));return {el:tab,els,ids:els.map(b=>get(b.getAttribute('onclick').match(rx)[1])),id:get(oc.match(rx)[1]),apply,edit,del}};
+ const inOrder=(a,ids,key)=>{const s=new Set(ids),o=ids.map(i=>a.find(x=>key(x)==i));let j=0;a.forEach((x,i)=>{if(s.has(key(x)))a[i]=o[j++]})};
+ if(tab&&(m=oc.match(/^hubI=(\d+);/))){const id=m[1];return tabs(/^hubI=(\d+);/,String,ids=>inOrder(S.hubs,ids,x=>String(x.id)),()=>{const h=S.hubs.find(x=>x.id==id),n=(prompt('rename hub',h.n)||'').trim();if(n){h.n=n;save();re()}},()=>{hubI=+id;hubDel()})}
+ if(tab&&(m=oc.match(/^hubT='([^']+)';/))){const k=m[1],pin=k.includes(':');const r=tabs(/^hubT='([^']+)';/,String,ids=>{const h=hub();inOrder(h.p,ids.filter(i=>!i.includes(':')),String);inOrder(h.items||[],ids.filter(i=>i.includes(':')),String)},null,()=>{if(confirm('remove this from the hub? the thing itself stays.'))pin?hub_pinDel(k):hubTg(k)});
+  r.els=r.els.filter((b,i)=>r.ids[i].includes(':')==pin);r.ids=r.ids.filter(i=>i.includes(':')==pin);return r}
+ if(tab&&(m=oc.match(/^wl=(\d+);/))&&+m[1]){const id=+m[1];return tabs(/^wl=([1-9]\d*);/,Number,ids=>inOrder(S.wlists,ids,x=>x.id),()=>{wl=id;wlName()},()=>{wl=id;wlDel()})}
+ const el=t.closest('.sit,.item');if(!el)return;
+ const c=el.parentElement,k=el.classList.contains('sit')&&c.dataset.k,els=k?[...c.children].filter(x=>x.classList.contains('sit')):[];
+ const field=el.querySelector('input:not([type=checkbox]):not([type=hidden]),textarea,[contenteditable],select');
+ const btns=[...el.querySelectorAll('button[onclick]')],code=b=>b.getAttribute('onclick');
+ const x=btns.find(b=>/\brm\(|Del(?!ay)\w*\(|\.filter\(|\.splice\(/.test(code(b)))||btns.find(b=>b.classList.contains('x')&&!/Unlink/.test(code(b)));
+ return {el,els,ids:els.map(e2=>e2.dataset.id),id:el.dataset.id,grid:c.dataset.g,
+  apply:k&&(ids=>{if(k=='@nav')S.order=ids;else{const a=getP(k);if(a)inOrder(a,ids,v=>String(v.id))}}),
+  edit:field&&(()=>{field.scrollIntoView({block:'center'});field.focus()}),
+  del:x&&(()=>{const c2=code(x);if(!/\brm\(|\.filter\(|\.splice\(/.test(c2)||/confirm\(/.test(c2)||confirm('delete this?'))x.click()})}};
+const hdSave=(h,ids)=>{h.apply(ids);save();nav();re()};
+const hdStep=(h,d)=>{const ids=[...h.ids],i=ids.indexOf(h.id),j=i+d;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];hdSave(h,ids)};
+const hdMenu=h=>{const m=document.createElement('div');m.id='hmenu';const box=document.createElement('div');m.appendChild(box);
+ const can=h.apply&&h.ids.length>1;
+ [h.edit&&['✎ edit',h.edit],can&&['↑ move earlier',()=>hdStep(h,-1)],can&&['↓ move later',()=>hdStep(h,1)],h.del&&['🗑 delete',h.del],['cancel',()=>{}]].filter(Boolean).forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.remove();f()};box.appendChild(b)});
+ m.onclick=v=>{if(v.target==m)m.remove()};document.body.appendChild(m)};
+let hd=null,hdEat=0;
+const hdEnd=()=>{if(!hd)return;clearTimeout(hd.tm);hd.h.el.classList.remove('held');hd.h.el.style.transform='';if(hd.over)hd.over.classList.remove('dropat');hd=null};
+document.addEventListener('pointerdown',v=>{hdEnd();hdEat=0;if(v.button||!v.target.closest)return;const h=hdTarget(v.target);if(!h||!(h.edit||h.del||(h.apply&&h.ids.length>1)))return;
+ hd={h,x:v.clientX,y:v.clientY,on:0,moved:0,over:null,tm:setTimeout(()=>{hd.on=1;h.el.classList.add('held');navigator.vibrate&&navigator.vibrate(20)},500)}},true);
+document.addEventListener('pointermove',v=>{if(!hd)return;const dx=v.clientX-hd.x,dy=v.clientY-hd.y,far=Math.hypot(dx,dy)>10;
+ if(!hd.on){if(far)hdEnd();return}
+ if(far)hd.moved=1;if(!hd.moved||!hd.h.apply)return;hd.h.el.style.transform=`translate(${dx}px,${dy}px)`;
+ const t=document.elementsFromPoint(v.clientX,v.clientY).map(n=>hd.h.els.find(e2=>e2!==hd.h.el&&(e2===n||e2.contains(n)))).find(Boolean);
+ if(hd.over)hd.over.classList.remove('dropat');hd.over=t||null;if(t)t.classList.add('dropat');
+ if(v.clientY<70)scrollBy(0,-12);else if(v.clientY>innerHeight-90)scrollBy(0,12)},true);
+document.addEventListener('pointerup',v=>{if(!hd)return;const{h,on,moved,over}=hd;hdEnd();if(!on)return;hdEat=Date.now();
+ if(!moved)return hdMenu(h);
+ if(over){const to=h.ids[h.els.indexOf(over)],from=h.ids.indexOf(h.id),at=h.ids.indexOf(to),ids=h.ids.filter(i=>i!==h.id);ids.splice(ids.indexOf(to)+(at>from?1:0),0,h.id);hdSave(h,ids)}},true);
+document.addEventListener('pointercancel',hdEnd,true);
+document.addEventListener('touchmove',v=>{if(hd&&hd.on)v.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',v=>{if(hd)v.preventDefault()},true);
+/* the finger lifting after a hold must not also count as a tap */
+document.addEventListener('click',v=>{if(hdEat&&Date.now()-hdEat<500&&!v.target.closest('#hmenu')){v.preventDefault();v.stopPropagation();hdEat=0}},true);
+</script>
+<style>
+.wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.wgrid>.wcard{grid-column:span var(--w,1)!important;min-width:0;position:relative}
+.wbody.tall{overflow:auto}.wbody.tall>.card{min-height:100%;box-sizing:border-box}
+.rz{position:absolute;right:-4px;bottom:-4px;width:38px;height:38px;border-radius:50%;background:var(--rose,#d98fa0);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:nwse-resize;touch-action:none;z-index:5;user-select:none;-webkit-user-select:none}
+@media (max-width:760px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wgrid>.wcard{grid-column:span var(--m,2)!important}}
+</style>
 </body></html>
