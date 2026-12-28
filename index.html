@@ -2949,7 +2949,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v17 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs you upload, playlists and likes sync too. leave the app open while songs upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v18 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3082,11 +3082,11 @@ const fetchBig=async id=>{const r=await fetch(D+'/files/'+id+'?alt=media',{heade
 const say=t=>{chip.textContent=t;chip.style.display='block'};
 const songSync=async()=>{
  if(sBusy||!linked()||!tokOk())return;
- const songs=(S.songs||[]).filter(x=>!x.u),sig=songs.map(x=>x.id+':'+(x.art||0)).join()+'|'+(meta.ad||[]).join();
+ const songs=(S.songs||[]).filter(x=>!x.u),sig=songs.map(x=>x.id+':'+(x.art||0)).join()+'|'+(meta.ad||[]).join()+'|'+(S.vids||[]).map(v=>v.id).join();
  if(sig===sSig&&Date.now()-sAt<120000)return;
  sBusy=1;let bad=0,got=0;
  try{const by={};(await list()).forEach(f=>by[f.name]=f);
-  for(const id of (meta.ad||[]).slice()){try{for(const n of ['au-'+id,'ar-'+id])if(by[n])await api(D+'/files/'+by[n].id,{method:'DELETE'});meta.ad=meta.ad.filter(x=>x!==id);sm()}catch(x){bad=1}}
+  for(const id of (meta.ad||[]).slice()){try{for(const n of String(id)[0]==='v'?['vi-'+String(id).slice(1)]:['au-'+id,'ar-'+id])if(by[n])await api(D+'/files/'+by[n].id,{method:'DELETE'});meta.ad=meta.ad.filter(x=>x!==id);sm()}catch(x){bad=1}}
   let i=0;for(const x of songs){i++;
    for(const [local,remote] of [[String(x.id),'au-'+x.id],['art'+x.id,'ar-'+x.id]]){try{
     const k=local.startsWith('art')?local:x.id,has=await idbGet(k),f=by[remote];
@@ -3094,12 +3094,16 @@ const songSync=async()=>{
     else if(!has&&f){say('☁ downloading song '+i+' of '+songs.length);await idbSet(k,await fetchBig(f.id));got=1}
    }catch(e){bad=1;logit('song "'+x.n+'": '+String(e&&e.message||e).slice(0,100))}}
   }
+  const vids=S.vids||[];let j=0;
+  for(const v of vids){j++;if(by['vi-'+v.id])continue;try{const f=await vxTx('readonly',o=>o.get(v.id));if(f){say('☁ uploading video '+j+' of '+vids.length);await sendBig('vi-'+v.id,f)}}catch(e){bad=1;logit('video "'+v.n+'": '+String(e&&e.message||e).slice(0,100))}}
   if(!bad){sSig=sig;sAt=Date.now()}
  }catch(e){bad=1;logit('songs: '+String(e&&e.message||e).slice(0,120))}
- finally{sBusy=0;if(st==='ok'){setSt('ok');if(bad)say('☁ some songs didn’t sync, will retry')}}
+ finally{sBusy=0;if(st==='ok'){setSt('ok');if(bad)say('☁ some files didn’t sync, will retry')}}
  if(got){for(const x of songs)if(x.art&&!ART[x.id]){const b=await idbGet('art'+x.id);if(b)ART[x.id]=URL.createObjectURL(b)}if(pg==='music')re()}
 };
 window.cloudSong=async id=>{if(!linked()||!tokOk())return;try{const f=(await list()).find(f=>f.name==='au-'+id);if(!f)return;const b=await fetchBig(f.id);await idbSet(id,b);return b}catch(x){console.error(x)}};
+window.cloudVideo=async id=>{if(!linked()||!tokOk())return;try{const f=(await list()).find(f=>f.name==='vi-'+id);if(!f)return;const b=await fetchBig(f.id);try{await vxTx('readwrite',o=>o.put(b,id));vxScan()}catch(x){console.error(x)}return b}catch(x){console.error(x)}};
+window.cloudLinked=linked;
 window.cloudSongDel=id=>{if(!linked())return;meta.ad=(meta.ad||[]).concat([id]);sm()};
 
 /* ---- things the page can call ---- */
@@ -3120,7 +3124,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=17;
+const VER=18;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3372,16 +3376,17 @@ const vxAdd=async files=>{const show=val('vxs'),sea=+val('vxn')||1;let fail=0;
   if(nu)v={id:uid(),file:f.name,n,show:show||'my videos',season:m?+m[1]:sea,ep:m?+m[2]:S.vids.filter(x=>x.show==(show||'my videos')&&x.season==sea).length+1};
   try{await vxTx('readwrite',s=>s.put(f,v.id));if(nu)S.vids.push(v)}catch(x){fail++}}
  save();await vxScan();if(fail)alert(fail+' file(s) didn’t fit. this device may be low on space.')};
-const vxLoad=async()=>{const v=vxQ[vxI],f=await vxTx('readonly',s=>s.get(v));const o=$('#vxo');if(!o)return;const m=S.vids.find(x=>x.id==v)||{n:''};o.querySelector('b').textContent=m.n;
- if(!f){o.querySelector('b').textContent=m.n+' (file isn’t on this device)';return}const p=o.querySelector('video');URL.revokeObjectURL(vxUrl);vxUrl=URL.createObjectURL(f);p.src=vxUrl;p.play().catch(()=>{})};
+const vxLoad=async()=>{const v=vxQ[vxI];let f=await vxTx('readonly',s=>s.get(v));const o=$('#vxo');if(!o)return;const m=S.vids.find(x=>x.id==v)||{n:''};o.querySelector('b').textContent=m.n;
+ if(!f&&window.cloudVideo){const p=o.querySelector('video');p.pause();p.removeAttribute('src');p.load();o.querySelector('b').textContent='downloading '+m.n+'… this can take a while';f=await cloudVideo(v);if(!o.isConnected||vxQ[vxI]!==v)return;o.querySelector('b').textContent=m.n}
+ if(!f){o.querySelector('b').textContent=m.n+' (couldn’t download it. tap the ☁ sync button, or check it finished uploading)';return}const p=o.querySelector('video');URL.revokeObjectURL(vxUrl);vxUrl=URL.createObjectURL(f);p.src=vxUrl;p.play().catch(()=>{})};
 const vxStep=d=>{if(vxQ[vxI+d]!=null){vxI+=d;vxLoad()}};
 const vxClose=()=>{$('#vxo').remove();URL.revokeObjectURL(vxUrl)};
-const vxPlay=(ids,i=0)=>{vxQ=ids.filter(id=>vxHave.includes(id));if(!vxQ.length)return alert('those files aren’t on this device yet ♡');vxI=Math.max(0,vxQ.indexOf(ids[i]));$('#vxo')?.remove();
+const vxPlay=(ids,i=0)=>{vxQ=ids.filter(id=>vxHave.includes(id)||(window.cloudLinked&&cloudLinked()));if(!vxQ.length)return alert('those files aren’t on this device yet ♡');vxI=Math.max(0,vxQ.indexOf(ids[i]));$('#vxo')?.remove();
  const o=document.createElement('div');o.id='vxo';o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 8px env(safe-area-inset-bottom,0px)';
  o.innerHTML=`<b style='padding:10px'></b><video controls playsinline style='flex:1;min-height:0;width:100%'></video><div class='row' style='justify-content:center;padding:10px'><button class='btn' onclick='vxStep(-1)'>previous</button><button class='btn' onclick='vxClose()'>close</button><button class='btn' onclick='vxStep(1)'>next</button></div>`;
  o.querySelector('video').onended=()=>vxStep(1);document.body.appendChild(o);vxLoad()};
 const vxEdit=(id,k,label)=>{const v=S.vids.find(x=>x.id==id),a=prompt(label,v[k]);if(a===null||!a.trim())return;v[k]=k=='season'||k=='ep'?+a||1:a.trim();save();re()};
-const vxDel=async id=>{if(!confirm('remove this video from the app?'))return;await vxTx('readwrite',s=>s.delete(id));S.vids=S.vids.filter(x=>x.id!=id);S.vpls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));save();vxScan()};
+const vxDel=async id=>{if(!confirm('remove this video from the app?'))return;await vxTx('readwrite',s=>s.delete(id));window.cloudSongDel&&cloudSongDel('v'+id);S.vids=S.vids.filter(x=>x.id!=id);S.vpls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));save();vxScan()};
 const vxToPl=(id,p)=>{if(!p)return;let l=S.vpls.find(x=>x.id==p);if(p=='new'){const n=prompt('playlist name?');if(!n)return re();l={id:uid(),n,ids:[]};S.vpls.push(l)}if(!l.ids.includes(id))l.ids.push(id);save();re()};
 const vxRmPl=id=>{if(confirm('delete this playlist? the videos stay.')){S.vpls=S.vpls.filter(x=>x.id!=id);save();re()}};
 const vxRow=v=>`<div class='item' style='flex-wrap:wrap'><span style='flex:1;min-width:150px'>${v.ep}. ${e(v.n)}${vxHave.includes(v.id)?'':"<br><small class='soft'>file not on this device</small>"}</span><button class='btn' onclick='vxPlay([${v.id}])'>▶</button><select style='width:auto' onchange='vxToPl(${v.id},this.value)'><option value=''>+ playlist</option>${S.vpls.map(p=>`<option value='${p.id}'>${e(p.n)}</option>`).join('')}<option value='new'>new playlist…</option></select>${[['n','name'],['season','season'],['ep','episode number'],['show','show name']].map(([k,l])=>`<button class='btn ghost' onclick="vxEdit(${v.id},'${k}','${l}')">${k=='n'?'✎':l.split(' ')[0]}</button>`).join('')}<button class='btn ghost' onclick='vxDel(${v.id})'>✕</button></div>`;
