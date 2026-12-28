@@ -1373,12 +1373,12 @@ WGS.pins=['pin board',()=>`<div class='card'><h3>📌 pins</h3><div id='pinw'>${
 const num=s=>parseFloat(String(s||'').replace(/[^0-9.]/g,''))||0;
 let wpend=null;
 const wPick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const r=await addImgFile(i.files[0],800);if(r){wpend=r;const p=$('#wprev');if(p)p.textContent='✓ photo ready'}};i.click()};
-const wAdd=()=>{const t=val('wt');if(!t)return;S.wish.push({id:uid(),t,p:val('wp'),u:val('wu'),pri:+val('wpri')||0,nt:val('wn'),d:0,...(wpend||{})});wpend=null;save();re()};
+let wAdd=()=>{const t=val('wt');if(!t)return;S.wish.push({id:uid(),t,p:val('wp'),u:val('wu'),pri:+val('wpri')||0,nt:val('wn'),d:0,...(wpend||{})});wpend=null;save();re()};
 const wImg=id=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const r=await addImgFile(i.files[0],800);if(r){const w=S.wish.find(x=>x.id==id);delete w.src;delete w.iid;Object.assign(w,r);save();re()}};i.click()};
 const wiset=(id,k,v)=>{S.wish.find(x=>x.id==id)[k]=v.trim();save()};
 const wPri=id=>{const w=S.wish.find(x=>x.id==id);w.pri=((w.pri||0)+1)%4;save();re()};
 const wBuy=id=>{const w=S.wish.find(x=>x.id==id);w.d=w.d?0:1;if(w.d&&num(w.p)>0&&confirm('log this as an expense?')){const c=S.ex.cats.find(c=>c.k=='out'&&/shop/i.test(c.n))||S.ex.cats.find(c=>c.k=='out');S.ex.tx.push({id:uid(),d:T,k:'out',amt:num(w.p),cat:c.id,nt:w.t})}save();re()};
-const wCard=w=>{const src=w.src||imUrl(w.iid);return `<div class='card wc sit ${w.d?'d':''}' data-id='${w.id}' style='padding:0'><div style='position:relative'>${src?`<img class='wi' src='${src}' onclick='wImg(${w.id})'>`:`<div class='wph' onclick='wImg(${w.id})'>🎁</div>`}<span class='dh pd'>⠿</span></div><div style='padding:10px 12px'><div contenteditable style='font-weight:700' onblur='wiset(${w.id},"t",this.textContent)'>${e(w.t)}</div><div class='row' style='margin:2px 0'><span contenteditable class='soft' onblur='wiset(${w.id},"p",this.textContent)'>${e(w.p||'')||'<i>price</i>'}</span><span style='flex:1'></span><span style='cursor:pointer;color:var(--rose)' onclick='wPri(${w.id})'>${'♥'.repeat(w.pri||0)||'♡'}</span></div><div class='soft' contenteditable onblur='wiset(${w.id},"nt",this.textContent)'>${e(w.nt||'')||'<i>add a note</i>'}</div><div class='row' style='flex-wrap:wrap'><button class='btn ${w.d?'':'ghost'}' onclick='wBuy(${w.id})'>${w.d?'bought ✓':'mark bought'}</button>${w.u?`<a class='btn ghost' href="${e(w.u)}" target='_blank' rel='noopener'>link ↗</a>`:''}<button class='x' onclick='rm("wish",${w.id})'>×</button></div></div></div>`};
+let wCard=w=>{const src=w.src||imUrl(w.iid);return `<div class='card wc sit ${w.d?'d':''}' data-id='${w.id}' style='padding:0'><div style='position:relative'>${src?`<img class='wi' src='${src}' onclick='wImg(${w.id})'>`:`<div class='wph' onclick='wImg(${w.id})'>🎁</div>`}<span class='dh pd'>⠿</span></div><div style='padding:10px 12px'><div contenteditable style='font-weight:700' onblur='wiset(${w.id},"t",this.textContent)'>${e(w.t)}</div><div class='row' style='margin:2px 0'><span contenteditable class='soft' onblur='wiset(${w.id},"p",this.textContent)'>${e(w.p||'')||'<i>price</i>'}</span><span style='flex:1'></span><span style='cursor:pointer;color:var(--rose)' onclick='wPri(${w.id})'>${'♥'.repeat(w.pri||0)||'♡'}</span></div><div class='soft' contenteditable onblur='wiset(${w.id},"nt",this.textContent)'>${e(w.nt||'')||'<i>add a note</i>'}</div><div class='row' style='flex-wrap:wrap'><button class='btn ${w.d?'':'ghost'}' onclick='wBuy(${w.id})'>${w.d?'bought ✓':'mark bought'}</button>${w.u?`<a class='btn ghost' href="${e(w.u)}" target='_blank' rel='noopener'>link ↗</a>`:''}<button class='x' onclick='rm("wish",${w.id})'>×</button></div></div></div>`};
 P.wish=()=>{const W=S.ws;let a=S.wish.filter(w=>W.show=='all'||(W.show=='bought'?w.d:!w.d));if(W.sort=='pri')a=[...a].sort((x,y)=>(y.pri||0)-(x.pri||0));else if(W.sort=='price')a=[...a].sort((x,y)=>num(x.p)-num(y.p));const drag=W.sort=='manual'&&W.show=='all',want=S.wish.filter(w=>!w.d).reduce((n,w)=>n+num(w.p),0);
  return `<div class='pad'><h2>wishlist 🛍</h2><div class='card'><div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='wPick()'>📷 photo</button><span class='soft' id='wprev'></span><input id='wt' placeholder='what do you want?' style='flex:2;min-width:150px'><input id='wp' placeholder='price' style='width:100px'><select id='wpri' style='width:auto'><option value='0'>♡ priority</option><option value='1'>♥</option><option value='2'>♥♥</option><option value='3'>♥♥♥</option></select></div><div class='row' style='flex-wrap:wrap'><input id='wu' placeholder='link (optional)' style='flex:1;min-width:150px'><input id='wn' placeholder='note' style='flex:1;min-width:150px'><button class='btn' onclick='wAdd()'>add</button></div></div><div class='row' style='flex-wrap:wrap;margin-top:12px'><span class='soft'>still wanted: <b>${S.ex.cur}${Math.round(want*100)/100}</b></span><span style='flex:1'></span>${[['all','all'],['wanted','wanted'],['bought','bought']].map(([v,l])=>`<button class='btn ${W.show==v?'':'ghost'}' onclick='S.ws.show="${v}";save();re()'>${l}</button>`).join('')}<select style='width:auto' onchange='S.ws.sort=this.value;save();re()'>${[['manual','my order'],['pri','priority'],['price','price']].map(([v,l])=>`<option value='${v}' ${W.sort==v?'selected':''}>${l}</option>`).join('')}</select><label class='soft'>columns <input type='range' min='1' max='5' value='${W.cols}' style='width:90px' onchange='S.ws.cols=+this.value;save();re()'></label></div><div class='sortable' ${drag?`data-k='wish'`:''} data-g='1' style='display:grid;grid-template-columns:repeat(${W.cols},minmax(0,1fr));gap:14px;margin-top:12px'>${a.map(wCard).join('')||'<p class="soft">your wishlist is empty ♡</p>'}</div></div>`};
 /* ===== money ===== */
@@ -2959,7 +2959,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v20 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v21 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3134,7 +3134,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=20;
+const VER=21;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3683,5 +3683,39 @@ P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onc
  if(!hubT)return out;
  return out+(hubT.includes(':')?hubShow(hubT):P[hubT]?P[hubT]():'')};
 if(pg=='hub')re();
+</script>
+<script>
+/* ===== add-on: several wishlists ===== */
+S.wlists=S.wlists||[];
+let wl='all';
+const wlOf=w=>S.wlists.some(l=>l.id==w.l)?w.l:0;
+const wlIn=w=>wl==='all'||wlOf(w)==wl;
+const wlNew=()=>{const n=(prompt('name your new list')||'').trim();if(!n)return;const id=uid();S.wlists.push({id,n});wl=id;save();re()};
+const wlName=()=>{const l=S.wlists.find(x=>x.id==wl),n=(prompt('rename list',l.n)||'').trim();if(n){l.n=n;save();re()}};
+const wlDel=()=>{if(!confirm('delete this list? its items move to unsorted.'))return;S.wish.forEach(w=>{if(w.l==wl)delete w.l});S.wlists=S.wlists.filter(x=>x.id!=wl);wl='all';save();re()};
+const wlShift=d=>{const i=S.wlists.findIndex(x=>x.id==wl),j=i+d;if(j<0||j>=S.wlists.length)return;[S.wlists[i],S.wlists[j]]=[S.wlists[j],S.wlists[i]];save();re()};
+/* move an item earlier or later within the list on screen */
+const wlMove=(id,d)=>{const a=S.wish.filter(wlIn),i=a.findIndex(w=>w.id==id),o=a[i+d];if(!o)return;const x=S.wish.indexOf(a[i]),y=S.wish.indexOf(o);[S.wish[x],S.wish[y]]=[S.wish[y],S.wish[x]];save();re()};
+const wlTo=(id,v)=>{const w=S.wish.find(x=>x.id==id);w.l=+v;save();re()};
+const wlUrl=t=>{t=(t||'').trim();return !t?'':/^https?:\/\//i.test(t)?t:'https://'+t};
+const wlLink=id=>{const u=wlUrl(prompt('paste a link'));if(!u)return;const w=S.wish.find(x=>x.id==id);if(!w.u)w.u=u;else w.ls=[...(w.ls||[]),u];save();re()};
+const wlUnlink=(id,i)=>{const w=S.wish.find(x=>x.id==id),a=[w.u,...(w.ls||[])].filter(Boolean);a.splice(i,1);w.u=a[0]||'';w.ls=a.slice(1);save();re()};
+const wlHost=u=>{try{return new URL(wlUrl(u)).hostname.replace('www.','')}catch(x){return 'link'}};
+const wlCard=wCard;
+wCard=w=>{const links=[w.u,...(w.ls||[])].filter(Boolean);
+ const extra=`<div class='row' style='flex-wrap:wrap'>${links.map((u,i)=>`<span><a class='btn ghost' href="${e(wlUrl(u))}" target='_blank' rel='noopener'>${e(wlHost(u))} ↗</a><button class='x' aria-label='remove link' onclick='wlUnlink(${w.id},${i})'>×</button></span>`).join('')}<button class='btn ghost' onclick='wlLink(${w.id})'>+ link</button></div><div class='row' style='flex-wrap:wrap'><select style='width:auto' onchange='wlTo(${w.id},this.value)'><option value='0'>unsorted</option>${S.wlists.map(l=>`<option value='${l.id}' ${wlOf(w)==l.id?'selected':''}>${e(l.n)}</option>`).join('')}</select>${S.ws.sort=='manual'?`<button class='btn ghost' onclick='wlMove(${w.id},-1)' aria-label='move earlier'>◀</button><button class='btn ghost' onclick='wlMove(${w.id},1)' aria-label='move later'>▶</button>`:''}</div>`;
+ const h=wlCard({...w,u:''});return h.replace(/<\/div><\/div>$/,()=>extra+'</div></div>')};
+const wlAdd=wAdd;
+wAdd=()=>{const n=S.wish.length,u=wlUrl(val('wu'));wlAdd();if(S.wish.length>n){const w=S.wish[S.wish.length-1];w.u=u;if(wl!=='all')w.l=wl;save();re()}};
+const wlPage=P.wish;
+P.wish=()=>{if(wl!=='all'&&wl!==0&&!S.wlists.some(l=>l.id==wl))wl='all';
+ const all=S.wish;let h;try{S.wish=all.filter(wlIn);h=wlPage()}finally{S.wish=all}
+ if(wl!=='all')h=h.replace("data-k='wish'",'');
+ const tab=(v,n)=>`<button class='btn ${wl===v?'':'ghost'}' onclick='wl=${typeof v=='string'?'"all"':v};re()'>${n} (${all.filter(w=>v==='all'||wlOf(w)==v).length})</button>`;
+ const tabs=`<div class='tabs'>${tab('all','all items')}${S.wlists.map(l=>tab(l.id,e(l.n))).join('')}${S.wlists.length?tab(0,'unsorted'):''}<button class='btn ghost' onclick='wlNew()'>+ new list</button></div>${wl!=='all'&&wl!==0?`<div class='row' style='flex-wrap:wrap'><button class='btn ghost' onclick='wlName()'>rename</button><button class='btn ghost' onclick='wlShift(-1)'>move list left</button><button class='btn ghost' onclick='wlShift(1)'>move list right</button><button class='btn ghost' onclick='wlDel()'>delete list</button></div>`:''}`;
+ return h.replace('</h2>',()=>'</h2>'+tabs)};
+hub_PIN.wishlist={n:'🛍 wishlist',all:()=>S.wlists,lab:l=>l.n,info:l=>`${S.wish.filter(w=>w.l==l.id).length} items`,open:id=>{wl=+id;goP('wish')}};
+HUBGO.wishlist=['wish',id=>{wl=+id}];
+if(pg=='wish'||pg=='hub')re();
 </script>
 </body></html>
