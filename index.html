@@ -2949,7 +2949,7 @@ chip.onclick=()=>tap();document.body.appendChild(chip);
 const CH={ok:'☁ synced',syncing:'☁ syncing…',auth:'☁ tap to reconnect',err:'☁ sync failed · tap to retry',offline:'☁ offline'};
 const stText=()=>!linked()?('not connected yet'+(msg?' · '+msg:'')):st==='syncing'?'syncing…':st==='ok'?'connected · up to date ♡':st==='offline'?'connected · you are offline, it will sync when you are back':st==='auth'?'connected · google needs you to sign in again (about once an hour). tap sync now.'+(msg?' '+msg:''):'something went wrong: '+msg;
 const setSt=(s,m)=>{st=s;msg=m||'';chip.style.display=(linked()&&CH[s])?'block':'none';chip.textContent=CH[s]||'';const e=document.getElementById('cl-s');if(e)e.textContent=stText()};
-const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v18 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
+const card=()=>"<div class='card' style='margin-top:16px'><h3>sync across devices ☁ <small style='font-weight:400;opacity:.6'>v19 · merges edits item by item, newest edit wins only if the same item changed on both</small></h3><p class='soft'>keeps your planner, journal and pictures the same on your phone and ipad, using a private hidden folder in your own google drive. songs and videos you upload sync too. videos download when you play them. leave the app open while files upload.</p><p class='soft' id='cl-s'>"+stText()+"</p><div class='row' style='flex-wrap:wrap'>"+(linked()?"<button class='btn' onclick='cloud.tap()'>sync now</button><button class='btn ghost' onclick='cloud.undo()'>undo last sync</button><button class='btn ghost' onclick='cloud.off()'>disconnect</button>":"<button class='btn' onclick='cloud.connect()'>connect google drive</button>")+"</div><details style='margin-top:10px'><summary class='soft'>sync details</summary><div class='soft' id='cl-log' style='white-space:pre-wrap;font-size:11px'>"+(meta.log||[]).join('\n')+"</div></details></div>";
 const oc=P.custom;P.custom=()=>oc().replace(/<\/div>\s*$/,card()+'</div>');
 
 /* ---- the sync itself ----
@@ -3124,7 +3124,7 @@ setInterval(()=>{if(!document.hidden)syncNow()},15000);
 setTimeout(()=>{if(!meta.sd&&linked()&&meta.rev){const h=khAll(S);MUSIC.forEach(k=>{if(meta.kh[k]===undefined)delete h[k]});meta.kh=h;meta.hv=2;sm()}},1500); /* whatever the app tidies up while opening counts as 'already synced', not as your edit */
 if(linked()){setSt(tokOk()?'ok':'auth');setTimeout(syncNow,1500)}
 /* if this device is running an old cached copy of the app, notice and fetch the new one (your data is not touched) */
-const VER=18;
+const VER=19;
 const checkUpdate=async()=>{try{
  if(sessionStorage.getItem('cq_upd'))return;
  const r=await fetch(location.pathname+'?cb='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -3239,7 +3239,7 @@ const hub_PIN={
  note:{n:'🤍 note',all:()=>S.notes,lab:x=>x.t||'untitled',info:()=>'',open:id=>npOpen(id)},
  todo:{n:'🍓 to-do',all:()=>S.todos,lab:x=>x.t,info:x=>x.d?'done ✓':'still to do',open:()=>goP('todo')}};
 let hub_pinT='goal';
-const hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub();h.items=h.items||[];const key=hub_pinT+':'+v;if(!h.items.includes(key))h.items.push(key);save();re()};
+let hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub();h.items=h.items||[];const key=hub_pinT+':'+v;if(!h.items.includes(key))h.items.push(key);save();re()};
 const hub_pinDel=key=>{const h=hub();h.items=h.items.filter(x=>x!=key);save();re()};
 const hub_pinOpen=(k,id)=>hub_PIN[k].open(id);
 const hub_pinCard=()=>{const h=hub();if(!h)return '';
@@ -3640,5 +3640,38 @@ new MutationObserver(()=>{if(!nxQ)nxQ=setTimeout(nxPaint,0)}).observe(document.b
 const nxNotes=P.notes;P.notes=()=>{nmig();const n=cn()||S.notes[0];if(n)nxOld(n);const h=nxNotes(),bar=`<div class="row" style="flex-wrap:wrap;gap:4px;margin:6px 0">${Object.entries(NXN).map(([k,v])=>`<button class="btn ghost sm" onclick="nxInsert('${k}')">+ ${v}</button>`).join('')}</div>`;
  return h.replace('<div class="ncanvas">',bar+'<div class="ncanvas">')};
 if(pg=='notes')re();nxPaint();
+</script>
+<script>
+/* ===== add-on: linked things open live inside the hub ===== */
+let hubApplied='',hubVid=0,hubUrl='';
+Object.keys(P).filter(k=>k!='hub').forEach(k=>{const f=P[k];P[k]=()=>{hubApplied='';return f()}});
+/* set the real page to the linked item: which page to draw, and how to point it there */
+const HUBGO={note:['notes',id=>{nid=+id;ntab=0;nview='doc'}],
+ diary:['diary',id=>{const i=S.jr.pages.findIndex(p=>p.id==id);ji=i;if(jspread()&&ji%2)ji--;jpg=+id;jv='book';jsel=0}],
+ french:['french',id=>{ft='jr';fdid=+id;fjv='page';fded=false}],
+ goal:['ex',()=>{etab='goals'}],wish:['wish'],todo:['todo'],habit:['habit'],subject:['study'],
+ playlist:['music',id=>{mview={v:'pl',id:+id};mqry=''}]};
+const hubVids=(k,id)=>k=='video'?S.vids.filter(v=>v.id==id):k=='show'?vxSort(S.vids.filter(v=>v.show==(S.vids.find(x=>x.id==id)||{}).show)):((S.vpls.find(p=>p.id==id)||{ids:[]}).ids.map(i=>S.vids.find(v=>v.id==i)).filter(Boolean));
+const hubLoad=async id=>{hubVid=id;let f=await vxTx('readonly',s=>s.get(id));let p=$('#hubv');if(!p)return;const m=$('#hubvm');
+ if(!f&&window.cloudVideo){m.textContent='downloading…';f=await cloudVideo(id);p=$('#hubv');if(!p||hubVid!=id)return}
+ $('#hubvm').textContent=f?(S.vids.find(v=>v.id==id)||{}).n:'this video isn’t on this device yet ♡';if(!f)return;URL.revokeObjectURL(hubUrl);hubUrl=URL.createObjectURL(f);p.src=hubUrl};
+const hubNext=()=>{const b=[...document.querySelectorAll('[data-hv]')],i=b.findIndex(x=>+x.dataset.hv==hubVid);if(b[i+1])b[i+1].click()};
+const hubShow=key=>{const[k,id]=key.split(':');
+ if(HUBGO[k]){const[page,set]=HUBGO[k];if(hubApplied!=key&&set)set(id);const h=P[page]();hubApplied=key;return h}
+ if(k=='song'){const x=S.songs.find(s=>s.id==id);return `<div class='pad'><div class='card'><h3>🎵 ${e(x.n)}</h3><p class='soft'>${e(x.ar||'')}</p><button class='btn' onclick="mPlay(${+id},'all')">▶ play</button></div></div>`}
+ const a=hubVids(k,id);setTimeout(()=>{if(a.length)hubLoad(a.some(v=>v.id==hubVid)?hubVid:a[0].id)},0);
+ return `<div class='pad'><div class='card'><video id='hubv' controls playsinline style='width:100%;max-height:60vh;background:#000;border-radius:12px' onended='hubNext()'></video><p id='hubvm'></p>${a.map(v=>`<button class='btn ghost' data-hv='${v.id}' style='margin:3px' onclick='hubLoad(${v.id})'>${e(v.n)}</button>`).join('')}</div></div>`};
+const hubItems=h=>(h.items||[]).filter(key=>{const[k,id]=key.split(':');return hub_PIN[k]&&hub_PIN[k].all().some(x=>x.id==id)});
+hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub(),key=hub_pinT+':'+v;h.items=h.items||[];if(!h.items.includes(key))h.items.push(key);hubT=key;save();re()};
+P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
+ let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='tabs'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
+ if(!h)return out+'</div>';
+ const items=hubItems(h),all=[...h.p,...items];if(!all.includes(hubT))hubT=all[0]||'';
+ const name=key=>{if(!key.includes(':'))return lab(key).join(' ');const[k,id]=key.split(':');return hub_PIN[k].n.split(' ')[0]+' '+e(short(hub_PIN[k].lab(hub_PIN[k].all().find(x=>x.id==id))).slice(0,28))};
+ if(hubE||!all.length)out+=`<div class='card'><input value="${e(h.n)}" onchange="hub().n=this.value;save();re()"><p class='soft'>tap the sections that belong here</p><div class='tabs'>${Object.keys(DEF).filter(k=>!['hub','home','custom'].includes(k)).map(k=>btn(h.p.includes(k),`hubTg('${k}')`,lab(k).join(' '))).join('')}</div>${btn(0,'hubDel()','delete hub')}</div>`+hub_pinCard();
+ out+=`<div class='tabs'>${all.map(k=>btn(k==hubT,`hubT='${k}';hubApplied='';re()`,name(k))).join('')}${btn(hubE,'hubE=hubE?0:1;re()',hubE?'done':'✎ link things')}</div></div>`;
+ if(!hubT)return out;
+ return out+(hubT.includes(':')?hubShow(hubT):P[hubT]?P[hubT]():'')};
+if(pg=='hub')re();
 </script>
 </body></html>
