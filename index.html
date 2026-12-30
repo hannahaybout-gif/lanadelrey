@@ -3404,11 +3404,9 @@ const vxLoad=async()=>{const v=vxQ[vxI];let f=await vxTx('readonly',s=>s.get(v))
  if(!f&&window.cloudVideo){const p=o.querySelector('video');p.pause();p.removeAttribute('src');p.load();o.querySelector('b').textContent='downloading '+m.n+'… this can take a while';f=await cloudVideo(v);if(!o.isConnected||vxQ[vxI]!==v)return;o.querySelector('b').textContent=m.n}
  if(!f){o.querySelector('b').textContent=m.n+' (couldn’t download it. tap the ☁ sync button, or check it finished uploading)';return}const p=o.querySelector('video');URL.revokeObjectURL(vxUrl);vxUrl=URL.createObjectURL(f);p.src=vxUrl;p.play().catch(()=>{})};
 const vxStep=d=>{if(vxQ[vxI+d]!=null){vxI+=d;vxLoad()}};
-const vxClose=()=>{$('#vxo').remove();URL.revokeObjectURL(vxUrl)};
+const vxClose=()=>{if(document.fullscreenElement)document.exitFullscreen();document.removeEventListener('keydown',vyKey,true);$('#vxo').remove();URL.revokeObjectURL(vxUrl)};
 const vxPlay=(ids,i=0)=>{vxQ=ids.filter(id=>vxHave.includes(id)||(window.cloudLinked&&cloudLinked()));if(!vxQ.length)return alert('those files aren’t on this device yet ♡');vxI=Math.max(0,vxQ.indexOf(ids[i]));$('#vxo')?.remove();
- const o=document.createElement('div');o.id='vxo';o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 8px env(safe-area-inset-bottom,0px)';
- o.innerHTML=`<b style='padding:10px'></b><video controls playsinline style='flex:1;min-height:0;width:100%'></video><div class='row' style='justify-content:center;padding:10px'><button class='btn' onclick='vxStep(-1)'>previous</button><button class='btn' onclick='vxClose()'>close</button><button class='btn' onclick='vxStep(1)'>next</button></div>`;
- o.querySelector('video').onended=()=>vxStep(1);document.body.appendChild(o);vxLoad()};
+ vyOpen()};
 const vxEdit=(id,k,label)=>{const v=S.vids.find(x=>x.id==id),a=prompt(label,v[k]);if(a===null||!a.trim())return;v[k]=k=='season'||k=='ep'?+a||1:a.trim();save();re()};
 const vxDel=async id=>{if(!confirm('remove this video from the app?'))return;await vxTx('readwrite',s=>s.delete(id));window.cloudSongDel&&cloudSongDel('v'+id);S.vids=S.vids.filter(x=>x.id!=id);S.vpls.forEach(p=>p.ids=p.ids.filter(x=>x!=id));save();vxScan()};
 const vxToPl=(id,p)=>{if(!p)return;let l=S.vpls.find(x=>x.id==p);if(p=='new'){const n=prompt('playlist name?');if(!n)return re();l={id:uid(),n,ids:[]};S.vpls.push(l)}if(!l.ids.includes(id))l.ids.push(id);save();re()};
@@ -3692,8 +3690,8 @@ const hubNext=()=>{const b=[...document.querySelectorAll('[data-hv]')],i=b.findI
 const hubShow=key=>{const[k,id]=key.split(':');
  if(HUBGO[k]){const[page,set]=HUBGO[k];if(hubApplied!=key&&set)set(id);const h=P[page]();hubApplied=key;return h}
  if(k=='song'){const x=S.songs.find(s=>s.id==id);return `<div class='pad'><div class='card'><h3>🎵 ${e(x.n)}</h3><p class='soft'>${e(x.ar||'')}</p><button class='btn' onclick="mPlay(${+id},'all')">▶ play</button></div></div>`}
- const a=hubVids(k,id);setTimeout(()=>{if(a.length)hubLoad(a.some(v=>v.id==hubVid)?hubVid:a[0].id)},0);
- return `<div class='pad'><div class='card'><video id='hubv' controls playsinline style='width:100%;max-height:60vh;background:#000;border-radius:12px' onended='hubNext()'></video><p id='hubvm'></p>${a.map(v=>`<button class='btn ghost' data-hv='${v.id}' style='margin:3px' onclick='hubLoad(${v.id})'>${e(v.n)}</button>`).join('')}</div></div>`};
+ const a=hubVids(k,id);window.hubFull=()=>{$('#hubv')?.pause();vxPlay(a.map(v=>v.id),Math.max(0,a.findIndex(v=>v.id==hubVid)))};setTimeout(()=>{if(a.length)hubLoad(a.some(v=>v.id==hubVid)?hubVid:a[0].id)},0);
+ return `<div class='pad'><div class='card'><video id='hubv' controls playsinline style='width:100%;max-height:60vh;background:#000;border-radius:12px' onended='hubNext()'></video><p id='hubvm'></p><button class='btn' onclick='hubFull()'>⛶ full player</button>${a.map(v=>`<button class='btn ghost' data-hv='${v.id}' style='margin:3px' onclick='hubLoad(${v.id})'>${e(v.n)}</button>`).join('')}</div></div>`};
 const hubItems=h=>(h.items||[]).filter(key=>{const[k,id]=key.split(':');return hub_PIN[k]&&hub_PIN[k].all().some(x=>x.id==id)});
 hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub(),key=hub_pinT+':'+v;h.items=h.items||[];if(!h.items.includes(key))h.items.push(key);hubT=key;save();re()};
 P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
@@ -3813,6 +3811,7 @@ document.addEventListener('click',v=>{if(hdEat&&Date.now()-hdEat<500&&!v.target.
 .ptd{aspect-ratio:1;max-width:46px;width:100%;margin:auto;border-radius:50%;border:2px solid transparent;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
 .ptd.per{background:var(--per);color:#fff}.ptd.pre{border:2px dashed var(--per)}.ptd.fer{color:var(--fert);font-weight:800}.ptd.ov{border:2px dashed var(--fert)}.ptd.sel{box-shadow:0 0 0 3px var(--ink)}.ptd.now{text-decoration:underline}.ptd.log::after{content:'•';display:block;line-height:0}
 .ptw .tabs{flex-wrap:wrap;gap:6px}
+.ptyear{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ptyear button{background:none;border:1px solid var(--line);border-radius:12px;padding:6px;color:inherit;font:inherit;align-content:start}.ptyear .ptg{gap:1px;margin-top:4px}.ptyear i{font-style:normal;font-size:10px;border-radius:50%;line-height:18px}.ptyear .per{background:#ee5d7c;color:#fff}.ptyear .pre{outline:1px dashed #ee5d7c}.ptyear .fer{background:#3fb8af33}.ptyear .ov{background:#3fb8af;color:#fff}
 </style>
 <script>
 (()=>{
@@ -3825,29 +3824,45 @@ const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en',{month:'short',day:'nu
 const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
 const calc=()=>{const P0=[];Object.keys(S.pd.days).filter(bleed).sort().forEach(d=>{const p=P0[P0.length-1];if(p&&diff(p.end,d)<=2)p.end=d;else P0.push({start:d,end:d})});
  const past=P0.filter(p=>p.start<=T),lens=past.slice(1).map((p,i)=>diff(past[i].start,p.start)).filter(n=>n>=15&&n<=60).slice(-6),done=past.filter(p=>p.end<T).slice(-6).map(p=>diff(p.start,p.end)+1);
- return{past,lens,last:past[past.length-1],cl:lens.length?avg(lens):+S.pd.cl,pl:done.length?avg(done):+S.pd.pl}};
+ return{past,lens,last:past[past.length-1],cl:!S.pd.own&&lens.length?avg(lens):+S.pd.cl,pl:!S.pd.own&&done.length?avg(done):+S.pd.pl}};
 /* what kind of day is d */
 const info=(d,c)=>{const r={per:bleed(d)&&d<=T};if(bleed(d)&&d>T)r.pre=1;if(!c.last)return r;
  let s,n;const i=c.past.map(p=>p.start<=d).lastIndexOf(true);if(i<0)return r;
  const next=c.past[i+1];
  if(next){s=c.past[i].start;n=next.start}else{const due=add(c.last.start,c.cl),base=due<T?T:due;
   if(d<base){s=c.last.start;n=base}else{const k=Math.floor(diff(base,d)/c.cl);s=add(base,k*c.cl);n=add(s,c.cl);if(diff(s,d)<c.pl&&!r.per)r.pre=1}}
- r.day=diff(s,d)+1;const ov=add(n,-14),x=diff(ov,d);r.ov=x==0;r.fer=x>=-5&&x<=1;r.phase=r.per||r.pre?'period':r.fer?'fertile':x<0?'follicular':'luteal';return r};
+ r.day=diff(s,d)+1;const ov=add(n,-(S.pd.lu||14)),x=diff(ov,d),show=!S.pd.nofert;r.ov=show&&x==0;r.fer=show&&x>=-5&&x<=1;r.phase=r.per||r.pre?'period':r.fer?'fertile':x<0?'follicular':'luteal';return r};
 const TIPS={period:'Cramps and tiredness are common now. Heat, rest and gentle movement may help.',follicular:'Oestrogen is rising, and many people notice more energy.',fertile:'This is the estimated fertile window, when pregnancy is most likely.',luteal:'Progesterone is up. Bloating, tender breasts or mood changes can show up before a period.'};
 const LOG={f:['flow',['spotting','light','medium','heavy'],1],m:['mood',['😊 happy','😌 calm','😢 sad','😠 irritable','😰 anxious','⚡ energetic','😴 tired','🎢 mood swings']],s:['symptoms',['cramps','headache','bloating','tender breasts','acne','backache','nausea','fatigue','cravings','insomnia','diarrhea','constipation']],d:['discharge',['dry','sticky','creamy','egg white','watery','unusual'],1],x:['sex and drive',['no sex','protected','unprotected','high drive','low drive'],1],o:['other',['💊 took pill','🏃 exercise','🤒 sick','✈️ travel','😫 stress','🧪 ovulation test +']]};
 const rec=d=>S.pd.days[d]||(S.pd.days[d]={});
 const done=()=>{const r=S.pd.days[sel];if(r&&!Object.values(r).some(v=>v&&v.length))delete S.pd.days[sel];save();re()};
+const opts=k=>LOG[k][1].concat((S.pd.custom||{})[k]||[]);
+let edit=0,yr=+T.slice(0,4);
+window.ptNew=k=>{const v=(prompt('new option name')||'').trim();if(!v||opts(k).includes(v))return;const c=S.pd.custom||(S.pd.custom={});(c[k]=c[k]||[]).push(v);save();re()};
+window.ptDrop=(k,i)=>{S.pd.custom[k].splice(i,1);save();re()};
+window.ptFlag=k=>{S.pd[k]=!S.pd[k];save();re()};
+window.ptShow=k=>{const o=S.pd.off||(S.pd.off={});o[k]=!o[k];save();re()};
+window.ptEdit=()=>{edit=!edit;re()};
+window.ptDay=d=>{if(!edit||d>T)return ptSel(d);const r=rec(d);if(bleed(d))delete r.f;else r.f='medium';sel=d;done()};
+const clear=(a,b,keepA,keepB)=>{for(let d=a;d<=b;d=add(d,1)){const r=S.pd.days[d];if(r&&bleed(d)&&!(d>=keepA&&d<=keepB)){delete r.f;if(!Object.keys(r).length)delete S.pd.days[d]}}};
+const fill=(a,b)=>{for(let d=a;d<=b;d=add(d,1))if(!bleed(d))rec(d).f='medium'};
+const okRange=(a,b)=>{if(a&&b&&a<=b&&a<=T&&diff(a,b)<15)return 1;alert('check the dates: the start can’t be in the future, and a period can be up to 15 days.');re()};
+window.ptRange=(a,b,na,nb)=>{if(!okRange(na,nb))return;clear(a,b,na,nb);fill(na,nb);save();re()};
+window.ptRemove=(a,b)=>{if(!confirm('delete this period?'))return;clear(a,b);save();re()};
+window.ptAddP=()=>{const a=val('ptA'),b=val('ptB')||(a&&add(a,calc().pl-1));if(!okRange(a,b))return;fill(a,b);save();re()};
+window.ptYr=n=>{yr+=n;re()};
+window.ptJump=m=>{mon=m;tab='calendar';re()};
 window.ptGo=t=>{tab=t;if(t=='today')sel=T;re()};
 window.ptSel=d=>{sel=d;re()};
 window.ptMon=n=>{const d=new Date(mon+'-15');d.setMonth(d.getMonth()+n);mon=d.toISOString().slice(0,7);re()};
-window.ptTg=(k,i)=>{if(sel>T)return;const r=rec(sel),v=LOG[k][1][i];if(LOG[k][2])r[k]=r[k]==v?'':v;else{const a=r[k]||[];r[k]=a.includes(v)?a.filter(x=>x!=v):[...a,v]}done()};
+window.ptTg=(k,i)=>{if(sel>T)return;const r=rec(sel),v=opts(k)[i];if(LOG[k][2])r[k]=r[k]==v?'':v;else{const a=r[k]||[];r[k]=a.includes(v)?a.filter(x=>x!=v):[...a,v]}done()};
 window.ptVal=(k,v)=>{rec(sel)[k]=v;done()};
 window.ptStart=()=>{for(let i=0;i<calc().pl;i++){const r=rec(add(T,i));if(!r.f)r.f='medium'}save();re()};
 window.ptEnd=()=>{const p=calc().last;for(let d=add(T,1);diff(p.start,d)<15;d=add(d,1)){const r=S.pd.days[d];if(r){delete r.f;if(!Object.keys(r).length)delete S.pd.days[d]}}save();re()};
-window.ptSet=(k,v)=>{v=+v;if(v>0){S.pd[k]=Math.min(k=='cl'?60:14,Math.max(k=='cl'?15:1,v));save();re()}};
+window.ptSet=(k,v)=>{v=+v;if(v>0){const[lo,hi]={cl:[15,60],pl:[1,14],lu:[9,18]}[k];S.pd[k]=Math.min(hi,Math.max(lo,v));save();re()}};
 const btn=(on,f,t)=>`<button class="btn sm ${on?'':'ghost'}" onclick="${f}">${t}</button>`;
-const cell=(d,c,label)=>{const r=info(d,c);return `<button class="ptd ${r.per?'per':r.pre?'pre':r.ov?'ov fer':r.fer?'fer':''} ${d==sel?'sel':''} ${d==T?'now':''} ${S.pd.days[d]?'log':''}" onclick="ptSel('${d}')" aria-label="${fmt(d)}">${label}</button>`};
-const logCard=()=>{const r=S.pd.days[sel]||{};return `<div class="card"><h3>${sel==T?'today’s log':'log for '+fmt(sel)}</h3>${sel>T?'<p class="soft">you can log this day once it arrives ♡</p>':Object.entries(LOG).map(([k,[n,opts]])=>`<p class="soft">${n}</p><div class="tabs">${opts.map((o,i)=>btn([].concat(r[k]||[]).includes(o),`ptTg('${k}',${i})`,o)).join('')}</div>`).join('')+`<p class="soft">basal temperature</p><input type="number" step="0.01" value="${e(r.t||'')}" onchange="ptVal('t',this.value)"><p class="soft">notes</p><textarea rows="3" style="width:100%;box-sizing:border-box" onchange="ptVal('n',this.value)">${e(r.n||'')}</textarea>`}</div>`};
+const cell=(d,c,label)=>{const r=info(d,c);return `<button class="ptd ${r.per?'per':r.pre?'pre':r.ov?'ov fer':r.fer?'fer':''} ${d==sel?'sel':''} ${d==T?'now':''} ${S.pd.days[d]?'log':''}" onclick="ptDay('${d}')" aria-label="${fmt(d)}">${label}</button>`};
+const logCard=()=>{const r=S.pd.days[sel]||{};return `<div class="card"><h3>${sel==T?'today’s log':'log for '+fmt(sel)}</h3>${sel>T?'<p class="soft">you can log this day once it arrives ♡</p>':Object.entries(LOG).filter(([k])=>!(S.pd.off||{})[k]).map(([k,[n]])=>`<p class="soft">${n}</p><div class="tabs">${opts(k).map((o,i)=>btn([].concat(r[k]||[]).includes(o),`ptTg('${k}',${i})`,e(o))).join('')}${btn(0,`ptNew('${k}')`,'+ add')}</div>`).join('')+`<p class="soft">basal temperature</p><input type="number" step="0.01" value="${e(r.t||'')}" onchange="ptVal('t',this.value)"><p class="soft">notes</p><textarea rows="3" style="width:100%;box-sizing:border-box" onchange="ptVal('n',this.value)">${e(r.n||'')}</textarea>`}</div>`};
 const today=c=>{let big='log your period',small='tap below, or add past periods in the calendar',cls='',r=info(T,c);
  if(c.last){const due=add(c.last.start,c.cl),left=diff(T,due);cls=r.per?'per':r.fer?'fer':'';
   if(r.per){small='period';big='day '+r.day}else if(left<0){small='period is late by';big=-left+(left==-1?' day':' days')}else if(left==0){small='period expected';big='today'}else if(r.ov){small='estimated';big='ovulation day'}else{small='period in';big=left+(left==1?' day':' days')}}
@@ -3857,14 +3872,16 @@ const today=c=>{let big='log your period',small='tap below, or add past periods 
  <p style="text-align:center">${r.per?`<button class="btn" onclick="ptEnd()">period ends today</button>`:`<button class="btn" onclick="ptStart()">period started today</button>`}</p>
  ${r.phase?`<div class="card"><h3>${r.phase} phase</h3><p>${TIPS[r.phase]}</p></div>`:''}${logCard()}`};
 const cal=c=>{const first=mon+'-01',off=(new Date(first+'T12:00').getDay()+6)%7,n=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
- return `<div class="card"><div class="row">${btn(0,'ptMon(-1)','‹')}<h3 style="flex:1;text-align:center">${new Date(first+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'})}</h3>${btn(0,'ptMon(1)','›')}</div><div class="ptg">${DAYS.map(d=>`<small class="soft">${d[0]}</small>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>cell(add(first,i),c,i+1)).join('')}</div><p class="soft">solid pink: period. dashed pink: predicted. teal: fertile. dashed teal: ovulation.</p></div>${logCard()}`};
+ return `<div class="card"><div class="row">${btn(0,'ptMon(-1)','‹')}<h3 style="flex:1;text-align:center">${new Date(first+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'})}</h3>${btn(0,'ptMon(1)','›')}</div><div class="ptg">${DAYS.map(d=>`<small class="soft">${d[0]}</small>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>cell(add(first,i),c,i+1)).join('')}</div><p>${btn(edit,'ptEdit()',edit?'done editing':'✎ edit period days')} ${edit?'<span class="soft">tap days to add or remove them</span>':''}</p><p class="soft">solid pink: period. dashed pink: predicted. teal: fertile. dashed teal: ovulation.</p></div>${logCard()}`};
+const periods=c=>`<div class="card"><h3>add a past period</h3><p>start <input type="date" id="ptA" max="${T}"> end <input type="date" id="ptB"></p>${btn(1,'ptAddP()','add period')}</div><div class="card"><h3>all your periods</h3>${c.past.slice().reverse().map(p=>`<div class="row" style="flex-wrap:wrap"><input type="date" style="width:auto" value="${p.start}" max="${T}" aria-label="start" onchange="ptRange('${p.start}','${p.end}',this.value,'${p.end}')"><span>to</span><input type="date" style="width:auto" value="${p.end}" aria-label="end" onchange="ptRange('${p.start}','${p.end}','${p.start}',this.value)">${btn(0,`ptRemove('${p.start}','${p.end}')`,'✕')}</div>`).join('')||'<p class="soft">none yet</p>'}</div>`;
+const year=c=>`<div class="card"><div class="row">${btn(0,'ptYr(-1)','‹')}<h3 style="flex:1;text-align:center">${yr}</h3>${btn(0,'ptYr(1)','›')}</div><div class="ptyear">${Array.from({length:12},(_,m)=>{const k=yr+'-'+String(m+1).padStart(2,'0'),off=(new Date(k+'-01T12:00').getDay()+6)%7,n=new Date(yr,m+1,0).getDate();return `<button onclick="ptJump('${k}')"><b>${new Date(k+'-15').toLocaleDateString('en',{month:'short'})}</b><span class="ptg">${'<i></i>'.repeat(off)}${Array.from({length:n},(_,i)=>{const r=info(add(k+'-01',i),c);return `<i class="${r.per?'per':r.pre?'pre':r.ov?'ov':r.fer?'fer':''}">${i+1}</i>`}).join('')}</span></button>`}).join('')}</div><p class="soft">tap a month to open it.</p></div>`;
+const settings=()=>`<div class="card"><h3>adjust predictions</h3><p>${btn(S.pd.own,"ptFlag('own')",S.pd.own?'✓ using my numbers':'use my numbers instead of averages')}</p><p>cycle length <input type="number" value="${S.pd.cl}" onchange="ptSet('cl',this.value)"></p><p>period length <input type="number" value="${S.pd.pl}" onchange="ptSet('pl',this.value)"></p><p>days from ovulation to period <input type="number" value="${S.pd.lu||14}" onchange="ptSet('lu',this.value)"></p>${btn(!S.pd.nofert,"ptFlag('nofert')",S.pd.nofert?'show fertile window':'✓ showing fertile window')}</div><div class="card"><h3>daily log sections</h3><div class="tabs">${Object.entries(LOG).map(([k,[n]])=>btn(!(S.pd.off||{})[k],`ptShow('${k}')`,n)).join('')}</div><p class="soft">your own options (tap to remove)</p><div class="tabs">${Object.entries(S.pd.custom||{}).flatMap(([k,a])=>a.map((o,i)=>btn(0,`ptDrop('${k}',${i})`,e(o)+' ✕'))).join('')||'<span class="soft">add them with “+ add” in the daily log</span>'}</div></div>`;
 const ins=c=>{const by={};Object.entries(S.pd.days).forEach(([d,r])=>{const p=info(d,c).phase;if(p)[...(r.s||[]),...(r.m||[])].forEach(x=>{(by[p]=by[p]||{})[x]=(by[p][x]||0)+1})});
  const range=c.lens.length>1?Math.max(...c.lens)-Math.min(...c.lens):null;
  return `<div class="card"><h3>your averages</h3><p>cycle: <b>${c.cl} days</b><br>period: <b>${c.pl} days</b><br>${range==null?'log three periods to see how regular you are':`cycle lengths differ by up to <b>${range} days</b>`}</p>${c.cl<21||c.cl>35||range>9||c.pl>7?'<p>some of this is outside the usual range. it’s worth mentioning to a doctor.</p>':''}</div>
  <div class="card"><h3>cycle history</h3>${c.past.slice(-8).reverse().map((p,i,a)=>{const all=c.past,j=all.indexOf(p),len=all[j+1]?diff(p.start,all[j+1].start):diff(p.start,T)+1;return `<p>${fmt(p.start)} ${p.start.slice(0,4)}: ${len} days${all[j+1]?'':' so far'}<span style="display:block;height:10px;border-radius:9px;width:${Math.min(100,len/45*100)}%;background:var(--pink)"><span style="display:block;height:10px;border-radius:9px;width:${Math.min(100,(diff(p.start,p.end)+1)/len*100)}%;background:var(--per)"></span></span></p>`}).join('')||'<p class="soft">no periods logged yet</p>'}</div>
- <div class="card"><h3>patterns by phase</h3>${Object.entries(by).map(([p,o])=>`<p><b>${p}</b>: ${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([x,n])=>x+' ×'+n).join(', ')}</p>`).join('')||'<p class="soft">log moods and symptoms to see patterns</p>'}</div>
- <div class="card"><h3>starting estimates</h3><p class="soft">used until there’s enough history</p><p>cycle length <input type="number" value="${S.pd.cl}" onchange="ptSet('cl',this.value)"></p><p>period length <input type="number" value="${S.pd.pl}" onchange="ptSet('pl',this.value)"></p></div>`};
-P.period=()=>{hubApplied='';const c=calc();return `<div class="pad ptw"><h2>period 🩸</h2><div class="tabs">${['today','calendar','insights'].map(t=>btn(t==tab,`ptGo('${t}')`,t)).join('')}</div>${({today,calendar:cal,insights:ins})[tab](c)}<p class="soft">predictions are estimates. don’t use them as birth control.</p></div>`};
+ <div class="card"><h3>patterns by phase</h3>${Object.entries(by).map(([p,o])=>`<p><b>${p}</b>: ${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([x,n])=>x+' ×'+n).join(', ')}</p>`).join('')||'<p class="soft">log moods and symptoms to see patterns</p>'}</div>`};
+P.period=()=>{hubApplied='';const c=calc();return `<div class="pad ptw"><h2>period 🩸</h2><div class="tabs">${['today','calendar','year','history','insights','settings'].map(t=>btn(t==tab,`ptGo('${t}')`,t)).join('')}</div>${({today,calendar:cal,year,history:periods,insights:ins,settings})[tab](c)}<p class="soft">predictions are estimates. don’t use them as birth control.</p></div>`};
 
 /* hubs: link single notes, boards, lists and more */
 let open=0,type='note',q='',listId=0;
@@ -3881,6 +3898,98 @@ P.hub=()=>{let out=old();const h=hub();if(!h)return out;const k=hub_PIN[type];
  const box=`<div class="hubbox"><button class="btn" onclick="hlOpen()">${open?'done linking':'+ link a note, board or list'}</button>${open?`<div class="tabs" style="margin:10px 0">${['note','board','list',...Object.keys(hub_PIN).filter(x=>!['note','board','list'].includes(x))].map(x=>btn(x==type,`hlType('${x}')`,hub_PIN[x].n)).join('')}</div><input id="hlq" placeholder="search" value="${e(q)}" oninput="hlQ(this.value)"><div class="tabs" style="margin-top:8px">${rows||'<span class="soft">nothing to show here yet</span>'}</div>`:''}</div>`;
  return out.replace("<div class='hubbox hubin'>",m=>box+m)};
 nav();if(pg=='hub')re();
+})();
+</script>
+<style>
+#vxo{position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#vxo video{width:100%;height:100%;object-fit:contain}
+.vyui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .2s;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#vxo.idle .vyui{opacity:0;pointer-events:none}#vxo.idle{cursor:none}
+.vytop{display:flex;gap:8px;align-items:center;padding:8px 12px;background:linear-gradient(#000c,#0000)}.vytop b{flex:1}
+.vybot{padding:20px 12px 8px;background:linear-gradient(#0000,#000d)}
+.vyrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+#vxo button{background:none;border:0;color:#fff;font-size:17px;min-width:42px;height:42px;border-radius:21px;cursor:pointer}#vxo button:hover{background:#fff2}
+#vxo input[type=range]{accent-color:#ff6f91;padding:0;margin:0;border:0;background:none}
+#vyseek{width:100%;height:22px}
+</style>
+<script>
+let vyT=0,vyTap=0;
+const vyV=()=>$('#vxo video');
+const vyWake=()=>{const o=$('#vxo');if(!o)return;o.classList.remove('idle');clearTimeout(vyT);vyT=setTimeout(()=>{if(vyV()&&!vyV().paused)o.classList.add('idle')},2800)};
+const vyClock=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const vyPlay=()=>{const v=vyV();v.paused?v.play():v.pause();vyWake()};
+const vySkip=n=>{vyV().currentTime+=n;vyWake()};
+const vyFull=()=>{const o=$('#vxo'),v=vyV();if(document.fullscreenElement)document.exitFullscreen();else if(o.requestFullscreen)o.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{}));else v.webkitEnterFullscreen?.()};
+const vyRate=()=>{const r=[1,1.25,1.5,1.75,2,.5,.75],v=vyV(),n=r[(r.indexOf(v.playbackRate)+1)%r.length];v.defaultPlaybackRate=v.playbackRate=n;$('#vyr').textContent=n+'×'};
+const vyCC=()=>{const t=vyV().querySelector('track');if(!t)return $('#vyf').click();t.track.mode=t.track.mode=='showing'?'hidden':'showing'};
+const vySubs=async()=>{const v=vyV(),id=vxQ[vxI];v.querySelectorAll('track').forEach(t=>{t.track.mode='disabled';t.remove()});const x=await vxTx('readonly',s=>s.get('sub'+id));if(!x||vxQ[vxI]!==id||!v.isConnected)return;const t=document.createElement('track');t.kind='subtitles';t.src=URL.createObjectURL(new Blob([x],{type:'text/vtt'}));v.appendChild(t);t.track.mode='showing'};
+const vyFile=async f=>{if(!f)return;let x=await f.text();if(!x.startsWith('WEBVTT'))x='WEBVTT\n\n'+x.replace(/\r/g,'').replace(/(\d\d:\d\d:\d\d),(\d{3})/g,'$1.$2');await vxTx('readwrite',s=>s.put(x,'sub'+vxQ[vxI]));vySubs()};
+function vyKey(ev){const k=ev.key.toLowerCase(),a={' ':vyPlay,k:vyPlay,j:()=>vySkip(-10),l:()=>vySkip(10),arrowleft:()=>vySkip(-5),arrowright:()=>vySkip(5),f:vyFull,c:vyCC,m:()=>{vyV().muted=!vyV().muted},escape:vxClose}[k];if(a){ev.preventDefault();ev.stopPropagation();a()}}
+const vyOpen=()=>{const o=document.createElement('div');o.id='vxo';
+ const B=(f,t,l,id='')=>`<button ${id?`id='${id}'`:''} onclick='${f}' aria-label='${l}' title='${l}'>${t}</button>`;
+ o.innerHTML=`<video playsinline></video><div class='vyui'><div class='vytop'>${B('vxClose()','✕','close')}<b></b></div><div class='vybot'><input id='vyseek' type='range' min='0' max='1000' value='0' aria-label='seek'><div class='vyrow'>${B('vxStep(-1)','⏮\uFE0E','previous')}${B('vySkip(-10)','−10','back 10 seconds')}${B('vyPlay()','▶\uFE0E','play or pause','vyp')}${B('vySkip(10)','+10','forward 10 seconds')}${B('vxStep(1)','⏭\uFE0E','next')}<span id='vytime' style='margin:0 8px;flex:1'></span><input id='vyvol' type='range' min='0' max='1' step='.05' value='1' style='width:80px' aria-label='volume'>${B('vyRate()','1×','speed','vyr')}${B('vyCC()','CC','captions on or off')}${B("$(\"#vyf\").click()",'+CC','add a subtitle file')}${B('const v=vyV();v.style.objectFit=v.style.objectFit==\"cover\"?\"contain\":\"cover\"','⤢','zoom to fill')}${B('vyV().requestPictureInPicture?.()','⧉','mini player')}${B('vyFull()','⛶','full screen')}</div><input id='vyf' type='file' accept='.srt,.vtt' hidden onchange='vyFile(this.files[0])'></div></div>`;
+ document.body.appendChild(o);const v=vyV();
+ const up=()=>{const d=v.duration||0;$('#vyseek').value=d?v.currentTime/d*1000:0;$('#vytime').textContent=vyClock(v.currentTime)+' / '+vyClock(d)};
+ let last=0;v.ontimeupdate=()=>{up();if(Math.abs(v.currentTime-last)>4){last=v.currentTime;try{localStorage.setItem('vy_'+vxQ[vxI],v.currentTime<v.duration-20?last:0)}catch(x){}}};
+ v.onloadstart=()=>{if(v.src)vySubs()};
+ v.onloadedmetadata=()=>{let t=0;try{t=+localStorage.getItem('vy_'+vxQ[vxI])}catch(x){}if(t>5&&t<v.duration-20)v.currentTime=t;up()};
+ v.onplay=v.onpause=()=>{$('#vyp').textContent=v.paused?'▶\uFE0E':'⏸\uFE0E';vyWake()};
+ v.onended=()=>{try{localStorage.removeItem('vy_'+vxQ[vxI])}catch(x){}vxStep(1)};
+ $('#vyseek').oninput=ev=>{v.currentTime=ev.target.value/1000*(v.duration||0);vyWake()};
+ $('#vyvol').oninput=ev=>{v.muted=false;v.volume=ev.target.value};
+ /* one tap shows controls; double tap a side skips */
+ v.onclick=ev=>{const now=Date.now(),x=ev.clientX/innerWidth;if(now-vyTap<300){x<.35?vySkip(-10):x>.65?vySkip(10):vyFull()}else if(ev.pointerType=='mouse')vyPlay();else o.classList.contains('idle')?vyWake():o.classList.add('idle');vyTap=now};
+ o.onpointermove=vyWake;document.addEventListener('keydown',vyKey,true);vyWake();vxLoad()};
+</script>
+<style>
+.cvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:10px 0}
+.cvc{background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.cvc.on{border-color:var(--rose)}
+.cvc .pic{aspect-ratio:16/9;background:var(--pink) center/cover;border:0;padding:0;font-size:30px;cursor:pointer;width:100%}
+.cvc div{display:flex;flex-wrap:wrap;gap:4px;padding:6px;align-items:center}.cvc b{flex:1 1 100%}
+.ytf{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}
+</style>
+<script>
+(()=>{
+S.vcov=S.vcov||{};S.yt=S.yt||[];
+const pick=fn=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0]){fn(await img(i.files[0],480));save();re()}};i.click()};
+const shows=()=>[...new Set(S.vids.map(v=>v.show))];
+const pic=(u,f,l)=>`<button class="pic" style="${u?`background-image:url('${e(u)}')`:''}" onclick="${f}" aria-label="${l}">${u?'':'🎬'}</button>`;
+const b=(f,t,g='ghost')=>`<button class="btn sm ${g}" onclick="${f}">${t}</button>`;
+window.cvShow=i=>pick(u=>S.vcov[shows()[i]]=u);
+window.cvVid=id=>pick(u=>S.vids.find(v=>v.id==id).cv=u);
+window.cvClear=(i)=>{delete S.vcov[shows()[i]];save();re()};
+window.cvSel=i=>{vxShow=shows()[i];re()};
+const old=P.video;
+P.video=()=>{let out=old();const all=shows();
+ /* picture cards replace the plain show buttons */
+ const cards=`<div class="cvgrid">${all.map((s,i)=>`<div class="cvc ${s==vxShow?'on':''}">${pic(S.vcov[s],`cvSel(${i})`,'open '+e(s))}<div><b>${e(s)}</b>${b(`cvShow(${i})`,'🖼 picture')}${S.vcov[s]?b(`cvClear(${i})`,'remove'):''}</div></div>`).join('')}</div>`;
+ const box=document.createElement('div');box.innerHTML=out;
+ const tabs=box.querySelector('.tabs');if(tabs)tabs.outerHTML=cards;
+ box.querySelectorAll('.item').forEach(row=>{const m=(row.querySelector('button')?.getAttribute('onclick')||'').match(/^vxPlay\(\[(\d+)\]\)$/);if(!m)return;const v=S.vids.find(x=>x.id==m[1]);if(!v)return;
+  row.insertAdjacentHTML('afterbegin',`<span style="width:110px;display:block" class="cvc">${pic(v.cv||S.vcov[v.show],`vxPlay([${v.id}])`,'play')}</span>${b(`cvVid(${v.id})`,'🖼')}`)});
+ return box.innerHTML};
+
+/* youtube */
+DEF.yt=['📺','youtube'];
+let cur=0;
+const parse=u=>{try{const x=new URL(/^https?:/.test(u)?u:'https://'+u),h=x.hostname.replace(/^(www|m|music)\./,'');if(!['youtube.com','youtu.be','youtube-nocookie.com'].includes(h))return;
+ const v=(h=='youtu.be'?x.pathname.slice(1):x.searchParams.get('v')||(x.pathname.match(/\/(shorts|live|embed)\/([\w-]{11})/)||[])[2]||'').match(/^[\w-]{11}$/)?.[0]||'',l=(x.searchParams.get('list')||'').match(/^[\w-]+$/)?.[0]||'';return v||l?{v,l}:undefined}catch(err){}};
+const thumb=y=>y.cv||(y.v?`https://i.ytimg.com/vi/${y.v}/hqdefault.jpg`:'');
+const find=id=>S.yt.find(y=>y.id==id);
+window.ytAdd=()=>{const p=parse(val('ytu'));if(!p)return alert('that doesn’t look like a youtube link');const y={id:uid(),...p,n:val('ytn')||(p.v?'video ':'playlist ')+(S.yt.length+1)};S.yt.unshift(y);cur=y.id;save();re()};
+window.ytPlay=id=>{cur=id;re();scrollTo(0,0)};
+window.ytName=id=>{const n=prompt('name',find(id).n);if(n&&n.trim()){find(id).n=n.trim();save();re()}};
+window.ytPic=id=>pick(u=>find(id).cv=u);
+window.ytDel=id=>{if(confirm('remove this link?')){S.yt=S.yt.filter(y=>y.id!=id);save();re()}};
+P.yt=()=>{hubApplied='';const y=find(cur);
+ const src=y&&(y.v?`https://www.youtube.com/embed/${y.v}?playsinline=1${y.l?'&list='+y.l:''}`:`https://www.youtube.com/embed/videoseries?list=${y.l}&playsinline=1`);
+ const link=y&&(y.v?`https://www.youtube.com/watch?v=${y.v}${y.l?'&list='+y.l:''}`:`https://www.youtube.com/playlist?list=${y.l}`);
+ return `<div class="pad"><h2>youtube</h2>${y?`<iframe class="ytf" src="${src}" title="${e(y.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p><b>${e(y.n)}</b> <a href="${link}" target="_blank" rel="noopener">open on youtube</a></p>`:''}
+ <div class="card"><input id="ytu" placeholder="paste a youtube link" style="width:100%;box-sizing:border-box"><div class="row"><input id="ytn" placeholder="name it" style="flex:1"><button class="btn" onclick="ytAdd()">add</button></div></div>
+ <div class="cvgrid">${S.yt.map(x=>`<div class="cvc ${x.id==cur?'on':''}">${pic(thumb(x),`ytPlay(${x.id})`,'play '+e(x.n))}<div><b>${e(x.n)}</b>${b(`ytName(${x.id})`,'rename')}${b(`ytPic(${x.id})`,'🖼')}${b(`ytDel(${x.id})`,'✕')}</div></div>`).join('')}</div></div>`};
+hub_PIN.yt={n:'📺 youtube',all:()=>S.yt,lab:y=>y.n,info:()=>'',open:id=>{cur=+id;goP('yt')}};
+HUBGO.yt=['yt',id=>{cur=+id}];
+nav();if(['video','yt','hub'].includes(pg))re();
 })();
 </script>
 </body></html>
