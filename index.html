@@ -3804,4 +3804,83 @@ document.addEventListener('click',v=>{if(hdEat&&Date.now()-hdEat<500&&!v.target.
 .rz{position:absolute;right:-4px;bottom:-4px;width:38px;height:38px;border-radius:50%;background:var(--rose,#d98fa0);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:nwse-resize;touch-action:none;z-index:5;user-select:none;-webkit-user-select:none}
 @media (max-width:760px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wgrid>.wcard{grid-column:span var(--m,2)!important}}
 </style>
+<style>
+.ptw{--fert:#3fb8af;--per:#ee5d7c;max-width:640px;margin:auto}
+.ptring{width:min(270px,76vw);aspect-ratio:1;border-radius:50%;margin:14px auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box;background:var(--pink);box-shadow:0 0 0 14px color-mix(in srgb,var(--pink) 50%,transparent)}
+.ptring.per{background:var(--per);color:#fff}.ptring.fer{background:var(--fert);color:#fff}
+.ptring b{font-size:38px;line-height:1.1;margin:6px 0}
+.ptg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.ptd{aspect-ratio:1;max-width:46px;width:100%;margin:auto;border-radius:50%;border:2px solid transparent;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
+.ptd.per{background:var(--per);color:#fff}.ptd.pre{border:2px dashed var(--per)}.ptd.fer{color:var(--fert);font-weight:800}.ptd.ov{border:2px dashed var(--fert)}.ptd.sel{box-shadow:0 0 0 3px var(--ink)}.ptd.now{text-decoration:underline}.ptd.log::after{content:'•';display:block;line-height:0}
+.ptw .tabs{flex-wrap:wrap;gap:6px}
+</style>
+<script>
+(()=>{
+S.pd=Object.assign({cl:28,pl:5,days:{}},S.pd);
+DEF.period=['🩸','period'];
+let tab='today',sel=T,mon=T.slice(0,7);
+const add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),diff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const bleed=d=>{const f=(S.pd.days[d]||{}).f;return f&&f!='spotting'};
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en',{month:'short',day:'numeric'});
+const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+const calc=()=>{const P0=[];Object.keys(S.pd.days).filter(bleed).sort().forEach(d=>{const p=P0[P0.length-1];if(p&&diff(p.end,d)<=2)p.end=d;else P0.push({start:d,end:d})});
+ const past=P0.filter(p=>p.start<=T),lens=past.slice(1).map((p,i)=>diff(past[i].start,p.start)).filter(n=>n>=15&&n<=60).slice(-6),done=past.filter(p=>p.end<T).slice(-6).map(p=>diff(p.start,p.end)+1);
+ return{past,lens,last:past[past.length-1],cl:lens.length?avg(lens):+S.pd.cl,pl:done.length?avg(done):+S.pd.pl}};
+/* what kind of day is d */
+const info=(d,c)=>{const r={per:bleed(d)&&d<=T};if(bleed(d)&&d>T)r.pre=1;if(!c.last)return r;
+ let s,n;const i=c.past.map(p=>p.start<=d).lastIndexOf(true);if(i<0)return r;
+ const next=c.past[i+1];
+ if(next){s=c.past[i].start;n=next.start}else{const due=add(c.last.start,c.cl),base=due<T?T:due;
+  if(d<base){s=c.last.start;n=base}else{const k=Math.floor(diff(base,d)/c.cl);s=add(base,k*c.cl);n=add(s,c.cl);if(diff(s,d)<c.pl&&!r.per)r.pre=1}}
+ r.day=diff(s,d)+1;const ov=add(n,-14),x=diff(ov,d);r.ov=x==0;r.fer=x>=-5&&x<=1;r.phase=r.per||r.pre?'period':r.fer?'fertile':x<0?'follicular':'luteal';return r};
+const TIPS={period:'Cramps and tiredness are common now. Heat, rest and gentle movement may help.',follicular:'Oestrogen is rising, and many people notice more energy.',fertile:'This is the estimated fertile window, when pregnancy is most likely.',luteal:'Progesterone is up. Bloating, tender breasts or mood changes can show up before a period.'};
+const LOG={f:['flow',['spotting','light','medium','heavy'],1],m:['mood',['😊 happy','😌 calm','😢 sad','😠 irritable','😰 anxious','⚡ energetic','😴 tired','🎢 mood swings']],s:['symptoms',['cramps','headache','bloating','tender breasts','acne','backache','nausea','fatigue','cravings','insomnia','diarrhea','constipation']],d:['discharge',['dry','sticky','creamy','egg white','watery','unusual'],1],x:['sex and drive',['no sex','protected','unprotected','high drive','low drive'],1],o:['other',['💊 took pill','🏃 exercise','🤒 sick','✈️ travel','😫 stress','🧪 ovulation test +']]};
+const rec=d=>S.pd.days[d]||(S.pd.days[d]={});
+const done=()=>{const r=S.pd.days[sel];if(r&&!Object.values(r).some(v=>v&&v.length))delete S.pd.days[sel];save();re()};
+window.ptGo=t=>{tab=t;if(t=='today')sel=T;re()};
+window.ptSel=d=>{sel=d;re()};
+window.ptMon=n=>{const d=new Date(mon+'-15');d.setMonth(d.getMonth()+n);mon=d.toISOString().slice(0,7);re()};
+window.ptTg=(k,i)=>{if(sel>T)return;const r=rec(sel),v=LOG[k][1][i];if(LOG[k][2])r[k]=r[k]==v?'':v;else{const a=r[k]||[];r[k]=a.includes(v)?a.filter(x=>x!=v):[...a,v]}done()};
+window.ptVal=(k,v)=>{rec(sel)[k]=v;done()};
+window.ptStart=()=>{for(let i=0;i<calc().pl;i++){const r=rec(add(T,i));if(!r.f)r.f='medium'}save();re()};
+window.ptEnd=()=>{const p=calc().last;for(let d=add(T,1);diff(p.start,d)<15;d=add(d,1)){const r=S.pd.days[d];if(r){delete r.f;if(!Object.keys(r).length)delete S.pd.days[d]}}save();re()};
+window.ptSet=(k,v)=>{v=+v;if(v>0){S.pd[k]=Math.min(k=='cl'?60:14,Math.max(k=='cl'?15:1,v));save();re()}};
+const btn=(on,f,t)=>`<button class="btn sm ${on?'':'ghost'}" onclick="${f}">${t}</button>`;
+const cell=(d,c,label)=>{const r=info(d,c);return `<button class="ptd ${r.per?'per':r.pre?'pre':r.ov?'ov fer':r.fer?'fer':''} ${d==sel?'sel':''} ${d==T?'now':''} ${S.pd.days[d]?'log':''}" onclick="ptSel('${d}')" aria-label="${fmt(d)}">${label}</button>`};
+const logCard=()=>{const r=S.pd.days[sel]||{};return `<div class="card"><h3>${sel==T?'today’s log':'log for '+fmt(sel)}</h3>${sel>T?'<p class="soft">you can log this day once it arrives ♡</p>':Object.entries(LOG).map(([k,[n,opts]])=>`<p class="soft">${n}</p><div class="tabs">${opts.map((o,i)=>btn([].concat(r[k]||[]).includes(o),`ptTg('${k}',${i})`,o)).join('')}</div>`).join('')+`<p class="soft">basal temperature</p><input type="number" step="0.01" value="${e(r.t||'')}" onchange="ptVal('t',this.value)"><p class="soft">notes</p><textarea rows="3" style="width:100%;box-sizing:border-box" onchange="ptVal('n',this.value)">${e(r.n||'')}</textarea>`}</div>`};
+const today=c=>{let big='log your period',small='tap below, or add past periods in the calendar',cls='',r=info(T,c);
+ if(c.last){const due=add(c.last.start,c.cl),left=diff(T,due);cls=r.per?'per':r.fer?'fer':'';
+  if(r.per){small='period';big='day '+r.day}else if(left<0){small='period is late by';big=-left+(left==-1?' day':' days')}else if(left==0){small='period expected';big='today'}else if(r.ov){small='estimated';big='ovulation day'}else{small='period in';big=left+(left==1?' day':' days')}}
+ const wk=[-3,-2,-1,0,1,2,3].map(n=>add(T,n));
+ return `<div class="ptg">${wk.map(d=>`<div><small class="soft">${new Date(d+'T12:00').toLocaleDateString('en',{weekday:'narrow'})}</small>${cell(d,c,+d.slice(8))}</div>`).join('')}</div>
+ <div class="ptring ${cls}"><span>${small}</span><b>${big}</b>${c.last?`<span>cycle day ${diff(c.last.start,T)+1}</span>`:''}</div>
+ <p style="text-align:center">${r.per?`<button class="btn" onclick="ptEnd()">period ends today</button>`:`<button class="btn" onclick="ptStart()">period started today</button>`}</p>
+ ${r.phase?`<div class="card"><h3>${r.phase} phase</h3><p>${TIPS[r.phase]}</p></div>`:''}${logCard()}`};
+const cal=c=>{const first=mon+'-01',off=(new Date(first+'T12:00').getDay()+6)%7,n=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
+ return `<div class="card"><div class="row">${btn(0,'ptMon(-1)','‹')}<h3 style="flex:1;text-align:center">${new Date(first+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'})}</h3>${btn(0,'ptMon(1)','›')}</div><div class="ptg">${DAYS.map(d=>`<small class="soft">${d[0]}</small>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>cell(add(first,i),c,i+1)).join('')}</div><p class="soft">solid pink: period. dashed pink: predicted. teal: fertile. dashed teal: ovulation.</p></div>${logCard()}`};
+const ins=c=>{const by={};Object.entries(S.pd.days).forEach(([d,r])=>{const p=info(d,c).phase;if(p)[...(r.s||[]),...(r.m||[])].forEach(x=>{(by[p]=by[p]||{})[x]=(by[p][x]||0)+1})});
+ const range=c.lens.length>1?Math.max(...c.lens)-Math.min(...c.lens):null;
+ return `<div class="card"><h3>your averages</h3><p>cycle: <b>${c.cl} days</b><br>period: <b>${c.pl} days</b><br>${range==null?'log three periods to see how regular you are':`cycle lengths differ by up to <b>${range} days</b>`}</p>${c.cl<21||c.cl>35||range>9||c.pl>7?'<p>some of this is outside the usual range. it’s worth mentioning to a doctor.</p>':''}</div>
+ <div class="card"><h3>cycle history</h3>${c.past.slice(-8).reverse().map((p,i,a)=>{const all=c.past,j=all.indexOf(p),len=all[j+1]?diff(p.start,all[j+1].start):diff(p.start,T)+1;return `<p>${fmt(p.start)} ${p.start.slice(0,4)}: ${len} days${all[j+1]?'':' so far'}<span style="display:block;height:10px;border-radius:9px;width:${Math.min(100,len/45*100)}%;background:var(--pink)"><span style="display:block;height:10px;border-radius:9px;width:${Math.min(100,(diff(p.start,p.end)+1)/len*100)}%;background:var(--per)"></span></span></p>`}).join('')||'<p class="soft">no periods logged yet</p>'}</div>
+ <div class="card"><h3>patterns by phase</h3>${Object.entries(by).map(([p,o])=>`<p><b>${p}</b>: ${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([x,n])=>x+' ×'+n).join(', ')}</p>`).join('')||'<p class="soft">log moods and symptoms to see patterns</p>'}</div>
+ <div class="card"><h3>starting estimates</h3><p class="soft">used until there’s enough history</p><p>cycle length <input type="number" value="${S.pd.cl}" onchange="ptSet('cl',this.value)"></p><p>period length <input type="number" value="${S.pd.pl}" onchange="ptSet('pl',this.value)"></p></div>`};
+P.period=()=>{hubApplied='';const c=calc();return `<div class="pad ptw"><h2>period 🩸</h2><div class="tabs">${['today','calendar','insights'].map(t=>btn(t==tab,`ptGo('${t}')`,t)).join('')}</div>${({today,calendar:cal,insights:ins})[tab](c)}<p class="soft">predictions are estimates. don’t use them as birth control.</p></div>`};
+
+/* hubs: link single notes, boards, lists and more */
+let open=0,type='note',q='',listId=0;
+HUBGO.board=['mood',id=>{mbd=+id}];
+P._hublist=()=>{const l=S.lists.find(x=>x.id==listId);return l?`<div class="pad">${lCard(l)}</div>`:''};
+HUBGO.list=['_hublist',id=>{listId=+id}];
+window.hlOpen=()=>{open=!open;re()};
+window.hlType=k=>{type=k;q='';re()};
+window.hlQ=v=>{q=v;reF('hlq')};
+window.hlTg=id=>{const h=hub(),key=type+':'+id;h.items=h.items||[];if(h.items.includes(key)){h.items=h.items.filter(x=>x!=key)}else{h.items.push(key);hubT=key}hubApplied='';save();re()};
+const old=P.hub;
+P.hub=()=>{let out=old();const h=hub();if(!h)return out;const k=hub_PIN[type];
+ const rows=open?k.all().filter(o=>String(k.lab(o)).toLowerCase().includes(q.toLowerCase())).map(o=>{const on=(h.items||[]).includes(type+':'+o.id);return btn(on,`hlTg(${+o.id})`,(on?'✓ ':'+ ')+e(short(k.lab(o))))}).join(''):'';
+ const box=`<div class="hubbox"><button class="btn" onclick="hlOpen()">${open?'done linking':'+ link a note, board or list'}</button>${open?`<div class="tabs" style="margin:10px 0">${['note','board','list',...Object.keys(hub_PIN).filter(x=>!['note','board','list'].includes(x))].map(x=>btn(x==type,`hlType('${x}')`,hub_PIN[x].n)).join('')}</div><input id="hlq" placeholder="search" value="${e(q)}" oninput="hlQ(this.value)"><div class="tabs" style="margin-top:8px">${rows||'<span class="soft">nothing to show here yet</span>'}</div>`:''}</div>`;
+ return out.replace("<div class='hubbox hubin'>",m=>box+m)};
+nav();if(pg=='hub')re();
+})();
+</script>
 </body></html>
