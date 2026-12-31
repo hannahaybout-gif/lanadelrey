@@ -4057,7 +4057,7 @@ window.spSet=(k,v)=>{sp()[k]=v;save();re()};
 window.spPic=(k,w)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0]){sp()[k]=await img(i.files[0],w);save();re()}};i.click()};
 const tile=x=>`<button class="wssptile" onclick="nfPlay(${x.id})" ${bg(art(x))}><span>${e(x.n)}</span>${x.file&&prog(x)?`<i style="width:${prog(x)}%"></i>`:''}</button>`;
 const shelf=(t,a)=>a.length?`<h3>${e(t)} <small>${a.length} ›</small></h3><div class="wssprow">${a.map(tile).join('')}</div>`:'';
-P.video=()=>{hubApplied='';setTimeout(vyThumbs,0);const u=sp(),all=[...S.vids,...S.yt],last=all.find(x=>x.id==get('nf_last')),av=u.av||S.avatar;
+P.video=()=>{hubApplied='';setTimeout(vyThumbs,0);if(manage)return edPage();const u=sp(),all=[...S.vids,...S.yt],last=all.find(x=>x.id==get('nf_last')),av=u.av||S.avatar;
  const shows=[...new Set(S.vids.map(v=>v.show))];
  const body=q?shelf('results',all.filter(x=>(x.n+' '+(x.show||'youtube')).toLowerCase().includes(q.toLowerCase()))):
   tab=='shelves'?shelf('continue watching ♡',S.vids.filter(prog))+shows.map(n=>shelf(n,vxSort(S.vids.filter(v=>v.show==n)))).join('')+shelf('youtube ✿',S.yt):
@@ -4065,7 +4065,7 @@ P.video=()=>{hubApplied='';setTimeout(vyThumbs,0);const u=sp(),all=[...S.vids,..
  return `<div class="pad"><div class="wssp"><div class="wssphead" ${bg(u.cover)}><div class="wsspwho"><div class="wsspav" ${bg(av)}>${av?'':'🎀'}</div><div><div class="wsspname">${e(u.name)}</div><div>${e(u.handle)}</div></div></div><p>${e(u.bio)}</p>${last?`<p class="wssplast">watching <b>${e(last.n)}</b></p>`:''}<div class="wsspbtns"><button class="wsspmain" onclick="spEd()">${ed?'done':'edit spot'}</button><button onclick="nfManage()">${manage?'done adding':'+ add videos'}</button></div>
  ${ed?`<div class="wsspedit">${[['name','name'],['handle','handle'],['bio','bio']].map(([k,l])=>`<input aria-label="${l}" placeholder="${l}" value="${e(u[k])}" onchange="spSet('${k}',this.value)">`).join('')}<button onclick="spPic('av',300)">change icon</button><button onclick="spPic('cover',900)">change header</button></div>`:''}</div>
  <div class="wssptabs">${[['shelves','📚 shelves'],['youtube','📺 youtube'],['lists','🎞️ playlists']].map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="spTab('${k}')">${l}</button>`).join('')}</div>
- <div class="wsspbody"><input id="nfq" placeholder="search ♡" value="${e(q)}" oninput="nfQ(this.value)">${body||'<p>nothing on this shelf yet ♡</p>'}</div></div></div>${manage?oldV()+oldY():''}`};
+ <div class="wsspbody"><input id="nfq" placeholder="search ♡" value="${e(q)}" oninput="nfQ(this.value)">${body||'<p>nothing on this shelf yet ♡</p>'}</div></div></div>`};
 /* automatic thumbnails: one frame from each episode, kept on this device */
 let busy=0;const tried=new Set();
 const frame=blob=>new Promise(ok=>{const v=document.createElement('video'),url=URL.createObjectURL(blob);let t;
@@ -4086,6 +4086,44 @@ DEF.video=['🍿','watch'];
 window.nfEps=()=>{const o=$('#vxo'),old=o.querySelector('.vyeps');if(old)return old.remove();const d=document.createElement('div');d.className='vyeps';
  d.innerHTML=`<button onclick="nfEps()">✕ close</button>${vxQ.map((id,i)=>`<button class="${i==vxI?'on':''}" onclick="vxI=${i};vxLoad();nfEps()">${e((S.vids.find(v=>v.id==id)||{}).n)}</button>`).join('')}`;o.appendChild(d)};
 nav();if(['video','hub'].includes(pg))re();
+})();
+</script>
+<style>
+.ved{max-width:680px;margin:auto}.ved *{box-sizing:border-box}
+.vedtop{display:flex;align-items:center;gap:10px;margin-bottom:12px}.vedtop h2{flex:1;margin:0}
+.vedtabs{display:flex;background:var(--pink);border-radius:999px;padding:4px;margin-bottom:14px}.vedtabs button{flex:1;border:0;border-radius:999px;background:none;color:var(--ink);font:700 14px var(--bf);padding:9px;cursor:pointer}.vedtabs .on{background:var(--card)}
+.ved input:not([type=file]),.ved select{width:100%;min-width:0;margin:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.ved label{display:block;font-size:12px;color:var(--soft);min-width:0}
+.vedbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.ved .veddrop{display:block;text-align:center;border:2px dashed var(--rose);border-radius:14px;padding:26px 10px;margin-top:10px;cursor:pointer;color:var(--ink);font-size:15px}
+.vedgrid{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.ved summary{cursor:pointer;font-weight:800;font-size:17px}
+.vedrow{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
+.vedpic{flex:0 0 96px;height:60px;border:0;border-radius:10px;background:var(--pink) center/cover;cursor:pointer;font-size:20px}
+.vedmain{flex:1;min-width:0;display:grid;gap:8px}
+.vednums{display:grid;grid-template-columns:70px 70px 1fr;gap:8px}
+.vedacts{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<script>
+(()=>{
+let tab='add';const shut=new Set();
+const shows=()=>[...new Set(S.vids.map(v=>v.show))];
+const b=(f,t,g='ghost')=>`<button class="btn sm ${g}" onclick="${f}">${t}</button>`;
+const pic=(u,f)=>`<button class="vedpic" style="${u?`background-image:url('${e(u)}')`:''}" onclick="${f}" aria-label="change picture" title="change picture">${u?'':'🖼'}</button>`;
+window.edTab=t=>{tab=t;re()};
+window.edOpen=(i,o)=>{o?shut.delete(shows()[i]):shut.add(shows()[i])};
+window.edVid=(id,k,x)=>{const v=S.vids.find(y=>y.id==id);x=x.trim();if(x){v[k]=k=='n'?x:Math.max(1,+x||1);save()}re()};
+window.edShow=(i,x)=>{const old=shows()[i];x=x.trim();if(!x||x==old)return re();S.vids.forEach(v=>{if(v.show==old)v.show=x});if(S.vcov[old]){S.vcov[x]=S.vcov[x]||S.vcov[old];delete S.vcov[old]}save();re()};
+window.edAuto=id=>{delete S.vids.find(v=>v.id==id).cv;save();re()};
+window.edYt=(id,x)=>{x=x.trim();if(x){S.yt.find(y=>y.id==id).n=x;save()}re()};
+window.edUnpl=(p,id)=>{const l=S.vpls.find(x=>x.id==p);l.ids=l.ids.filter(x=>x!=id);save();re()};
+const row=v=>`<div class="vedrow">${pic(v.cv||vyTH[v.id]||S.vcov[v.show],`cvVid(${v.id})`)}<div class="vedmain"><input value="${e(v.n)}" aria-label="episode name" onchange="edVid(${v.id},'n',this.value)"><div class="vednums"><label>season<input type="number" min="1" value="${v.season}" onchange="edVid(${v.id},'season',this.value)"></label><label>episode<input type="number" min="1" value="${v.ep}" onchange="edVid(${v.id},'ep',this.value)"></label><label>playlist<select onchange="vxToPl(${v.id},this.value)"><option value="">add to…</option>${S.vpls.map(p=>`<option value="${p.id}">${e(p.n)}</option>`).join('')}<option value="new">new playlist…</option></select></label></div><div class="vedacts">${b(`vxPlay([${v.id}])`,'▶ play')}${v.cv?b(`edAuto(${v.id})`,'use auto picture'):''}${b(`vxDel(${v.id})`,'delete')}</div>${vxHave.includes(v.id)?'':'<small class="soft">file not on this device</small>'}</div></div>`;
+const pages={
+ add:()=>`<div class="vedbox"><h3>add videos</h3><div class="vedgrid"><label>show or movie name<input id="vxs" list="vedl" placeholder="my videos"></label><label>season<input id="vxn" type="number" min="1" value="1"></label></div><datalist id="vedl">${shows().map(s=>`<option value="${e(s)}">`).join('')}</datalist><label class="veddrop">🎬 tap to choose MP4 files<input type="file" accept="video/mp4,video/*" multiple hidden onchange="vxAdd([...this.files])"></label></div><div class="vedbox"><h3>add a youtube link</h3><div style="display:grid;gap:8px"><input id="ytu" placeholder="paste the link"><input id="ytn" placeholder="name it">${b('ytAdd()','add link','')}</div></div>`,
+ eps:()=>shows().map((s,i)=>{const a=vxSort(S.vids.filter(v=>v.show==s));return `<details class="vedbox" ${shut.has(s)?'':'open'} ontoggle="edOpen(${i},this.open)"><summary>${e(s)} <small class="soft">${a.length}</small></summary><div class="vedrow">${pic(S.vcov[s],`cvShow(${i})`)}<div class="vedmain"><label>show name<input value="${e(s)}" onchange="edShow(${i},this.value)"></label><div class="vedacts">${S.vcov[s]?b(`cvClear(${i})`,'remove cover'):'<small class="soft">tap the box to add a cover</small>'}</div></div></div>${a.map(row).join('')}</details>`}).join('')||'<div class="vedbox">no videos yet. add some first ♡</div>',
+ yt:()=>`<div class="vedbox"><h3>youtube links</h3>${S.yt.map(y=>`<div class="vedrow">${pic(y.cv||(y.v?`https://i.ytimg.com/vi/${y.v}/hqdefault.jpg`:''),`ytPic(${y.id})`)}<div class="vedmain"><input value="${e(y.n)}" aria-label="name" onchange="edYt(${y.id},this.value)"><div class="vedacts">${b(`nfPlay(${y.id})`,'▶ play')}${b(`ytDel(${y.id})`,'delete')}</div></div></div>`).join('')||'<p class="soft">no links yet</p>'}</div>`,
+ lists:()=>S.vpls.map(p=>`<div class="vedbox"><h3>${e(p.n)}</h3>${p.ids.map(id=>{const v=S.vids.find(x=>x.id==id);return v?`<div class="vedrow" style="align-items:center"><span style="flex:1">${e(v.n)}</span>${b(`edUnpl(${p.id},${id})`,'remove')}</div>`:''}).join('')}<p>${b(`vxRmPl(${p.id})`,'delete playlist')}</p></div>`).join('')||'<div class="vedbox">make a playlist from the “add to…” menu on any episode.</div>'};
+window.edPage=()=>`<div class="pad"><div class="ved"><div class="vedtop"><h2>edit library</h2>${b('nfManage()','done','')}</div><div class="vedtabs">${[['add','add'],['eps','episodes'],['yt','youtube'],['lists','playlists']].map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="edTab('${k}')">${l}</button>`).join('')}</div>${pages[tab]()}</div></div>`;
 })();
 </script>
 </body></html>
