@@ -4354,4 +4354,19 @@ if(player){new ResizeObserver(place).observe(player);new MutationObserver(place)
 adopt();setTimeout(adopt,3000);
 })();
 </script>
+<style>
+#uidock{background:transparent!important;border:0!important;pointer-events:none}
+#uidock>*{pointer-events:auto}
+#uidock>#npb,#uidock>#uibtn,#uidock>.emui,#uidock>div>button[aria-label="quick add"]{background:color-mix(in srgb,var(--card) 65%,transparent)!important}
+#uidock>#uitog{order:9;width:30px!important;min-width:30px!important;height:36px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:color-mix(in srgb,var(--card) 65%,transparent)!important;font-size:16px!important;padding:0!important}
+#uidock.min{justify-content:flex-end}#uidock.min>:not(#uitog):not(#uidone){display:none!important}
+</style>
+<script>
+(()=>{
+const dock=$('#uidock'),t=document.createElement('button');t.id='uitog';dock.appendChild(t);
+const draw=()=>{const h=!!(S.ui||{}).dockHide;dock.classList.toggle('min',h);t.textContent=h?'‹':'›';t.setAttribute('aria-label',h?'show buttons':'hide buttons');t.title=h?'show buttons':'hide buttons'};
+t.onclick=()=>{S.ui=S.ui||{};S.ui.dockHide=!S.ui.dockHide;$('#uipan')?.remove();save();draw()};
+draw();
+})();
+</script>
 </body></html>
