@@ -3927,10 +3927,10 @@ const vyFile=async f=>{if(!f)return;let x=await f.text();if(!x.startsWith('WEBVT
 function vyKey(ev){const k=ev.key.toLowerCase(),a={' ':vyPlay,k:vyPlay,j:()=>vySkip(-10),l:()=>vySkip(10),arrowleft:()=>vySkip(-5),arrowright:()=>vySkip(5),f:vyFull,c:vyCC,m:()=>{vyV().muted=!vyV().muted},escape:vxClose}[k];if(a){ev.preventDefault();ev.stopPropagation();a()}}
 const vyOpen=()=>{const o=document.createElement('div');o.id='vxo';
  const B=(f,t,l,id='')=>`<button ${id?`id='${id}'`:''} onclick='${f}' aria-label='${l}' title='${l}'>${t}</button>`;
- o.innerHTML=`<video playsinline></video><div class='vyui'><div class='vytop'>${B('vxClose()','✕','close')}<b></b></div><div class='vybot'><input id='vyseek' type='range' min='0' max='1000' value='0' aria-label='seek'><div class='vyrow'>${B('vxStep(-1)','⏮\uFE0E','previous')}${B('vySkip(-10)','−10','back 10 seconds')}${B('vyPlay()','▶\uFE0E','play or pause','vyp')}${B('vySkip(10)','+10','forward 10 seconds')}${B('vxStep(1)','⏭\uFE0E','next')}<span id='vytime' style='margin:0 8px;flex:1'></span><input id='vyvol' type='range' min='0' max='1' step='.05' value='1' style='width:80px' aria-label='volume'>${B('vyRate()','1×','speed','vyr')}${B('vyCC()','CC','captions on or off')}${B("$(\"#vyf\").click()",'+CC','add a subtitle file')}${B('const v=vyV();v.style.objectFit=v.style.objectFit==\"cover\"?\"contain\":\"cover\"','⤢','zoom to fill')}${B('vyV().requestPictureInPicture?.()','⧉','mini player')}${B('vyFull()','⛶','full screen')}</div><input id='vyf' type='file' accept='.srt,.vtt' hidden onchange='vyFile(this.files[0])'></div></div>`;
+ o.innerHTML=`<video playsinline></video><div class='vyui'><div class='vytop'>${B('vxClose()','←','back')}<b></b></div><div class='vymid'>${B('vySkip(-10)','↺10','back 10 seconds')}${B('vyPlay()','▶\uFE0E','play or pause','vyp')}${B('vySkip(10)','10↻','forward 10 seconds')}</div><div class='vybot'><input id='vyseek' type='range' min='0' max='1000' value='0' aria-label='seek'><div class='vyrow'><span id='vytime' style='flex:1'></span><input id='vyvol' type='range' min='0' max='1' step='.05' value='1' style='width:80px' aria-label='volume'>${B('vyFull()','⛶','full screen')}</div><div class='vyrow' style='justify-content:center'>${B('vyRate()','1×','speed','vyr')}${B('nfEps()','☰ episodes','episodes')}${B('vyCC()','CC','captions on or off')}${B("$(\"#vyf\").click()",'+CC','add a subtitle file')}${B('const v=vyV();v.style.objectFit=v.style.objectFit==\"cover\"?\"contain\":\"cover\"','⤢','zoom to fill')}${B('vyV().requestPictureInPicture?.()','⧉','mini player')}${B('vxStep(1)','⏭\uFE0E next','next episode')}</div><input id='vyf' type='file' accept='.srt,.vtt' hidden onchange='vyFile(this.files[0])'></div></div>`;
  document.body.appendChild(o);const v=vyV();
  const up=()=>{const d=v.duration||0;$('#vyseek').value=d?v.currentTime/d*1000:0;$('#vytime').textContent=vyClock(v.currentTime)+' / '+vyClock(d)};
- let last=0;v.ontimeupdate=()=>{up();if(Math.abs(v.currentTime-last)>4){last=v.currentTime;try{localStorage.setItem('vy_'+vxQ[vxI],v.currentTime<v.duration-20?last:0)}catch(x){}}};
+ let last=0;v.ontimeupdate=()=>{up();if(v.duration)try{localStorage.setItem('vyd_'+vxQ[vxI],v.duration)}catch(x){}if(Math.abs(v.currentTime-last)>4){last=v.currentTime;try{localStorage.setItem('vy_'+vxQ[vxI],v.currentTime<v.duration-20?last:0)}catch(x){}}};
  v.onloadstart=()=>{if(v.src)vySubs()};
  v.onloadedmetadata=()=>{let t=0;try{t=+localStorage.getItem('vy_'+vxQ[vxI])}catch(x){}if(t>5&&t<v.duration-20)v.currentTime=t;up()};
  v.onplay=v.onpause=()=>{$('#vyp').textContent=v.paused?'▶\uFE0E':'⏸\uFE0E';vyWake()};
@@ -3990,6 +3990,59 @@ P.yt=()=>{hubApplied='';const y=find(cur);
 hub_PIN.yt={n:'📺 youtube',all:()=>S.yt,lab:y=>y.n,info:()=>'',open:id=>{cur=+id;goP('yt')}};
 HUBGO.yt=['yt',id=>{cur=+id}];
 nav();if(['video','yt','hub'].includes(pg))re();
+})();
+</script>
+<style>
+.nfx{background:#141414;color:#fff;padding:0 0 20px;border-radius:16px;overflow:hidden;font-family:system-ui,sans-serif}
+.nfx button{font-family:inherit;cursor:pointer}
+.nftop{display:flex;gap:8px;padding:12px;align-items:center}.nftop input{flex:1;min-width:0;background:#000;color:#fff;border:1px solid #555;border-radius:4px;padding:8px}
+.nfb{background:#6d6d6eb3;color:#fff;border:0;border-radius:4px;padding:9px 18px;font-weight:700}.nfb.w{background:#fff;color:#000}
+.nfhero{aspect-ratio:16/9;max-height:60vh;width:100%;background:#222 center/cover;display:flex;align-items:flex-end}
+.nfhero>div{width:100%;padding:40px 16px 14px;background:linear-gradient(#14141400,#141414)}.nft{margin:0 0 8px;font:800 clamp(20px,5vw,38px) system-ui}
+.nfx h3{margin:14px 12px 6px;color:#e5e5e5;font:700 17px system-ui}
+.nfrow{display:flex;gap:8px;overflow-x:auto;padding:4px 12px;scroll-snap-type:x proximity}
+.nfc{flex:0 0 clamp(140px,38vw,220px);scroll-snap-align:start;background:none;border:0;padding:0;color:#ccc;text-align:left;font-size:12px}
+.nfc span{display:flex;align-items:flex-end;aspect-ratio:16/9;border-radius:6px;background:#2f2f2f center/cover;margin-bottom:4px;transition:transform .2s;overflow:hidden}
+.nfc:hover span,.nfc:focus-visible span{transform:scale(1.05)}.nfc i{display:block;height:4px;background:#e50914}
+/* player */
+#vxo .vyui{pointer-events:none;transition:opacity .25s,visibility .25s}#vxo.idle .vyui{visibility:hidden}
+#vxo .vytop,#vxo .vybot,#vxo .vymid button,#vxo .vyeps{pointer-events:auto}
+#vxo .vymid{display:flex;justify-content:center;gap:11vw}#vxo .vymid button{font-size:28px;width:76px;height:76px;border-radius:50%;background:#0006}
+#vxo #vyp{font-size:42px}#vxo #vyseek{accent-color:#e50914}
+#vxo .vyeps{position:absolute;right:0;top:0;bottom:0;width:min(320px,85vw);overflow:auto;background:#141414f5;padding:12px;box-sizing:border-box;z-index:2}
+#vxo .vyeps button{display:block;width:100%;height:auto;text-align:left;border-radius:6px;padding:12px;font-size:15px}#vxo .vyeps .on{border-left:4px solid #e50914;background:#333}
+#yto{position:fixed;inset:0;z-index:2147483600;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#yto div{display:flex;gap:8px;align-items:center;padding:8px}#yto b{flex:1}#yto iframe{flex:1;border:0;width:100%}
+</style>
+<script>
+(()=>{
+let manage=0,q='';
+const oldV=P.video,oldY=P.yt,get=k=>{try{return localStorage.getItem(k)}catch(x){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(x){}};
+const art=x=>x.file?(x.cv||S.vcov[x.show]):(x.cv||(x.v?`https://i.ytimg.com/vi/${x.v}/hqdefault.jpg`:''));
+const bg=u=>u?`style="background-image:url('${e(u)}')"`:'';
+const prog=v=>{const t=+get('vy_'+v.id),d=+get('vyd_'+v.id);return t>5&&d?Math.min(100,t/d*100):0};
+const card=x=>`<button class="nfc" onclick="nfPlay(${x.id})"><span ${bg(art(x))}>${x.file&&prog(x)?`<i style="width:${prog(x)}%"></i>`:''}</span>${e(x.n)}</button>`;
+const row=(t,a)=>a.length?`<h3>${e(t)}</h3><div class="nfrow">${a.map(card).join('')}</div>`:'';
+window.nfPlay=id=>{put('nf_last',id);const v=S.vids.find(x=>x.id==id);
+ if(v){const a=vxSort(S.vids.filter(x=>x.show==v.show)).map(x=>x.id);return vxPlay(a,a.indexOf(v.id))}ytOver(id)};
+const ytOver=id=>{const i=S.yt.findIndex(y=>y.id==id),y=S.yt[i];if(!y)return;$('#yto')?.remove();const o=document.createElement('div');o.id='yto';
+ const src=`https://www.youtube.com/embed/${y.v||'videoseries'}?autoplay=1&playsinline=1${y.l?'&list='+y.l:''}`;
+ o.innerHTML=`<div><button class="btn sm" onclick="$('#yto').remove();re()">‹ back</button><b>${e(y.n)}</b>${S.yt[i-1]?`<button class="btn sm ghost" onclick="nfPlay(${S.yt[i-1].id})">previous</button>`:''}${S.yt[i+1]?`<button class="btn sm ghost" onclick="nfPlay(${S.yt[i+1].id})">next</button>`:''}<a style="color:#fff" target="_blank" rel="noopener" href="https://www.youtube.com/${y.v?'watch?v='+y.v:'playlist?list='+y.l}">youtube</a></div><iframe src="${src}" title="${e(y.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ document.body.appendChild(o)};
+window.ytPlay=ytOver;
+window.nfQ=v=>{q=v;reF('nfq')};
+window.nfManage=()=>{manage=!manage;re()};
+P.video=()=>{hubApplied='';const all=[...S.vids,...S.yt],hit=all.filter(x=>(x.n+' '+(x.show||'youtube')).toLowerCase().includes(q.toLowerCase()));
+ const h=all.find(x=>x.id==get('nf_last'))||all[0];
+ let body=q?row('results',hit)||'<h3>nothing found</h3>':row('continue watching',S.vids.filter(prog))+[...new Set(S.vids.map(v=>v.show))].map(s=>row(s,vxSort(S.vids.filter(v=>v.show==s)))).join('')+row('youtube',S.yt)+S.vpls.map(p=>row(p.n,p.ids.map(i=>S.vids.find(v=>v.id==i)).filter(Boolean))).join('');
+ return `<div class="pad"><div class="nfx"><div class="nftop"><input id="nfq" placeholder="search" value="${e(q)}" oninput="nfQ(this.value)"><button class="nfb" onclick="nfManage()">${manage?'done':'+ add and edit'}</button></div>${manage?'':h?`${q?'':`<div class="nfhero" ${bg(art(h))}><div><div class="nft">${e(h.n)}</div><button class="nfb w" onclick="nfPlay(${h.id})">▶ ${h.file&&prog(h)?'resume':'play'}</button></div></div>`}${body}`:'<h3>nothing here yet. tap “+ add and edit” to add a video or youtube link.</h3>'}</div></div>${manage?oldV()+oldY():''}`};
+/* one menu entry for both */
+delete DEF.yt;S.hubs.forEach(h=>h.p=[...new Set(h.p.map(k=>k=='yt'?'video':k))]);
+P.yt=P.video;HUBGO.yt=['video',id=>{put('nf_last',id)}];hub_PIN.yt.open=id=>{goP('video');ytOver(id)};
+DEF.video=['🍿','watch'];
+window.nfEps=()=>{const o=$('#vxo'),old=o.querySelector('.vyeps');if(old)return old.remove();const d=document.createElement('div');d.className='vyeps';
+ d.innerHTML=`<button onclick="nfEps()">✕ close</button>${vxQ.map((id,i)=>`<button class="${i==vxI?'on':''}" onclick="vxI=${i};vxLoad();nfEps()">${e((S.vids.find(v=>v.id==id)||{}).n)}</button>`).join('')}`;o.appendChild(d)};
+nav();if(['video','hub'].includes(pg))re();
 })();
 </script>
 </body></html>
