@@ -686,9 +686,10 @@ const dayNote=d=>((S.wk[wkS()]||{}).days||{})[d]||'';
 const setDn=(d,v)=>{WK().days[d]=v;save()};
 const evsOn=d=>{const o=[];S.evs.forEach(x=>{if(x.w==d||(d>x.w&&(x.rep=='daily'||(x.rep=='weekly'&&dn(x.w)==dn(d)))))o.push({...x,dt:d})});
  if(+S.wset.routine)routineOn(d).forEach(r=>o.push({id:'r'+r.id,t:(r.e?r.e+' ':'')+r.t,s:r.s,f:r.f,rt:1,dt:d,c:r.c,loc:r.loc}));
+ if(window.alOn)alOn(d).forEach(a=>o.push({id:'al'+a.id,t:'⏰ '+a.t,s:a.tm,f:'',rt:1,al:1,dt:d}));
  return o.filter(x=>+S.wset.done||!(x.dn&&x.dn[d])).sort((a,b)=>tm(a.s)-tm(b.s))};
 const chip=(x,st)=>{const c=catOf(x.c),dd=x.dn&&x.dn[x.dt];
- return `<div class='ev ${dd?'d':''} ${x.rt?'rt':''}' style='--c:${c.c};${st||''}' onclick='${x.rt?'go("sched")':`openEv(${x.id},"${x.dt}")`}'>${x.rt?'':`<button class='chk' style='float:right;width:18px;height:18px;font-size:10px;background:${dd?'var(--rose)':'none'}' onclick='event.stopPropagation();tgEv(${x.id},"${x.dt}")'>${dd?'✓':''}</button>`}${x.rt?'':`<span class='dh eh' data-id='${x.id}' data-dt='${x.dt}'>⠿</span>`}<b>${x.s?x.s+(x.f?'–'+x.f:'')+' ':''}</b>${c.e||''} ${e(x.t)}${x.loc?`<br><small>📍 ${e(x.loc)}</small>`:''}</div>`};
+ return `<div class='ev ${dd?'d':''} ${x.rt?'rt':''}' style='--c:${c.c};${st||''}' onclick='${x.al?'go("sleep")':x.rt?'go("sched")':`openEv(${x.id},"${x.dt}")`}'>${x.rt?'':`<button class='chk' style='float:right;width:18px;height:18px;font-size:10px;background:${dd?'var(--rose)':'none'}' onclick='event.stopPropagation();tgEv(${x.id},"${x.dt}")'>${dd?'✓':''}</button>`}${x.rt?'':`<span class='dh eh' data-id='${x.id}' data-dt='${x.dt}'>⠿</span>`}<b>${x.s?x.s+(x.f?'–'+x.f:'')+' ':''}</b>${c.e||''} ${e(x.t)}${x.loc?`<br><small>📍 ${e(x.loc)}</small>`:''}</div>`};
 const tgEv=(id,d)=>{const v=S.evs.find(z=>z.id==id);v.dn=v.dn||{};if(v.dn[d])delete v.dn[d];else v.dn[d]=1;save();re()};
 const hdr=d=>`<div class='wh ${d==T?'today':''}'><b>${dn(d)}</b> <span style='font:700 20px var(--hf)'>${pd(d).getDate()}</span>${+S.wset.dnote?`<input value="${e(dayNote(d))}" placeholder='note' style='font-size:12px;padding:3px 6px;margin-top:3px' onchange='setDn("${d}",this.value)'>`:''}<button class='x' style='display:block;margin:auto' onclick='openEv(0,"${d}")'>＋</button></div>`;
 const allDay=d=>{let h='';evsOn(d).filter(x=>!x.s).forEach(x=>h+=chip(x));if(+S.wset.agenda)S.agenda.filter(a=>a.w==d&&!a.d).forEach(a=>h+=`<div class='ev' style='--c:var(--soft)' onclick='go("agenda")'>🗓 ${e(a.t)}</div>`);S.todos.filter(t=>t.w==d&&!t.d).forEach(t=>h+=`<div class='ev' style='--c:var(--rose)' onclick='go("todo")'>☐ ${t.tm?e(t.tm)+' ':''}${e(t.t)}</div>`);if(+S.wset.habits&&S.habits.length)h+=`<div class='soft' style='font-size:12px;text-align:center'>🌷 ${S.habits.filter(x=>x.days[d]).length}/${S.habits.length}</div>`;return h};
@@ -1201,7 +1202,7 @@ const dcAdd=()=>{const o={id:uid(),d:dd};CH.forEach(([k])=>o[k]=val('ch'+k));if(
 const dChain=()=>`<div class='card'><h3>new chain analysis</h3>${CH.map(([k,l])=>`<p class='soft' style='margin:8px 0 2px'>${l}</p><textarea id='ch${k}' style='min-height:64px'></textarea>`).join('')}<div class='row'><button class='btn' onclick='dcAdd()'>save</button></div></div><div style='height:12px'></div>${S.dbt.chains.map(c=>`<details class='card' style='margin-bottom:8px'><summary><b>${c.d}</b> ${e((c.ev||'').slice(0,60))}</summary>${CH.map(([k,l])=>c[k]?`<p class='soft' style='margin:8px 0 0'>${l}</p><div style='white-space:pre-wrap'>${e(c[k])}</div>`:'').join('')}<button class='btn ghost' onclick='S.dbt.chains=S.dbt.chains.filter(x=>x.id!=${c.id});save();re()'>delete</button></details>`).join('')}`;
 const dmdel=id=>{if(!confirm('delete this module and its skills?'))return;S.dbt.mods=S.dbt.mods.filter(m=>m.id!=id);save();re()};
 const dmadd=()=>{const n=val('dma');if(!n)return;S.dbt.mods.push({id:uid(),n,sk:[]});save();re()};
-const dSetup=()=>`<div class='grid'>${lst('dbt.emo','emotions to rate','rated 0–5 each day')}${lst('dbt.urge','urges to rate','rated 0–5 each day')}${lst('dbt.act','yes / no actions','things you did or didn’t do')}${lst('dbt.prompts','journal prompts','the questions on your daily card')}</div><div style='height:14px'></div><div class='card'><h3>skill modules</h3><div class='sortable' data-k='dbt.mods'>${S.dbt.mods.map(m=>`<div class='sit' data-id='${m.id}' style='margin-bottom:12px'><div class='row'>${DH}<input value="${e(m.n)}" style='font-weight:700' onchange='S.dbt.mods.find(x=>x.id==${m.id}).n=this.value;save()'><button class='x' onclick='dmdel(${m.id})'>×</button></div><div class='sortable' data-k='dbt.mods.${m.id}.sk' style='padding-left:16px'>${m.sk.map(x=>`<div class='row sit' data-id='${x.id}'>${DH}<input value="${e(x.t)}" onchange='lren("dbt.mods.${m.id}.sk",${x.id},this.value)'><button class='x' onclick='ldel("dbt.mods.${m.id}.sk",${x.id})'>×</button></div>`).join('')}</div><div class='row' style='padding-left:16px'><input id='la${('dbt.mods.'+m.id+'.sk').replace(/\./g,'_')}' placeholder='add a skill' onkeydown="event.key=='Enter'&&ladd('dbt.mods.${m.id}.sk')"><button class='btn' onclick='ladd("dbt.mods.${m.id}.sk")'>+</button></div></div>`).join('')}</div><div class='row'><input id='dma' placeholder='new module'><button class='btn' onclick='dmadd()'>+ module</button></div></div><div class='grid' style='margin-top:14px'><div class='card'><h3>my support plan</h3><p class='soft' style='margin:0'>people to reach out to, places that feel safe, skills that help me. only you see this.</p><textarea style='min-height:150px' onchange='S.dbt.plan=this.value;save()'>${e(S.dbt.plan)}</textarea></div><div class='card'><h3>privacy</h3><p class='soft' style='margin:0'>a passcode keeps casual eyes out of this page. it isn’t high security.</p><input id='dnp' type='password' placeholder='${S.dbt.pin?'new passcode (empty removes it)':'choose a passcode'}'><div class='row'><button class='btn' onclick='dsetpin()'>save</button>${S.dbt.pin?`<button class='btn ghost' onclick='if(confirm("this erases all DBT diary data. continue?")){S.dbt.pin="";S.dbt.days={};S.dbt.chains=[];dbtOK=1;save();re()}'>forgot it? reset (erases entries)</button>`:''}</div></div></div>`;
+const dSetup=()=>`<div class='grid'>${lst('dbt.emo','emotions to rate','rated 0–5 each day')}${lst('dbt.urge','urges to rate','rated 0–5 each day')}${lst('dbt.act','yes / no actions','things you did or didn’t do')}${lst('dbt.prompts','journal prompts','the questions on your daily card')}</div><div style='height:14px'></div><div class='card'><h3>skill modules</h3><div class='sortable' data-k='dbt.mods'>${S.dbt.mods.map(m=>`<div class='sit' data-id='${m.id}' style='margin-bottom:12px'><div class='row'>${DH}<input value="${e(m.n)}" style='font-weight:700' onchange='S.dbt.mods.find(x=>x.id==${m.id}).n=this.value;save()'><button class='x' onclick='dmdel(${m.id})'>×</button></div><div class='sortable' data-k='dbt.mods.${m.id}.sk' style='padding-left:16px'>${m.sk.map(x=>`<div class='row sit' data-id='${x.id}'>${DH}<input value="${e(x.t)}" onchange='lren("dbt.mods.${m.id}.sk",${x.id},this.value)'><button class='x' onclick='ldel("dbt.mods.${m.id}.sk",${x.id})'>×</button></div>`).join('')}</div><div class='row' style='padding-left:16px'><input id='la${('dbt.mods.'+m.id+'.sk').replace(/\./g,'_')}' placeholder='add a skill' onkeydown="event.key=='Enter'&&ladd('dbt.mods.${m.id}.sk')"><button class='btn' onclick='ladd("dbt.mods.${m.id}.sk")'>+</button></div></div>`).join('')}</div><div class='row'><input id='dma' placeholder='new module'><button class='btn' onclick='dmadd()'>+ module</button></div></div><div class='grid' style='margin-top:14px'><div class='card'><h3>my support plan</h3><p class='soft' style='margin:0'>people to reach out to, places that feel safe, skills that help me. only you see this.</p><textarea style='min-height:150px' onchange='S.dbt.plan=this.value;save()'>${e(S.dbt.plan)}</textarea></div><div class='card'><h3>privacy</h3><p class='soft' style='margin:0'>a passcode keeps casual eyes out of this page. it isn’t high security.</p><input id='dnp' type='password' placeholder='${S.dbt.pin?'new passcode (empty removes it)':'choose a passcode'}'><div class='row'><button class='btn' onclick='dsetpin()'>save</button>${S.dbt.pin?`<button class='btn ghost' onclick='if(confirm("this erases all DBT diary data. continue?")){S.dbt.pin="";S.dbt.days={};S.dbt.chains=[];S.bi=[];dbtOK=1;save();re()}'>forgot it? reset (erases entries)</button>`:''}</div></div></div>`;
 P.dbt=()=>{if(S.dbt.pin&&!dbtOK)return `<div class='pad'><h2>DBT</h2><div class='card' style='max-width:380px'><h3>🔒 private</h3><input id='dpin' type='password' placeholder='passcode' onkeydown="event.key=='Enter'&&dunlock()"><div class='row'><button class='btn' onclick='dunlock()'>unlock</button></div></div></div>`;
  const b={day:dDay,week:dWeek,chain:dChain,setup:dSetup}[dtab]();return `<div class='pad'><h2>DBT</h2><div class='tabs'>${[['day','daily card'],['week','week at a glance'],['chain','chain analysis'],['setup','customize']].map(([k,n])=>`<button class='btn ${dtab==k?'':'ghost'}' onclick='dtab="${k}";re()'>${n}</button>`).join('')}${S.dbt.pin?`<button class='btn ghost' onclick='dbtOK=0;re()'>🔒 lock</button>`:''}</div>${b}</div>`};
 /* ===== hello kitty island adventure tracker ===== */
@@ -3776,22 +3777,22 @@ const hdMenu=h=>{const m=document.createElement('div');m.id='hmenu';const box=do
  const can=h.apply&&h.ids.length>1;
  [h.edit&&['✎ edit',h.edit],can&&['↑ move earlier',()=>hdStep(h,-1)],can&&['↓ move later',()=>hdStep(h,1)],h.del&&['🗑 delete',h.del],['cancel',()=>{}]].filter(Boolean).forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.remove();f()};box.appendChild(b)});
  m.onclick=v=>{if(v.target==m)m.remove()};document.body.appendChild(m)};
-let hd=null,hdEat=0;
-const hdEnd=()=>{if(!hd)return;clearTimeout(hd.tm);hd.h.el.classList.remove('held');hd.h.el.style.transform='';if(hd.over)hd.over.classList.remove('dropat');hd=null};
+let hdrag=null,hdEat=0;
+const hdEnd=()=>{if(!hdrag)return;clearTimeout(hdrag.tm);hdrag.h.el.classList.remove('held');hdrag.h.el.style.transform='';if(hdrag.over)hdrag.over.classList.remove('dropat');hdrag=null};
 document.addEventListener('pointerdown',v=>{hdEnd();hdEat=0;if(v.button||!v.target.closest)return;const h=hdTarget(v.target);if(!h||!(h.edit||h.del||(h.apply&&h.ids.length>1)))return;
- hd={h,x:v.clientX,y:v.clientY,on:0,moved:0,over:null,tm:setTimeout(()=>{hd.on=1;h.el.classList.add('held');navigator.vibrate&&navigator.vibrate(20)},500)}},true);
-document.addEventListener('pointermove',v=>{if(!hd)return;const dx=v.clientX-hd.x,dy=v.clientY-hd.y,far=Math.hypot(dx,dy)>10;
- if(!hd.on){if(far)hdEnd();return}
- if(far)hd.moved=1;if(!hd.moved||!hd.h.apply)return;hd.h.el.style.transform=`translate(${dx}px,${dy}px)`;
- const t=document.elementsFromPoint(v.clientX,v.clientY).map(n=>hd.h.els.find(e2=>e2!==hd.h.el&&(e2===n||e2.contains(n)))).find(Boolean);
- if(hd.over)hd.over.classList.remove('dropat');hd.over=t||null;if(t)t.classList.add('dropat');
+ hdrag={h,x:v.clientX,y:v.clientY,on:0,moved:0,over:null,tm:setTimeout(()=>{hdrag.on=1;h.el.classList.add('held');navigator.vibrate&&navigator.vibrate(20)},500)}},true);
+document.addEventListener('pointermove',v=>{if(!hdrag)return;const dx=v.clientX-hdrag.x,dy=v.clientY-hdrag.y,far=Math.hypot(dx,dy)>10;
+ if(!hdrag.on){if(far)hdEnd();return}
+ if(far)hdrag.moved=1;if(!hdrag.moved||!hdrag.h.apply)return;hdrag.h.el.style.transform=`translate(${dx}px,${dy}px)`;
+ const t=document.elementsFromPoint(v.clientX,v.clientY).map(n=>hdrag.h.els.find(e2=>e2!==hdrag.h.el&&(e2===n||e2.contains(n)))).find(Boolean);
+ if(hdrag.over)hdrag.over.classList.remove('dropat');hdrag.over=t||null;if(t)t.classList.add('dropat');
  if(v.clientY<70)scrollBy(0,-12);else if(v.clientY>innerHeight-90)scrollBy(0,12)},true);
-document.addEventListener('pointerup',v=>{if(!hd)return;const{h,on,moved,over}=hd;hdEnd();if(!on)return;hdEat=Date.now();
+document.addEventListener('pointerup',v=>{if(!hdrag)return;const{h,on,moved,over}=hdrag;hdEnd();if(!on)return;hdEat=Date.now();
  if(!moved)return hdMenu(h);
  if(over){const to=h.ids[h.els.indexOf(over)],from=h.ids.indexOf(h.id),at=h.ids.indexOf(to),ids=h.ids.filter(i=>i!==h.id);ids.splice(ids.indexOf(to)+(at>from?1:0),0,h.id);hdSave(h,ids)}},true);
 document.addEventListener('pointercancel',hdEnd,true);
-document.addEventListener('touchmove',v=>{if(hd&&hd.on)v.preventDefault()},{passive:false});
-document.addEventListener('contextmenu',v=>{if(hd)v.preventDefault()},true);
+document.addEventListener('touchmove',v=>{if(hdrag&&hdrag.on)v.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',v=>{if(hdrag)v.preventDefault()},true);
 /* the finger lifting after a hold must not also count as a tap */
 document.addEventListener('click',v=>{if(hdEat&&Date.now()-hdEat<500&&!v.target.closest('#hmenu')){v.preventDefault();v.stopPropagation();hdEat=0}},true);
 </script>
@@ -4124,6 +4125,206 @@ const pages={
  yt:()=>`<div class="vedbox"><h3>youtube links</h3>${S.yt.map(y=>`<div class="vedrow">${pic(y.cv||(y.v?`https://i.ytimg.com/vi/${y.v}/hqdefault.jpg`:''),`ytPic(${y.id})`)}<div class="vedmain"><input value="${e(y.n)}" aria-label="name" onchange="edYt(${y.id},this.value)"><div class="vedacts">${b(`nfPlay(${y.id})`,'▶ play')}${b(`ytDel(${y.id})`,'delete')}</div></div></div>`).join('')||'<p class="soft">no links yet</p>'}</div>`,
  lists:()=>S.vpls.map(p=>`<div class="vedbox"><h3>${e(p.n)}</h3>${p.ids.map(id=>{const v=S.vids.find(x=>x.id==id);return v?`<div class="vedrow" style="align-items:center"><span style="flex:1">${e(v.n)}</span>${b(`edUnpl(${p.id},${id})`,'remove')}</div>`:''}).join('')}<p>${b(`vxRmPl(${p.id})`,'delete playlist')}</p></div>`).join('')||'<div class="vedbox">make a playlist from the “add to…” menu on any episode.</div>'};
 window.edPage=()=>`<div class="pad"><div class="ved"><div class="vedtop"><h2>edit library</h2>${b('nfManage()','done','')}</div><div class="vedtabs">${[['add','add'],['eps','episodes'],['yt','youtube'],['lists','playlists']].map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="edTab('${k}')">${l}</button>`).join('')}</div>${pages[tab]()}</div></div>`;
+})();
+</script>
+<style>
+.alc{background:linear-gradient(160deg,#2a1b4d,#6b3f7c 60%,#e886a8);color:#fff;border-radius:22px;padding:16px;margin:12px 0}
+.alc button,.alc input,.alc select{font:inherit;border-radius:999px;border:1px solid #fff5;background:#fff2;color:#fff;padding:7px 12px}.alc option{color:#000}
+.alc button{cursor:pointer}.alc button.on{background:#fff;color:#2a1b4d;font-weight:800}
+.alrow{background:#0003;border-radius:18px;padding:12px;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.alrow.off{opacity:.55}
+.alc .alrow .altm{font-size:30px;font-weight:800;border:0;background:none;padding:0;width:auto;flex:1;color-scheme:dark}
+.alrow .albr{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px}
+#alo{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;color:#fff;font-family:system-ui,sans-serif;background:#05030d}
+#alo.ring{background:linear-gradient(#35205f,#e8789f,#ffd08a);animation:alg 4s ease-in-out infinite alternate}@keyframes alg{to{filter:brightness(1.3)}}
+#alo .big{font-size:clamp(64px,22vw,150px);font-weight:200;line-height:1}
+#alo button{font:700 18px system-ui;padding:16px 34px;border-radius:999px;border:0;background:#fff;color:#35205f}
+#alo input{font-size:22px;text-align:center;width:140px;border-radius:12px;border:0;padding:8px}
+</style>
+<script>
+(()=>{
+S.al=S.al||[];
+const day=d=>DAYS[(new Date(d+'T12:00').getDay()+6)%7],local=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const hhmm=x=>String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');
+const rings=(a,d)=>a.days.length?a.days.includes(day(d)):a.date==d;
+window.alOn=d=>(S.al||[]).filter(a=>a.on&&rings(a,d));
+const nextOf=a=>{const now=new Date();for(let i=0;i<8;i++){const x=new Date(now);x.setDate(x.getDate()+i);const [h,m]=a.tm.split(':');x.setHours(+h,+m,0,0);if(x>now&&rings(a,local(x)))return x}};
+const soon=a=>{const n=nextOf(a);if(!n)return '';const m=Math.ceil((n-Date.now())/6e4);return (m>=1440?Math.floor(m/1440)+'d ':'')+Math.floor(m%1440/60)+'h '+m%60+'m'};
+const once=a=>{a.date=local(new Date());const [h,m]=a.tm.split(':');if(new Date().setHours(+h,+m,0,0)<=Date.now()){const x=new Date();x.setDate(x.getDate()+1);a.date=local(x)}};
+const get=id=>S.al.find(a=>a.id==id),done=()=>{save();re()};
+window.alAdd=t=>{const a={id:Date.now(),t:'wake up',tm:t||'07:00',days:[],on:true,snd:'chime',math:false};once(a);S.al.push(a);done()};
+window.alSet=(id,k,v)=>{const a=get(id);if(k=='tm'&&!v)return re();a[k]=v;if(k=='tm'||k=='on'){if(!a.days.length)once(a)}done()};
+window.alDay=(id,d)=>{const a=get(id);a.days=a.days.includes(d)?a.days.filter(x=>x!=d):[...a.days,d];if(!a.days.length)once(a);done()};
+window.alDel=id=>{S.al=S.al.filter(a=>a.id!=id);done()};
+/* sound */
+let ac,loop=0,lock;
+const audio=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+document.addEventListener('pointerdown',()=>{if(S.al.some(a=>a.on))audio()});
+const TUNES={chime:['sine',[523,659,784,1047],.35],'music box':['triangle',[1047,880,784,880,1047,1319],.25],birds:['sine',[2400,3100,2700,3400,2900],.12],beep:['square',[880,880,880],.2]};
+const play=(n,vol)=>{const c=audio(),[type,notes,gap]=TUNES[n]||TUNES.chime;notes.forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*gap;o.type=type;o.frequency.setValueAtTime(f,t);if(n=='birds')o.frequency.exponentialRampToValueAtTime(f*1.3,t+.09);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+gap*1.6);o.connect(g).connect(c.destination);o.start(t);o.stop(t+gap*1.7)})};
+window.alTest=id=>play(get(id).snd,.3);
+const awake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch(x){}};
+const close=()=>{clearInterval(loop);loop=0;navigator.vibrate?.(0);lock?.release?.();$('#alo')?.remove()};
+const overlay=(cls,html)=>{$('#alo')?.remove();const o=document.createElement('div');o.id='alo';o.className=cls;o.innerHTML=html;document.body.appendChild(o);return o};
+let ringing,snoozed;
+const ring=a=>{ringing=a;document.querySelectorAll('video,audio').forEach(m=>m.pause());if(document.fullscreenElement)document.exitFullscreen();
+ const x=2+Math.random()*8|0,y=11+Math.random()*9|0;
+ const o=overlay('ring',`<div class="big">${hhmm(new Date())}</div><h1>⏰ ${e(a.t)}</h1>${a.math?`<div>turn off: ${x} × ${y} = <input id="alm" inputmode="numeric"></div>`:''}<button id="als">snooze 9 min</button><button id="alx">i’m up ☀️</button>`);
+ o.querySelector('#als').onclick=()=>{snoozed={a,at:Date.now()+54e4};close()};
+ o.querySelector('#alx').onclick=()=>{if(a.math&&+$('#alm').value!=x*y)return $('#alm').value='';if(!a.days.length){a.on=false;save();re()}close()};
+ let n=0;clearInterval(loop);const beat=()=>{play(a.snd,Math.min(.6,.08+n++*.04));navigator.vibrate?.([500,300,500])};beat();loop=setInterval(beat,2200);awake();
+ try{if(Notification.permission=='granted')new Notification('⏰ '+a.t,{body:a.tm})}catch(err){}};
+window.alNight=()=>{audio();awake();const o=overlay('',`<div class="big" id="alk"></div><div id="aln"></div><p style="opacity:.6">keep this open and plugged in overnight</p><button id="alc">exit</button>`);o.style.color='#c9b8ff';o.querySelector('#alc').onclick=close;tick()};
+window.alNotify=()=>{try{Notification.requestPermission()}catch(x){}};
+const tick=()=>{const now=new Date(),k=$('#alk');if(k){k.textContent=hhmm(now);const n=S.al.filter(a=>a.on).map(a=>({a,n:nextOf(a)})).filter(x=>x.n).sort((p,q)=>p.n-q.n)[0];$('#aln').textContent=n?'⏰ in '+soon(n.a):'no alarm set'}
+ if(snoozed&&Date.now()>=snoozed.at){const a=snoozed.a;snoozed=0;return ring(a)}
+ alOn(local(now)).forEach(a=>{const [h,m]=a.tm.split(':'),late=now-new Date().setHours(+h,+m,0,0),key='al_'+a.id,stamp=local(now)+a.tm;
+  if(late>=0&&late<12e4){let seen;try{seen=localStorage.getItem(key);if(seen!=stamp)localStorage.setItem(key,stamp)}catch(x){}if(seen!=stamp)ring(a)}})};
+setInterval(tick,1000);
+const card=()=>{const up=S.al.filter(a=>a.on).map(a=>({a,n:nextOf(a)})).filter(x=>x.n).sort((p,q)=>p.n-q.n)[0];
+ const wake=[6,5,4].map(c=>({c,t:hhmm(new Date(Date.now()+(15+c*90)*6e4))}));
+ return `<div class="alc"><h3 style="color:#fff">⏰ alarms</h3><p>${up?`next: <b>${e(up.a.t)}</b> in ${soon(up.a)}`:'no alarms on'}</p>
+ ${[...S.al].sort((a,b)=>a.tm>b.tm?1:-1).map(a=>`<div class="alrow ${a.on?'':'off'}"><input class="altm" type="time" value="${a.tm}" aria-label="time" onchange="alSet(${a.id},'tm',this.value)"><button class="${a.on?'on':''}" onclick="alSet(${a.id},'on',${!a.on})">${a.on?'on':'off'}</button><button onclick="alDel(${a.id})" aria-label="delete">✕</button><div class="albr"><input value="${e(a.t)}" aria-label="label" onchange="alSet(${a.id},'t',this.value)"></div><div class="albr">${DAYS.map(d=>`<button class="${a.days.includes(d)?'on':''}" onclick="alDay(${a.id},'${d}')">${d.slice(0,2)}</button>`).join('')}</div><div class="albr"><select aria-label="sound" onchange="alSet(${a.id},'snd',this.value)">${Object.keys(TUNES).map(n=>`<option ${n==a.snd?'selected':''}>${n}</option>`).join('')}</select><button onclick="alTest(${a.id})">▶ hear it</button><button class="${a.math?'on':''}" onclick="alSet(${a.id},'math',${!a.math})">🧮 maths to stop</button></div></div>`).join('')}
+ <p><button class="on" onclick="alAdd()">+ new alarm</button> <button onclick="alNight()">🌙 bedside clock</button> <button onclick="alNotify()">🔔 allow alerts</button></p>
+ <p>going to bed now? wake at:<br>${wake.map(w=>`<button onclick="alAdd('${w.t}')">${w.t} · ${w.c} cycles</button> `).join('')}</p><small>alarms ring only while this planner is open.</small></div>`};
+const old=P.sleep;P.sleep=()=>old().replace('</h2>',()=>'</h2>'+card());
+if(['sleep','week'].includes(pg))re();
+})();
+</script>
+<style>.bic .tabs{flex-wrap:wrap;gap:6px}.bic textarea,.bic input[type=range]{width:100%;box-sizing:border-box}</style>
+<script>
+(()=>{
+S.bi=S.bi||[];
+const blank=()=>({int:5,after:5,trig:[],feel:[],urge:[],help:[],sit:'',thought:'',kind:''});
+let f=blank(),open=0;
+const O={trig:['what set it off',['mirror','a photo of me','social media','comparing myself','a comment','clothes or getting dressed','shopping','being around people','stress','out of nowhere']],
+feel:['what I’m feeling',['ashamed','anxious','sad','angry','disgusted','jealous','lonely','numb','overwhelmed']],
+urge:['what I want to do',['check or inspect myself','avoid mirrors','hide or cover up','compare more','cancel plans','ask for reassurance','criticise myself']],
+help:['what I tried',['stepped away from the mirror','wore something comfy','muted or unfollowed','talked to someone','journaled','grounding','self-compassion','did something absorbing']]};
+window.biTg=(k,i,el)=>{const v=O[k][1][i],a=f[k];a.includes(v)?a.splice(a.indexOf(v),1):a.push(v);el.classList.toggle('ghost')};
+window.biSet=(k,v)=>{f[k]=v;const n=$('#bi_'+k);if(n)n.textContent=v};
+window.biSave=()=>{if(!f.sit&&!f.thought&&!f.trig.length&&!f.feel.length)return alert('add a little about what happened first ♡');S.bi.unshift({...f,id:Date.now(),d:iso(new Date())});f=blank();save();re()};
+window.biDel=id=>{if(confirm('delete this entry?')){S.bi=S.bi.filter(x=>x.id!=id);save();re()}};
+window.biOpen=()=>{open=!open;re()};
+const chips=k=>`<p class="soft">${O[k][0]}</p><div class="tabs">${O[k][1].map((o,i)=>`<button class="btn sm ${f[k].includes(o)?'':'ghost'}" onclick="biTg('${k}',${i},this)">${o}</button>`).join('')}</div>`;
+const text=(k,l,p)=>`<p class="soft">${l}</p><textarea rows="2" placeholder="${p}" oninput="biSet('${k}',this.value)">${e(f[k])}</textarea>`;
+const range=(k,l)=>`<p class="soft">${l}: <b id="bi_${k}">${f[k]}</b> / 10</p><input type="range" min="0" max="10" value="${f[k]}" aria-label="${l}" oninput="biSet('${k}',+this.value)">`;
+const top=a=>{const n={};a.forEach(x=>n[x]=(n[x]||0)+1);return Object.entries(n).sort((p,q)=>q[1]-p[1]).slice(0,3).map(x=>x[0]).join(', ')};
+const card=()=>{const r=S.bi.slice(0,30),eased=r.filter(x=>x.after<x.int);
+ return `<div class="pad"><div class="card bic"><h3>🪞 body image check-in</h3><p class="soft">this is about how you feel, so there’s no weight or measurements. fill in as much or as little as you like.</p>
+ ${text('sit','what was happening?','where I was, what I was doing')}${chips('trig')}${range('int','how strong is the distress?')}${text('thought','what is the critical voice saying?','the thought, as it showed up')}${chips('feel')}${chips('urge')}${chips('help')}${text('kind','what would I say to a friend who thought this?','a kinder or more balanced view')}${range('after','how strong is it now?')}<p><button class="btn" onclick="biSave()">save check-in</button></p></div>
+ ${r.length?`<div class="card"><h3>patterns</h3><p>common triggers: <b>${e(top(r.flatMap(x=>x.trig))||'not enough yet')}</b></p><p>common feelings: <b>${e(top(r.flatMap(x=>x.feel))||'not enough yet')}</b></p><p>tried when it eased: <b>${e(top(eased.flatMap(x=>x.help))||'not enough yet')}</b></p>
+ <button class="btn sm ghost" onclick="biOpen()">${open?'hide':'show'} past entries</button>${open?S.bi.map(x=>`<div style="border-top:1px solid var(--line);margin-top:10px"><p><b>${e(x.d)}</b> · distress ${x.int} → ${x.after} <button class="x" onclick="biDel(${x.id})" aria-label="delete">×</button></p>${[x.sit,x.thought,x.trig.join(', '),x.feel.join(', '),x.urge.join(', '),x.help.join(', '),x.kind?'kinder view: '+x.kind:''].filter(Boolean).map(t=>`<p>${e(t)}</p>`).join('')}</div>`).join(''):''}</div>`:''}
+ <div class="card"><p>if this is taking over your days, or affecting how you eat or move, you deserve support. NEDIC (Canada) helpline: <b>1-866-633-4220</b>. a doctor or therapist can help too.</p></div></div>`};
+const old=P.dbt;P.dbt=()=>old()+(S.dbt.pin&&!dbtOK?'':card());
+if(pg=='dbt')re();
+})();
+</script>
+<style>
+.uiin .card,.uiin .item,.uiin .hubbox{animation:uiup .45s both cubic-bezier(.2,.9,.3,1.2)}
+.uiin .card:nth-child(2){animation-delay:.07s}.uiin .card:nth-child(3){animation-delay:.14s}.uiin .card:nth-child(n+4){animation-delay:.2s}
+@keyframes uiup{from{opacity:0;translate:0 18px;scale:.97}}
+button,.card{transition:transform .2s,box-shadow .2s}button:active{transform:scale(.92)}
+@media(hover:hover){.card:hover{box-shadow:0 8px 24px #0001}}
+.uifx{position:fixed;pointer-events:none;z-index:2147483647;animation:uifx .9s ease-out forwards}@keyframes uifx{to{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
+html.calm *{animation:none!important;transition:none!important}
+html.uiw #main{max-width:var(--uiw);margin-inline:auto}
+html.uir .card{border-radius:var(--uir)!important}
+html.uip .card{padding:var(--uip)!important}
+.card.uic>:not(h3):not(.uibar){display:none!important}
+.uibar{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
+#uibtn{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9000;width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}
+#uipan{position:fixed;right:8px;top:calc(58px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 16px));max-height:75vh;overflow:auto;z-index:9001;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;padding:14px;box-sizing:border-box;box-shadow:0 12px 40px #0004;animation:uiup .25s}
+#uipan input[type=range]{width:100%}#uipan .btn{margin:2px}#uipan input[type=search]{width:100%;box-sizing:border-box}
+</style>
+<script>
+(()=>{
+S.ui=Object.assign({zoom:100,w:0,r:0,p:0,calm:false,fx:true,col:'',cards:{}},S.ui);
+const R=document.documentElement,U=S.ui,main=$('#main');
+let sizing=0,last='',timer=0,end=0;
+const apply=()=>{R.classList.toggle('calm',!!U.calm||matchMedia('(prefers-reduced-motion:reduce)').matches);
+ main.style.zoom=U.zoom/100;
+ [['uiw',U.w,'--uiw'],['uir',U.r,'--uir'],['uip',U.p,'--uip']].forEach(([c,v,n])=>{R.classList.toggle(c,!!v);R.style.setProperty(n,v+'px')});
+ if(U.col){R.style.setProperty('--rose',U.col,'important');R.style.setProperty('--pink',`color-mix(in srgb,${U.col} 28%,var(--card))`,'important')}};
+const keyOf=c=>pg+'|'+((c.querySelector('h3')||{}).textContent||[...main.querySelectorAll('.card')].indexOf(c)).toString().trim().slice(0,40);
+const style=()=>{main.querySelectorAll('.card').forEach(c=>{const o=U.cards[keyOf(c)]||{};c.style.zoom=o.z||'';c.classList.toggle('uic',!!o.c);c.style.gridColumn=o.wide?'1/-1':'';
+ if(sizing&&!c.querySelector(':scope>.uibar')){const d=document.createElement('div');d.className='uibar';
+  [['−',x=>x.z=Math.max(.7,(x.z||1)-.1),'smaller'],['+',x=>x.z=Math.min(1.5,(x.z||1)+.1),'bigger'],['↔',x=>x.wide=!x.wide,'full width'],['▾',x=>x.c=!x.c,'fold or unfold'],['↺',x=>{delete x.z;delete x.wide;delete x.c},'reset']].forEach(([t,fn,l])=>{const b=document.createElement('button');b.className='btn sm ghost';b.textContent=t;b.title=l;b.onclick=ev=>{ev.stopPropagation();const k=keyOf(c);fn(U.cards[k]||(U.cards[k]={}));save();style()};d.appendChild(b)});c.prepend(d)}
+ if(!sizing)c.querySelector(':scope>.uibar')?.remove()})};
+new MutationObserver(()=>{if(pg!==last){last=pg;main.classList.add('uiin');setTimeout(()=>main.classList.remove('uiin'),900)}style()}).observe(main,{childList:true});
+/* confetti */
+const burst=(x,y,n=14)=>{if(!U.fx||R.classList.contains('calm'))return;for(let i=0;i<n;i++){const s=document.createElement('span');s.className='uifx';s.textContent=['♡','✨','🌸','⭐','🎀'][i%5];s.style.cssText=`left:${x}px;top:${y}px;color:var(--rose);--x:${Math.random()*180-90}px;--y:${Math.random()*180-110}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),900)}};
+document.addEventListener('click',ev=>{const t=ev.target.closest?.('.chk,input[type=checkbox],.day');if(t)burst(ev.clientX,ev.clientY)},true);
+const btn=document.createElement('button');btn.id='uibtn';btn.textContent='✨';btn.setAttribute('aria-label','customise');document.body.appendChild(btn);
+const slider=(k,l,a,b,s)=>`<p>${l}<input type="range" min="${a}" max="${b}" step="${s}" value="${U[k]||a}" aria-label="${l}" oninput="uiSet('${k}',+this.value)"></p>`;
+const jumps=q=>Object.keys(DEF).filter(k=>((S.pn||{})[k]||DEF[k][1]).toLowerCase().includes(q.toLowerCase())).map(k=>`<button class="btn sm ghost" onclick="uiGo('${k}')">${DEF[k][0]} ${e((S.pn||{})[k]||DEF[k][1])}</button>`).join('');
+const left=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));return end?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):''};
+const panel=()=>{$('#uipan')?.remove();const d=document.createElement('div');d.id='uipan';
+ d.innerHTML=`<b>jump to</b><input type="search" placeholder="find a page" oninput="uiFind(this.value)"><div id="uijump"></div><hr>
+ ${slider('zoom','page size',80,140,5)}${slider('w','page width (left = full)',0,1400,50)}${slider('r','card roundness',0,40,2)}${slider('p','card spacing',0,32,2)}
+ <p>accent colour <input type="color" value="${U.col||'#e27d9a'}" onchange="uiSet('col',this.value)"></p>
+ <button class="btn sm" onclick="uiSize()">${sizing?'done resizing':'↔ resize cards'}</button><button class="btn sm ghost" onclick="uiFlip('calm')">animations: ${U.calm?'off':'on'}</button><button class="btn sm ghost" onclick="uiFlip('fx')">confetti: ${U.fx?'on':'off'}</button>
+ <p><b>focus timer</b> <span id="uit">${left()}</span><br>${[5,15,25].map(m=>`<button class="btn sm ghost" onclick="uiTimer(${m})">${m} min</button>`).join('')}<button class="btn sm ghost" onclick="uiTimer(0)">stop</button></p>
+ <button class="btn sm ghost" onclick="scrollTo({top:0,behavior:'smooth'})">↑ top</button><button class="btn sm ghost" onclick="uiReset()">reset look</button>`;
+ document.body.appendChild(d)};
+btn.onclick=()=>$('#uipan')?$('#uipan').remove():panel();
+window.uiFind=q=>{$('#uijump').innerHTML=q?jumps(q):''};
+window.uiGo=k=>{$('#uipan').remove();go(k)};
+window.uiSet=(k,v)=>{U[k]=v;apply();save()};
+window.uiFlip=k=>{U[k]=!U[k];apply();save();panel()};
+window.uiSize=()=>{sizing=!sizing;style();$('#uipan')?.remove()};
+window.uiTimer=m=>{end=m?Date.now()+m*6e4:0;clearInterval(timer);btn.textContent='✨';if(m)timer=setInterval(()=>{btn.textContent=Math.ceil((end-Date.now())/6e4)+'′';const t=$('#uit');if(t)t.textContent=left();if(Date.now()>=end){uiTimer(0);burst(innerWidth/2,innerHeight/3,40);navigator.vibrate?.([300,200,300]);alert('focus time finished ♡')}},1000);if($('#uipan'))panel()};
+window.uiReset=()=>{if(!confirm('reset sizes, colours and card layout?'))return;S.ui={};save();location.reload()};
+apply();re();
+})();
+</script>
+<style>
+.item,.ev,.wssptile,.cvc,.card>h3,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#uidone{position:fixed;left:50%;translate:-50% 0;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9002;min-width:220px;padding:15px 28px;border-radius:999px;border:3px solid #fff;background:var(--rose);color:#fff;font:800 17px system-ui;box-shadow:0 8px 28px #0006;cursor:pointer}
+.hublab{flex-wrap:wrap;gap:8px}.hublab button{font-size:15px!important;padding:11px 18px!important;border:2px solid var(--rose)!important}
+button.x{min-width:34px;min-height:34px}
+#hmenu button{min-height:48px;font-size:16px}#hmenu>div{max-height:80vh;overflow:auto}
+</style>
+<script>
+(()=>{
+const main=$('#main');
+/* one big, always visible "done" button whenever something is in edit mode */
+const DONE=/^(✓\s*)?done( editing| writing| linking| adding| resizing)?(\s*✓)?$/i;
+const find=()=>[...main.querySelectorAll('button[onclick]')].find(b=>DONE.test(b.textContent.trim()));
+const bar=()=>{const t=find(),sizing=!!main.querySelector('.uibar');let d=$('#uidone');
+ if(!t&&!sizing)return d?.remove();
+ if(!d){d=document.createElement('button');d.id='uidone';d.textContent='✓ done editing';document.body.appendChild(d);d.onclick=()=>{if(main.querySelector('.uibar'))uiSize();else find()?.click()}}};
+new MutationObserver(bar).observe(main,{childList:true,subtree:true});bar();
+/* find the one saved value behind a bit of text, so it can be renamed */
+const refs=text=>{const out=[],seen=new Set();const walk=o=>{if(!o||typeof o!='object'||seen.has(o))return;seen.add(o);for(const k in o){const v=o[k];if(typeof v=='string'){if(v==text&&!['id','c','col','color','type','rep'].includes(k))out.push([o,k])}else walk(v)}};walk(S);return out};
+const short=t=>t.length>24?t.slice(0,22)+'…':t;
+const rename=(o,k)=>{const n=prompt('edit text',o[k]);if(n!=null&&n.trim()){o[k]=n.trim();save();nav();re()}};
+const actions=(t,el)=>{const list=[],texts=new Set();
+ [t,...el.querySelectorAll(':scope>h3,:scope>span,:scope b,:scope>p')].forEach(n=>{const x=n.textContent.trim();if(x&&x.length<200)texts.add(x)});
+ [...texts].forEach(x=>{const r=refs(x);if(r.length==1&&list.length<3)list.push(['✎ edit “'+short(x)+'”',()=>rename(...r[0])])});
+ const tile=(el.getAttribute('onclick')||'').match(/^nfPlay\((\d+)\)/);
+ if(tile){const id=+tile[1],v=S.vids.find(x=>x.id==id),y=S.yt.find(x=>x.id==id),o=v||y;
+  list.push(['▶ play',()=>nfPlay(id)],['✎ rename',()=>rename(o,'n')],['🖼 change picture',()=>v?cvVid(id):ytPic(id)],['🗑 delete',()=>v?vxDel(id):ytDel(id)])}
+ const used=new Set();
+ el.querySelectorAll('button[onclick]').forEach(b=>{let l=(b.getAttribute('aria-label')||b.title||b.textContent).trim();
+  if(/^[×✕]$/.test(l))l='🗑 delete';if(!l||l=='✓')l='✓ tick or untick';if(used.has(l)||used.size>7)return;used.add(l);list.push([short(l),()=>b.click()])});
+ const field=el.querySelector('input:not([type=checkbox]):not([type=file]):not([type=hidden]),textarea,select');
+ if(field)list.push(['⌨ type in this box',()=>{field.scrollIntoView({block:'center'});field.focus()}]);
+ if(el.closest('.card'))list.push(['↔ resize or fold cards',()=>uiSize()]);
+ return list};
+const menu=list=>{$('#hmenu')?.remove();const m=document.createElement('div');m.id='hmenu';const box=document.createElement('div');m.appendChild(box);
+ [...list,['cancel',()=>{}]].forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{m.remove();f()};box.appendChild(b)});
+ m.onclick=ev=>{if(ev.target==m)m.remove()};document.body.appendChild(m)};
+let timer=0,x=0,y=0,eat=0;
+const stop=()=>clearTimeout(timer);
+main.addEventListener('pointerdown',ev=>{stop();eat=0;const t=ev.target;if(ev.button||t.closest('input,textarea,select,[contenteditable],canvas,video,iframe,.uibar'))return;
+ const h=typeof hdTarget=='function'&&hdTarget(t);if(h&&(h.edit||h.del||(h.apply&&h.ids.length>1)))return;/* existing hold-to-drag handles these */
+ const el=t.closest('.item,.ev,.wssptile,.vedrow,.alrow,.cvc,.card,.hubbox');if(!el)return;x=ev.clientX;y=ev.clientY;
+ timer=setTimeout(()=>{const a=actions(t,el);if(a.length){eat=1;navigator.vibrate?.(20);menu(a)}},600)});
+document.addEventListener('pointermove',ev=>{if(Math.hypot(ev.clientX-x,ev.clientY-y)>10)stop()});
+['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,stop,true));
+document.addEventListener('click',ev=>{if(eat&&!ev.target.closest('#hmenu')){ev.preventDefault();ev.stopPropagation()}eat=0},true);
+main.addEventListener('contextmenu',ev=>{if(!ev.target.closest('input,textarea,[contenteditable]'))ev.preventDefault()});
+try{if(!localStorage.getItem('holdtip')){localStorage.setItem('holdtip','1');const d=document.createElement('div');d.textContent='tip: press and hold things to edit them ♡';d.style.cssText='position:fixed;left:12px;right:12px;top:64px;z-index:9003;background:var(--card);border:2px solid var(--rose);border-radius:14px;padding:14px;text-align:center';d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}}catch(err){}
 })();
 </script>
 </body></html>
