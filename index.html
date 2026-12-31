@@ -3966,7 +3966,7 @@ P.video=()=>{let out=old();const all=shows();
  const box=document.createElement('div');box.innerHTML=out;
  const tabs=box.querySelector('.tabs');if(tabs)tabs.outerHTML=cards;
  box.querySelectorAll('.item').forEach(row=>{const m=(row.querySelector('button')?.getAttribute('onclick')||'').match(/^vxPlay\(\[(\d+)\]\)$/);if(!m)return;const v=S.vids.find(x=>x.id==m[1]);if(!v)return;
-  row.insertAdjacentHTML('afterbegin',`<span style="width:110px;display:block" class="cvc">${pic(v.cv||S.vcov[v.show],`vxPlay([${v.id}])`,'play')}</span>${b(`cvVid(${v.id})`,'🖼')}`)});
+  row.insertAdjacentHTML('afterbegin',`<span style="width:110px;display:block" class="cvc">${pic(v.cv||vyTH[v.id]||S.vcov[v.show],`vxPlay([${v.id}])`,'play')}</span>${b(`cvVid(${v.id})`,'🖼')}`)});
  return box.innerHTML};
 
 /* youtube */
@@ -3993,6 +3993,23 @@ nav();if(['video','yt','hub'].includes(pg))re();
 })();
 </script>
 <style>
+.wssp{background:#fbd3e6;color:#4a2b3a;border-radius:24px;overflow:hidden;font-family:Quicksand,system-ui,sans-serif}
+.wssp button{font:700 14px Quicksand,system-ui,sans-serif;cursor:pointer;color:inherit}
+.wssphead{margin:0;padding:20px 16px;color:#fff;text-shadow:0 1px 4px #7a1c4f;font-weight:700;background:radial-gradient(circle at 100% 110%,#0000 38%,#ff6b8b 39% 43%,#ffb04a 43% 47%,#ffe766 47% 51%,#7ee08a 51% 55%,#6fc3ff 55% 59%,#b98cff 59% 63%,#0000 64%),#ff62c0;background-size:cover;background-position:center}
+.wsspwho{display:flex;gap:14px;align-items:center}.wsspav{width:84px;height:84px;flex:none;border-radius:50%;border:4px solid #fbd3e6;background:#fff center/cover;display:grid;place-items:center;font-size:36px}
+.wsspname{font-size:24px}.wssplast{font-size:13px}
+.wsspbtns{display:flex;gap:10px}.wsspbtns button{flex:1 1 0;width:100%;padding:11px;border-radius:14px;border:2px solid #fff9;background:#0003;color:#fff}.wsspbtns .wsspmain{background:#fbd3e6;color:#4a2b3a}
+.wsspedit{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wsspedit input{flex:1 1 100%}.wsspedit button{border:0;border-radius:12px;background:#fff;padding:8px 12px}
+.wssptabs{display:flex;background:#fff8f4}.wssptabs button{flex:1;background:none;border:0;border-bottom:4px solid transparent;padding:12px 4px}.wssptabs .on{border-color:#8a5a7c}
+.wsspbody{padding:12px}.wsspbody input{width:100%;box-sizing:border-box;border-radius:999px;border:2px solid #e9a6c6;background:#fff8f4;color:#4a2b3a;padding:8px 14px}
+.wsspbody h3{margin:16px 0 8px;color:#2b1520}.wsspbody small{opacity:.6}
+.wssprow{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;border-bottom:8px solid #eab5ce}
+.wssptile{position:relative;flex:0 0 clamp(108px,29vw,160px);aspect-ratio:1;border:2px solid #fff;border-radius:12px;padding:0;overflow:hidden;background:#f29bc4 center/cover}
+.wssptile span{position:absolute;inset:auto 0 0;padding:18px 7px 8px;background:linear-gradient(#0000,#000a);color:#fff;text-align:left;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wssptile i{position:absolute;left:0;bottom:0;height:4px;background:#ff3d8b}
+</style>
+<script>var vyTH={};</script>
+<style>
 .nfx{background:#141414;color:#fff;padding:0 0 20px;border-radius:16px;overflow:hidden;font-family:system-ui,sans-serif}
 .nfx button{font-family:inherit;cursor:pointer}
 .nftop{display:flex;gap:8px;padding:12px;align-items:center}.nftop input{flex:1;min-width:0;background:#000;color:#fff;border:1px solid #555;border-radius:4px;padding:8px}
@@ -4018,7 +4035,7 @@ nav();if(['video','yt','hub'].includes(pg))re();
 (()=>{
 let manage=0,q='';
 const oldV=P.video,oldY=P.yt,get=k=>{try{return localStorage.getItem(k)}catch(x){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(x){}};
-const art=x=>x.file?(x.cv||S.vcov[x.show]):(x.cv||(x.v?`https://i.ytimg.com/vi/${x.v}/hqdefault.jpg`:''));
+const art=x=>x.file?(x.cv||vyTH[x.id]||S.vcov[x.show]):(x.cv||(x.v?`https://i.ytimg.com/vi/${x.v}/hqdefault.jpg`:''));
 const bg=u=>u?`style="background-image:url('${e(u)}')"`:'';
 const prog=v=>{const t=+get('vy_'+v.id),d=+get('vyd_'+v.id);return t>5&&d?Math.min(100,t/d*100):0};
 const card=x=>`<button class="nfc" onclick="nfPlay(${x.id})"><span ${bg(art(x))}>${x.file&&prog(x)?`<i style="width:${prog(x)}%"></i>`:''}</span>${e(x.n)}</button>`;
@@ -4032,10 +4049,36 @@ const ytOver=id=>{const i=S.yt.findIndex(y=>y.id==id),y=S.yt[i];if(!y)return;$('
 window.ytPlay=ytOver;
 window.nfQ=v=>{q=v;reF('nfq')};
 window.nfManage=()=>{manage=!manage;re()};
-P.video=()=>{hubApplied='';const all=[...S.vids,...S.yt],hit=all.filter(x=>(x.n+' '+(x.show||'youtube')).toLowerCase().includes(q.toLowerCase()));
- const h=all.find(x=>x.id==get('nf_last'))||all[0];
- let body=q?row('results',hit)||'<h3>nothing found</h3>':row('continue watching',S.vids.filter(prog))+[...new Set(S.vids.map(v=>v.show))].map(s=>row(s,vxSort(S.vids.filter(v=>v.show==s)))).join('')+row('youtube',S.yt)+S.vpls.map(p=>row(p.n,p.ids.map(i=>S.vids.find(v=>v.id==i)).filter(Boolean))).join('');
- return `<div class="pad"><div class="nfx"><div class="nftop"><input id="nfq" placeholder="search" value="${e(q)}" oninput="nfQ(this.value)"><button class="nfb" onclick="nfManage()">${manage?'done':'+ add and edit'}</button></div>${manage?'':h?`${q?'':`<div class="nfhero" ${bg(art(h))}><div><div class="nft">${e(h.n)}</div><button class="nfb w" onclick="nfPlay(${h.id})">▶ ${h.file&&prog(h)?'resume':'play'}</button></div></div>`}${body}`:'<h3>nothing here yet. tap “+ add and edit” to add a video or youtube link.</h3>'}</div></div>${manage?oldV()+oldY():''}`};
+let tab='shelves',ed=0;
+const sp=()=>S.spot||(S.spot={name:'my watch spot ♡',handle:'@me',bio:'♡ shows, movies and comfy videos ♡'});
+window.spTab=t=>{tab=t;q='';re()};
+window.spEd=()=>{ed=!ed;re()};
+window.spSet=(k,v)=>{sp()[k]=v;save();re()};
+window.spPic=(k,w)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0]){sp()[k]=await img(i.files[0],w);save();re()}};i.click()};
+const tile=x=>`<button class="wssptile" onclick="nfPlay(${x.id})" ${bg(art(x))}><span>${e(x.n)}</span>${x.file&&prog(x)?`<i style="width:${prog(x)}%"></i>`:''}</button>`;
+const shelf=(t,a)=>a.length?`<h3>${e(t)} <small>${a.length} ›</small></h3><div class="wssprow">${a.map(tile).join('')}</div>`:'';
+P.video=()=>{hubApplied='';setTimeout(vyThumbs,0);const u=sp(),all=[...S.vids,...S.yt],last=all.find(x=>x.id==get('nf_last')),av=u.av||S.avatar;
+ const shows=[...new Set(S.vids.map(v=>v.show))];
+ const body=q?shelf('results',all.filter(x=>(x.n+' '+(x.show||'youtube')).toLowerCase().includes(q.toLowerCase()))):
+  tab=='shelves'?shelf('continue watching ♡',S.vids.filter(prog))+shows.map(n=>shelf(n,vxSort(S.vids.filter(v=>v.show==n)))).join('')+shelf('youtube ✿',S.yt):
+  tab=='youtube'?shelf('youtube ✿',S.yt):S.vpls.map(p=>shelf(p.n,p.ids.map(i=>S.vids.find(v=>v.id==i)).filter(Boolean))).join('');
+ return `<div class="pad"><div class="wssp"><div class="wssphead" ${bg(u.cover)}><div class="wsspwho"><div class="wsspav" ${bg(av)}>${av?'':'🎀'}</div><div><div class="wsspname">${e(u.name)}</div><div>${e(u.handle)}</div></div></div><p>${e(u.bio)}</p>${last?`<p class="wssplast">watching <b>${e(last.n)}</b></p>`:''}<div class="wsspbtns"><button class="wsspmain" onclick="spEd()">${ed?'done':'edit spot'}</button><button onclick="nfManage()">${manage?'done adding':'+ add videos'}</button></div>
+ ${ed?`<div class="wsspedit">${[['name','name'],['handle','handle'],['bio','bio']].map(([k,l])=>`<input aria-label="${l}" placeholder="${l}" value="${e(u[k])}" onchange="spSet('${k}',this.value)">`).join('')}<button onclick="spPic('av',300)">change icon</button><button onclick="spPic('cover',900)">change header</button></div>`:''}</div>
+ <div class="wssptabs">${[['shelves','📚 shelves'],['youtube','📺 youtube'],['lists','🎞️ playlists']].map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="spTab('${k}')">${l}</button>`).join('')}</div>
+ <div class="wsspbody"><input id="nfq" placeholder="search ♡" value="${e(q)}" oninput="nfQ(this.value)">${body||'<p>nothing on this shelf yet ♡</p>'}</div></div></div>${manage?oldV()+oldY():''}`};
+/* automatic thumbnails: one frame from each episode, kept on this device */
+let busy=0;const tried=new Set();
+const frame=blob=>new Promise(ok=>{const v=document.createElement('video'),url=URL.createObjectURL(blob);let t;
+ const end=r=>{clearTimeout(t);v.onseeked=v.onloadeddata=v.onerror=null;v.removeAttribute('src');v.load();URL.revokeObjectURL(url);ok(r)};
+ v.muted=true;v.playsInline=true;v.preload='auto';t=setTimeout(end,10000);v.onerror=()=>end();
+ v.onloadeddata=()=>{v.currentTime=isFinite(v.duration)?Math.min(v.duration*.15,90):1};
+ v.onseeked=()=>{const c=document.createElement('canvas');c.width=360;c.height=Math.round(360*v.videoHeight/v.videoWidth)||202;c.getContext('2d').drawImage(v,0,0,c.width,c.height);end(c.toDataURL('image/jpeg',.75))};v.src=url});
+window.vyThumbs=async()=>{if(busy)return;busy=1;let got=0;
+ try{for(const x of S.vids){if(vyTH[x.id]||tried.has(x.id)||!vxHave.includes(x.id))continue;tried.add(x.id);
+  let u=await vxTx('readonly',s=>s.get('th'+x.id));
+  if(!u){const f=await vxTx('readonly',s=>s.get(x.id));if(f){u=await frame(f);if(u)await vxTx('readwrite',s=>s.put(u,'th'+x.id))}}
+  if(u){vyTH[x.id]=u;got=1}}}catch(err){console.warn(err)}
+ busy=0;if(got&&['video','hub'].includes(pg)&&document.activeElement?.tagName!='INPUT')re()};
 /* one menu entry for both */
 delete DEF.yt;S.hubs.forEach(h=>h.p=[...new Set(h.p.map(k=>k=='yt'?'video':k))]);
 P.yt=P.video;HUBGO.yt=['video',id=>{put('nf_last',id)}];hub_PIN.yt.open=id=>{goP('video');ytOver(id)};
