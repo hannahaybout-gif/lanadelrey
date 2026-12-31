@@ -4292,7 +4292,7 @@ const DONE=/^(✓\s*)?done( editing| writing| linking| adding| resizing)?(\s*✓
 const find=()=>[...main.querySelectorAll('button[onclick]')].find(b=>DONE.test(b.textContent.trim()));
 const bar=()=>{const t=find(),sizing=!!main.querySelector('.uibar');let d=$('#uidone');
  if(!t&&!sizing)return d?.remove();
- if(!d){d=document.createElement('button');d.id='uidone';d.textContent='✓ done editing';document.body.appendChild(d);d.onclick=()=>{if(main.querySelector('.uibar'))uiSize();else find()?.click()}}};
+ if(!d){d=document.createElement('button');d.id='uidone';d.textContent='✓ done';document.body.appendChild(d);d.onclick=()=>{if(main.querySelector('.uibar'))uiSize();else find()?.click()}}};
 new MutationObserver(bar).observe(main,{childList:true,subtree:true});bar();
 /* find the one saved value behind a bit of text, so it can be renamed */
 const refs=text=>{const out=[],seen=new Set();const walk=o=>{if(!o||typeof o!='object'||seen.has(o))return;seen.add(o);for(const k in o){const v=o[k];if(typeof v=='string'){if(v==text&&!['id','c','col','color','type','rep'].includes(k))out.push([o,k])}else walk(v)}};walk(S);return out};
@@ -4325,6 +4325,33 @@ document.addEventListener('pointermove',ev=>{if(Math.hypot(ev.clientX-x,ev.clien
 document.addEventListener('click',ev=>{if(eat&&!ev.target.closest('#hmenu')){ev.preventDefault();ev.stopPropagation()}eat=0},true);
 main.addEventListener('contextmenu',ev=>{if(!ev.target.closest('input,textarea,[contenteditable]'))ev.preventDefault()});
 try{if(!localStorage.getItem('holdtip')){localStorage.setItem('holdtip','1');const d=document.createElement('div');d.textContent='tip: press and hold things to edit them ♡';d.style.cssText='position:fixed;left:12px;right:12px;top:64px;z-index:9003;background:var(--card);border:2px solid var(--rose);border-radius:14px;padding:14px;text-align:center';d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}}catch(err){}
+})();
+</script>
+<style>
+#uidock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;align-items:center;gap:6px;height:58px;padding:0 6px;background:var(--card);border-top:1px solid var(--line);box-sizing:border-box}
+#uidock>*{position:static!important;inset:auto!important;translate:none!important;margin:0!important;box-shadow:none!important}
+#uidock>button,#uidock>div>button{width:auto!important;min-width:54px!important;height:50px!important;border:0!important;border-radius:14px!important;background:none!important;color:var(--ink)!important;font-size:20px!important;line-height:1.1!important;padding:2px 8px!important;cursor:pointer}
+#uidock>button::after,#uidock>div>button[aria-label="quick add"]::after{display:block;font:700 11px system-ui}
+#uidock [aria-label="quick add"]::after{content:'add'}#uidock #npb::after{content:'notes'}#uidock .emui::after{content:'emoji'}#uidock #uibtn::after{content:'style'}
+#uidock>div{position:relative!important;height:50px}#uidock>div>button:not([aria-label="quick add"]){background:var(--card)!important;border:1px solid var(--line)!important;white-space:nowrap;font-size:15px!important}
+#uidock>#uidone{background:var(--rose)!important;color:#fff!important;font-size:15px!important;border-radius:999px!important;padding:0 16px!important;min-width:0!important}
+#uidock>div:has(>:nth-child(2)){position:fixed!important;inset:auto 8px var(--uibot,170px) 8px!important;height:auto!important;max-height:55vh;overflow:auto;display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;padding:12px;background:var(--card);border:2px solid var(--line);border-radius:20px;box-shadow:0 10px 36px #0005!important}
+#uidock>div:has(>:nth-child(2))>button{width:100%!important;height:48px!important;border:1px solid var(--line)!important}
+#uidock>div:has(>:nth-child(2))>button::after{display:none!important}
+#uipan{top:auto!important;bottom:var(--uibot,170px)!important;max-height:60vh!important}
+#hmenu{z-index:2147483100}
+</style>
+<script>
+(()=>{
+const dock=document.createElement('div');dock.id='uidock';document.body.appendChild(dock);
+const wanted=n=>n!==dock&&n.nodeType==1&&(n.id=='npb'||n.id=='uibtn'||n.id=='uidone'||n.classList.contains('emui')||!!n.querySelector?.(':scope>[aria-label="quick add"]'));
+const player=$('#bar');
+const place=()=>{const h=player&&getComputedStyle(player).display!='none'?player.offsetHeight:0;dock.style.bottom=h+'px';
+ document.body.style.setProperty('padding-bottom',h+76+'px','important');document.documentElement.style.setProperty('--uibot',h+66+'px')};
+const adopt=()=>{[...document.body.children].filter(wanted).forEach(n=>dock.appendChild(n));place()};
+new MutationObserver(adopt).observe(document.body,{childList:true,attributes:true,attributeFilter:['class']});
+if(player){new ResizeObserver(place).observe(player);new MutationObserver(place).observe(player,{attributes:true})}
+adopt();setTimeout(adopt,3000);
 })();
 </script>
 </body></html>
