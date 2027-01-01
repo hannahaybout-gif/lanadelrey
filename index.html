@@ -623,17 +623,17 @@ const mSearchRes=()=>{const ids=mSearch();if(!mqry.trim())return '<p style="colo
 const mBody=()=>{const v=mview.v;mCol='#3a3a3a';
  if(!S.songs.length)return `<div style="text-align:center;padding:50px 10px"><div style="font-size:60px">🎧</div><div class="sph2">add your music</div><p style="color:var(--sps)">upload your mp3s and the cover art, artist and album show up automatically.</p><button class="spgreen" onclick="addSong()">＋ add songs</button></div>`;
  if(v=='home'){const h=new Date().getHours(),g=h<12?'good morning':h<18?'good afternoon':'good evening',rec=S.rec.filter(sg).slice(0,8),als=mAlbums().slice(0,8);
-  return `<div class="sph2" style="margin-top:0;font-size:30px">${g} ♡</div><div class="sptiles"><div class="sptile" onclick="mGo('liked')"><span class="cv" style="background:linear-gradient(135deg,var(--rose),#f8e4e8)">♥</span>liked songs</div>${S.pls.slice(0,7).map(p=>`<div class="sptile" onclick="mGo('pl',${p.id})"><span class="cv">${mCover(p.ids)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(p.n)}</span></div>`).join('')}</div>${rec.length?`<div class="sph2">recently played</div><div class="spgrid">${rec.map(id=>{const s=sg(id);return `<div class="spcard" onclick="mPlay(${id},'recent')"><div class="cv">${mImg(s)}</div><b>${e(s.n)}</b><small>${e(s.ar||'')}</small></div>`}).join('')}</div>`:''}${als.length?`<div class="sph2">your albums</div><div class="spgrid">${als.map(mAlCard).join('')}</div>`:''}<div class="sph2">all songs</div>${mList(S.songs.map(s=>s.id).slice(0,50),'all')}`}
+  return `<div class="sph2" style="margin-top:0;font-size:30px">${g} ♡</div>${plShelf()}<div class="sptiles"><div class="sptile" onclick="mGo('liked')"><span class="cv" style="background:linear-gradient(135deg,var(--rose),#f8e4e8)">♥</span>liked songs</div>${S.pls.slice(0,7).map(p=>`<div class="sptile" onclick="mGo('pl',${p.id})"><span class="cv">${mPcov(p)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(p.n)}</span></div>`).join('')}</div>${rec.length?`<div class="sph2">recently played</div><div class="spgrid">${rec.map(id=>{const s=sg(id);return `<div class="spcard" onclick="mPlay(${id},'recent')"><div class="cv">${mImg(s)}</div><b>${e(s.n)}</b><small>${e(s.ar||'')}</small></div>`}).join('')}</div>`:''}${als.length?`<div class="sph2">your albums</div><div class="spgrid">${als.map(mAlCard).join('')}</div>`:''}<div class="sph2">all songs</div>${mList(S.songs.map(s=>s.id).slice(0,50),'all')}`}
  if(v=='liked'){mCol='#5038a0';const ids=mIds('liked');return mHead('playlist','liked songs',mSub(ids),'<span style="width:100%;height:100%;display:grid;place-items:center;font-size:70px;background:linear-gradient(135deg,var(--rose),#f8e4e8)">♥</span>','liked')+(mList(ids,'liked')||'<p style="color:var(--sps)">tap ♡ on any song to save it here.</p>')}
  if(v=='all'){const ids=mIds('all');return mHead('library','all songs',mSub(ids),mCover(ids),'all')+mList(ids,'all')}
  if(v=='albums'){const als=mAlbums();return `<div class="sph2" style="margin-top:0;font-size:30px">albums</div>`+(als.length?`<div class="spgrid">${als.map(mAlCard).join('')}</div>`:'<p style="color:var(--sps)">songs with album info in their tags show up here.</p>')}
  if(v=='album'){const a=mAlbums().find(x=>x.k==mview.id);if(!a){mview={v:'albums',id:''};return mBody()}const s0=alArt(a);mCol=(s0&&s0.col)||'#3a3a3a';return mHead('album',e(a.n),e(a.ar)+(a.yr?' · '+e(a.yr):'')+' · '+mSub(a.ids),mImg(s0),'al:'+ek(a.k))+mList(a.ids,'al:'+ek(a.k))}
  if(v=='pl'){const p=mPl(mview.id);if(!p){mview={v:'home',id:''};return mBody()}const ids=mIds('pl:'+p.id);mCol=((ids.map(sg).find(s=>s.col))||{}).col||'#3a3a3a';
-  return mHead('playlist',`<span onclick="mRename(${p.id})" style="cursor:pointer" title="tap to rename">${e(p.n)}</span>`,mSub(ids),mCover(ids),'pl:'+p.id,`<button class="spico" onclick="mDelPl(${p.id})" title="delete playlist">🗑</button>`)+(mList(ids,'pl:'+p.id,p.id)||'<p style="color:var(--sps)">this playlist is empty. tap ⋯ on a song and choose a playlist to add it.</p>')}
+  return mHead('playlist',`<span onclick="mRename(${p.id})" style="cursor:pointer" title="tap to rename">${e(p.n)}</span>`,mSub(ids),mPcov(p),'pl:'+p.id,`<button class="spico" onclick="plCov(${p.id})" title="change cover">🖼</button>${p.cv?`<button class="spico" onclick="plAuto(${p.id})" title="use automatic cover">↺</button>`:''}<button class="spico" onclick="plFolder(${p.id})" title="folder">📁</button><button class="spico" onclick="mDelPl(${p.id})" title="delete playlist">🗑</button>`)+(mList(ids,'pl:'+p.id,p.id)||'<p style="color:var(--sps)">this playlist is empty. tap ⋯ on a song and choose a playlist to add it.</p>')}
  if(v=='q')return `<div id="msr">${mSearchRes()}</div>`;
  return ''};
 const mSide=()=>{const on=(v,id)=>mview.v==v&&(id==null||mview.id==id)?'on':'',lk=S.liked.filter(sg).length;
- return `<div class="spside"><div class="spbox"><div class="splibh"><span>your library</span><button onclick="mNewPl()" title="new playlist">＋</button></div><div class="splist"><div class="splink sm ${on('home')}" onclick="mGo('home')"><span class="ic">⌂</span><span class="tx"><b>home</b></span></div><div class="splink ${on('liked')}" onclick="mGo('liked')"><span class="ic" style="background:linear-gradient(135deg,var(--rose),#f8e4e8);color:#fff">♥</span><span class="tx"><b>liked songs</b><small>playlist · ${lk} song${lk==1?'':'s'}</small></span></div><div class="splink ${on('all')}" onclick="mGo('all')"><span class="ic">♫</span><span class="tx"><b>all songs</b><small>${S.songs.length} songs</small></span></div><div class="splink ${mview.v=='albums'||mview.v=='album'?'on':''}" onclick="mGo('albums')"><span class="ic">◉</span><span class="tx"><b>albums</b><small>${mAlbums().length} album${mAlbums().length==1?'':'s'}</small></span></div>${S.pls.map(p=>`<div class="splink ${on('pl',p.id)}" onclick="mGo('pl',${p.id})"><span class="ic">${mCover(p.ids)}</span><span class="tx"><b>${e(p.n)}</b><small>playlist · ${p.ids.filter(sg).length} songs</small></span></div>`).join('')}<div class="splink sm mnew" onclick="mNewPl()"><span class="ic">＋</span><span class="tx"><b>new playlist</b></span></div></div></div></div>`};
+ return `<div class="spside"><div class="spbox"><div class="splibh"><span>your library</span><button onclick="mNewPl()" title="new playlist">＋</button></div><div class="splist"><div class="splink sm ${on('home')}" onclick="mGo('home')"><span class="ic">⌂</span><span class="tx"><b>home</b></span></div><div class="splink ${on('liked')}" onclick="mGo('liked')"><span class="ic" style="background:linear-gradient(135deg,var(--rose),#f8e4e8);color:#fff">♥</span><span class="tx"><b>liked songs</b><small>playlist · ${lk} song${lk==1?'':'s'}</small></span></div><div class="splink ${on('all')}" onclick="mGo('all')"><span class="ic">♫</span><span class="tx"><b>all songs</b><small>${S.songs.length} songs</small></span></div><div class="splink ${mview.v=='albums'||mview.v=='album'?'on':''}" onclick="mGo('albums')"><span class="ic">◉</span><span class="tx"><b>albums</b><small>${mAlbums().length} album${mAlbums().length==1?'':'s'}</small></span></div>${S.pls.map(p=>`<div class="splink ${on('pl',p.id)}" onclick="mGo('pl',${p.id})"><span class="ic">${mPcov(p)}</span><span class="tx"><b>${e(p.n)}</b><small>playlist · ${p.ids.filter(sg).length} songs</small></span></div>`).join('')}<div class="splink sm mnew" onclick="mNewPl()"><span class="ic">＋</span><span class="tx"><b>new playlist</b></span></div></div></div></div>`};
 const mTool=()=>`<div class="sptool"><div class="sq"><input id="msq" placeholder="what do you want to play?" value="${e(mqry)}" oninput="mSI(this.value)"></div><button class="spgreen" onclick="addSong()">＋ add songs</button><button class="spghost" onclick="addLink()">＋ link</button>${mbusy?`<span style="color:var(--sps)">${e(mbusy)}</span>`:''}</div>`;
 const mSI=v=>{mqry=v;if(mview.v!='q'){mview={v:'q',id:''};re();const i=$('#msq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}else{const r=$('#msr');if(r)r.innerHTML=mSearchRes()}};
 const mPage=()=>{setTimeout(mBoot,0);const body=mBody();return `<div class="pad"><h2>music 🎧</h2><div class="sp">${mSide()}<div class="spmain"><div class="spgrad" style="--g:${mCol}"></div><div class="spin">${mTool()}${body}</div></div></div></div>`};
@@ -4367,6 +4367,53 @@ const dock=$('#uidock'),t=document.createElement('button');t.id='uitog';dock.app
 const draw=()=>{const h=!!(S.ui||{}).dockHide;dock.classList.toggle('min',h);t.textContent=h?'‹':'›';t.setAttribute('aria-label',h?'show buttons':'hide buttons');t.title=h?'show buttons':'hide buttons'};
 t.onclick=()=>{S.ui=S.ui||{};S.ui.dockHide=!S.ui.dockHide;$('#uipan')?.remove();save();draw()};
 draw();
+})();
+</script>
+<style>
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:12px}
+.plc{background:#8881;border-radius:12px;padding:8px;min-width:0}
+.plc .cv{aspect-ratio:1;border-radius:8px;overflow:hidden;display:grid;place-items:center;font-size:40px;background:#8883;cursor:pointer}.cv img.fill{width:100%;height:100%;object-fit:cover}
+.plc b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:6px 0}
+.plc button,.plbar button,.plbar select{border:0;border-radius:999px;background:#8883;color:inherit;font:inherit;padding:6px 10px;margin:2px;cursor:pointer}
+#pgs{position:fixed;inset:0;z-index:2147483000;background:var(--card);color:var(--ink);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 40px;box-sizing:border-box}
+#pgs>div{max-width:640px;margin:auto}#pgs input{width:100%;box-sizing:border-box}
+.pgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pgg button{border:1px solid var(--line);border-radius:16px;background:var(--pink);color:var(--ink);font:700 13px system-ui;padding:12px 4px;cursor:pointer}.pgg span{display:block;font-size:26px}
+.pgg select{width:100%;margin-top:4px}
+#uidock>button,#uidock>div>button[aria-label="quick add"]{min-width:44px!important;padding:2px 4px!important}#uidock>#uidone{padding:0 10px!important}#uidock>#pgbtn{background:color-mix(in srgb,var(--card) 65%,transparent)!important}#uidock>#pgbtn::after{content:'pages'}
+</style>
+<script>
+(()=>{
+/* playlist covers and folders */
+const btn=(f,t,l)=>`<button onclick="event.stopPropagation();${f}" title="${l||t}" aria-label="${l||t}">${t}</button>`;
+window.mPcov=p=>p.cv?`<img class="fill" src="${e(p.cv)}">`:mCover(p.ids);
+window.plCov=id=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0]){mPl(id).cv=await img(i.files[0],480);save();re()}};i.click()};
+window.plAuto=id=>{delete mPl(id).cv;save();re()};
+window.plFolder=id=>{const p=mPl(id),n=prompt('folder name (leave empty for none)',p.f||'');if(n!=null){p.f=n.trim();save();re()}};
+window.plMove=(id,d)=>{const p=mPl(id),same=S.pls.filter(x=>(x.f||'')==(p.f||'')),o=same[same.indexOf(p)+d];if(!o)return;const i=S.pls.indexOf(p),j=S.pls.indexOf(o);[S.pls[i],S.pls[j]]=[o,p];save();re()};
+window.plSort=()=>{S.pls.sort((a,b)=>a.n.localeCompare(b.n));save();re()};
+window.plShelf=()=>{const fs=[...new Set(S.pls.map(p=>p.f||''))].sort();
+ return `<div class="plbar">${btn('mNewPl()','＋ new playlist')}${S.pls.length>1?btn('plSort()','sort A to Z'):''}</div>${fs.map(f=>`<div class="sph2">${e(f||'my playlists')}</div><div class="plg">${S.pls.filter(p=>(p.f||'')==f).map(p=>`<div class="plc"><div class="cv" onclick="mGo('pl',${p.id})">${mPcov(p)}</div><b>${e(p.n)}</b>${btn(`plCov(${p.id})`,'🖼','change cover')}${btn(`plFolder(${p.id})`,'📁','folder')}${btn(`plMove(${p.id},-1)`,'‹','move earlier')}${btn(`plMove(${p.id},1)`,'›','move later')}</div>`).join('')}</div>`).join('')}`};
+/* pages in categories */
+const START={'plan':['home','week','sched','agenda','todo','lists','habit','hub','recap'],'wellbeing':['sleep','dbt','ocd','soft','period','trk','fit','act','eat'],'write and learn':['notes','diary','french','study','mood'],'fun':['music','video','pet','hk','nk'],'money and settings':['ex','wish','custom']};
+let edit=0,q='';
+const cats=()=>S.pgcats||(S.pgcats=Object.entries(START).map(([n,p])=>({n,p:[...p]})));
+const nm=k=>(S.pn||{})[k]||DEF[k][1];
+const keys=()=>Object.keys(DEF).filter(k=>!(S.hide||{})[k]);
+const tile=k=>`<div><button style="width:100%" onclick="pgGo('${k}')"><span>${DEF[k][0]}</span>${e(nm(k))}</button>${edit?`<select aria-label="category" onchange="pgPut('${k}',this.value)"><option value="-1">other</option>${cats().map((c,i)=>`<option value="${i}" ${c.p.includes(k)?'selected':''}>${e(c.n)}</option>`).join('')}</select>`:''}</div>`;
+const list=()=>{const all=keys();if(q)return `<div class="pgg">${all.filter(k=>nm(k).toLowerCase().includes(q.toLowerCase())).map(tile).join('')}</div>`;
+ const used=cats().flatMap(c=>c.p),rec=(S.recent||[]).filter(k=>all.includes(k));
+ const sec=(t,a,i)=>a.length||edit?`<h3>${e(t)} ${edit&&i!=null?`<button class="btn sm ghost" onclick="pgCat(${i},'up')">↑</button> <button class="btn sm ghost" onclick="pgCat(${i},'name')">rename</button> <button class="btn sm ghost" onclick="pgCat(${i},'del')">✕</button>`:''}</h3><div class="pgg">${a.map(tile).join('')}</div>`:'';
+ return (edit?'':sec('recent',rec))+cats().map((c,i)=>sec(c.n,c.p.filter(k=>all.includes(k)),i)).join('')+sec('other',all.filter(k=>!used.includes(k)))};
+const draw=()=>{let o=$('#pgs');if(!o){o=document.createElement('div');o.id='pgs';document.body.appendChild(o)}
+ o.innerHTML=`<div><p><button class="btn" onclick="$('#pgs').remove()">✕ close</button> <button class="btn ghost" onclick="pgEdit()">${edit?'done organising':'✎ organise'}</button> ${edit?'<button class="btn ghost" onclick="pgCat(-1,\'new\')">＋ category</button>':''}</p><input type="search" placeholder="find a page" oninput="pgQ(this.value)"><div id="pgl">${list()}</div></div>`};
+window.pgQ=v=>{q=v;$('#pgl').innerHTML=list()};
+window.pgEdit=()=>{edit=!edit;q='';draw()};
+window.pgGo=k=>{$('#pgs').remove();S.recent=[k,...(S.recent||[]).filter(x=>x!=k)].slice(0,4);save();go(k)};
+window.pgPut=(k,i)=>{cats().forEach(c=>c.p=c.p.filter(x=>x!=k));if(+i>=0)cats()[+i].p.push(k);save();draw()};
+window.pgCat=(i,a)=>{const c=cats();if(a=='up'){if(i>0)[c[i-1],c[i]]=[c[i],c[i-1]]}else if(a=='del'){if(!confirm('remove this category? its pages move to “other”.'))return;c.splice(i,1)}else{const n=(prompt('category name',i<0?'':c[i].n)||'').trim();if(!n)return;i<0?c.push({n,p:[]}):c[i].n=n}save();draw()};
+const b=document.createElement('button');b.id='pgbtn';b.textContent='📂';b.setAttribute('aria-label','all pages');b.onclick=()=>{edit=0;q='';draw()};$('#uidock').prepend(b);
+if(pg=='music')re();
 })();
 </script>
 </body></html>
