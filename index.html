@@ -688,7 +688,13 @@ const evsOn=d=>{const o=[];S.evs.forEach(x=>{if(x.w==d||(d>x.w&&(x.rep=='daily'|
  if(+S.wset.routine)routineOn(d).forEach(r=>o.push({id:'r'+r.id,t:(r.e?r.e+' ':'')+r.t,s:r.s,f:r.f,rt:1,dt:d,c:r.c,loc:r.loc}));
  if(window.alOn)alOn(d).forEach(a=>o.push({id:'al'+a.id,t:'⏰ '+a.t,s:a.tm,f:'',rt:1,al:1,dt:d}));
  return o.filter(x=>+S.wset.done||!(x.dn&&x.dn[d])).sort((a,b)=>tm(a.s)-tm(b.s))};
-const chip=(x,st)=>{const c=catOf(x.c),dd=x.dn&&x.dn[x.dt];
+const chip=(x,st)=>{let h=chip0(x,st);if(x.al)return h;
+ if(x.ak)return h.replace(/<button class='chk'[\s\S]*?<\/button>/,'').replace(/<span class='dh eh'[\s\S]*?<\/span>/,'').replace("class='ev ","class='ev lg ");
+ const k=x.id+'|'+x.dt,done=x.rt?(S.rtdone||{})[k]:x.dn&&x.dn[x.dt],n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+ if(x.rt)h=h.replace(/(<div[^>]*>)/,m=>m+`<button class='chk' style='float:right;width:18px;height:18px;font-size:10px' onclick='event.stopPropagation();rtTg("${k}")'>${done?'✓':''}</button>`);
+ if(!done&&x.dt>=S.missFrom&&(x.dt<T||(x.dt==T&&(x.f||x.s)&&(x.f||x.s)<now)))h=h.replace("class='ev ","class='ev ms ").replace(/<\/div>\s*$/,"<small class='msd'>missed</small></div>");
+ return h};
+const chip0=(x,st)=>{const c=catOf(x.c),dd=x.dn&&x.dn[x.dt];
  return `<div class='ev ${dd?'d':''} ${x.rt?'rt':''}' style='--c:${c.c};${st||''}' onclick='${x.al?'go("sleep")':x.rt?'go("sched")':`openEv(${x.id},"${x.dt}")`}'>${x.rt?'':`<button class='chk' style='float:right;width:18px;height:18px;font-size:10px;background:${dd?'var(--rose)':'none'}' onclick='event.stopPropagation();tgEv(${x.id},"${x.dt}")'>${dd?'✓':''}</button>`}${x.rt?'':`<span class='dh eh' data-id='${x.id}' data-dt='${x.dt}'>⠿</span>`}<b>${x.s?x.s+(x.f?'–'+x.f:'')+' ':''}</b>${c.e||''} ${e(x.t)}${x.loc?`<br><small>📍 ${e(x.loc)}</small>`:''}</div>`};
 const tgEv=(id,d)=>{const v=S.evs.find(z=>z.id==id);v.dn=v.dn||{};if(v.dn[d])delete v.dn[d];else v.dn[d]=1;save();re()};
 const hdr=d=>`<div class='wh ${d==T?'today':''}'><b>${dn(d)}</b> <span style='font:700 20px var(--hf)'>${pd(d).getDate()}</span>${+S.wset.dnote?`<input value="${e(dayNote(d))}" placeholder='note' style='font-size:12px;padding:3px 6px;margin-top:3px' onchange='setDn("${d}",this.value)'>`:''}<button class='x' style='display:block;margin:auto' onclick='openEv(0,"${d}")'>＋</button></div>`;
@@ -3190,7 +3196,7 @@ const PR={en:['what made you smile today?','what’s taking up space in your hea
 const skip={en:0,fr:0};
 const prI=l=>(Math.floor(Date.parse(T)/864e5)*7+skip[l])%PR[l].length;
 const prCard=l=>{const p=PR[l][prI(l)],fr=l=='fr';return `<div class='card' style='margin:10px 0'><h3>${fr?'🥐 le défi du jour':'🎲 try this today'}</h3><p style='margin:0 0 8px;font-size:18px'>${fr?p[0]+`<br><small class='soft'>${p[1]}</small>`:p}</p><button class='btn' onclick="prUse('${l}')">write about it</button> <button class='btn ghost' onclick="skip.${l}++;re()">another one</button></div>`};
-const prUse=l=>{if(l=='fr'){pg='french';ft='jr';nav();fjNew(T);const o=fdCur();if(!o.t){o.t=PR.fr[prI('fr')][0];save();re()}}else{pg='diary';nav();if(jready)jToday();else re()}};
+const prUse=l=>{if(l=='fr'){pg='french';ft='jr';nav();fjNew(T);const o=fdCur();if(!o.t){o.t=PR.fr[prI('fr')][0];save();re()}}else{pg='diary';nav();if(jready){jToday();addPrompt(PR.en[prI('en')])}else re()}};
 const RQ={en:[['good','a good thing about today'],['hard','something that was hard'],['next','tomorrow I want to…'],['note','anything else? just type']],fr:[['good','un bon moment (a good moment)'],['word','un mot nouveau (a new word)'],['hard','c’était difficile… (what was hard)'],['next','demain, je vais… (tomorrow I will)']]};
 const rvSet=(l,k,v)=>{const R=l=='fr'?S.frev:S.rev;(R[T]=R[T]||{})[k]=v;save()};
 let rvOpen=0;
@@ -3546,7 +3552,7 @@ const bunCozy=()=>S.soft.on||Object.values(S.soft.days[iso(new Date())]||{}).som
 const bunIdle=()=>bunCozy()?0:Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(S.pet.work))/864e5)-1);
 const _sync2=bunSync;bunSync=()=>{const n=_sync2();if(n>0){const P0=S.pet,D=P0.day;P0.work=iso(new Date());const extra=Math.max(0,Math.min(bunLv()-1,5,15-(D.b||0)));D.b=(D.b||0)+extra;P0.paws+=extra;P0.stat.happy=Math.min(100,P0.stat.happy+15);save();if(extra)bunToast(`🐾 you earned ${n} paws + ${extra} friendship bonus!`)}else if(bunCozy())S.pet.work=iso(new Date());return n};
 const bunWin=(k,v,msg)=>{const s=bunStat();s[k]=Math.min(100,s[k]+v);save();$('.bplay')?.remove();bunSay=msg;_do('pet');bunSay=msg;re()};
-const bunGame=a=>{const sc=$('.bscene');if(!sc)return;$('.bplay')?.remove();const G=document.createElement('div');G.className='bplay';G.onclick=v=>v.stopPropagation();sc.appendChild(G);sc.scrollIntoView({block:'nearest'});
+let bunGame=a=>{const sc=$('.bscene');if(!sc)return;$('.bplay')?.remove();const G=document.createElement('div');G.className='bplay';G.onclick=v=>v.stopPropagation();sc.appendChild(G);sc.scrollIntoView({block:'nearest'});
  const say=t=>{bunSayEl.textContent=t},bunSayEl=document.createElement('b');bunSayEl.style.cssText='position:absolute;top:8px;left:0;right:0;background:#fffc';G.appendChild(bunSayEl);
  const item=(e1,x,y)=>{const b=document.createElement('button');b.type='button';b.textContent=e1;b.style.left=x+'%';b.style.top=y+'%';G.appendChild(b);return b};
  if(a=='carrot'){say('drag the carrot to my mouth!');const c=item('🥕',8,70);c.onpointerdown=v=>{c.setPointerCapture(v.pointerId);c.onpointermove=m=>{const r=G.getBoundingClientRect();c.style.left=(m.clientX-r.left-28)+'px';c.style.top=(m.clientY-r.top-28)+'px'};c.onpointerup=m=>{c.onpointermove=null;const r=G.getBoundingClientRect();if(Math.abs(m.clientX-r.left-r.width/2)<70&&Math.abs(m.clientY-r.top-r.height*.6)<80)bunWin('happy',15,'nom nom nom, yummy!');else say('a little closer!')}}}
@@ -3696,7 +3702,7 @@ const hubShow=key=>{const[k,id]=key.split(':');
 const hubItems=h=>(h.items||[]).filter(key=>{const[k,id]=key.split(':');return hub_PIN[k]&&hub_PIN[k].all().some(x=>x.id==id)});
 hub_pinAdd=()=>{const v=val('hub_pinsel');if(!v)return;const h=hub(),key=hub_pinT+':'+v;h.items=h.items||[];if(!h.items.includes(key))h.items.push(key);hubT=key;save();re()};
 P.hub=()=>{const h=hub(),btn=(on,f,t)=>`<button class='btn ${on?'':'ghost'}' onclick="${f}">${t}</button>`;
- let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='hubbox'><div class='hublab'>1 · pick a hub</div><div class='tabs hubpick'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
+ let out=`<div class='pad' style='padding-bottom:0'><h2>my hubs</h2><div class='hubbox'><div class='hublab'></div><div class='tabs hubpick'>${S.hubs.map(x=>btn(x==h,`hubI=${x.id};hubT='';re()`,e(x.n))).join('')}${btn(0,'hubNew()','+ new hub')}</div>`;
  if(!h)return out+'</div></div>';
  out=out.replace(/<\/div>$/,'</div></div>');
  const items=hubItems(h),all=[...h.p,...items];if(!all.includes(hubT))hubT=all[0]||'';
@@ -3810,7 +3816,7 @@ document.addEventListener('click',v=>{if(hdEat&&Date.now()-hdEat<500&&!v.target.
 .ptring b{font-size:38px;line-height:1.1;margin:6px 0}
 .ptg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .ptd{aspect-ratio:1;max-width:46px;width:100%;margin:auto;border-radius:50%;border:2px solid transparent;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
-.ptd.per{background:var(--per);color:#fff}.ptd.pre{border:2px dashed var(--per)}.ptd.fer{color:var(--fert);font-weight:800}.ptd.ov{border:2px dashed var(--fert)}.ptd.sel{box-shadow:0 0 0 3px var(--ink)}.ptd.now{text-decoration:underline}.ptd.log::after{content:'•';display:block;line-height:0}
+.ptd.lut{background:#b79cff55}.ptd.per{background:var(--per);color:#fff}.ptd.pre{border:2px dashed var(--per)}.ptd.fer{color:var(--fert);font-weight:800}.ptd.ov{border:2px dashed var(--fert)}.ptd.sel{box-shadow:0 0 0 3px var(--ink)}.ptd.now{text-decoration:underline}.ptd.log::after{content:'•';display:block;line-height:0}
 .ptw .tabs{flex-wrap:wrap;gap:6px}
 .ptyear{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ptyear button{background:none;border:1px solid var(--line);border-radius:12px;padding:6px;color:inherit;font:inherit;align-content:start}.ptyear .ptg{gap:1px;margin-top:4px}.ptyear i{font-style:normal;font-size:10px;border-radius:50%;line-height:18px}.ptyear .per{background:#ee5d7c;color:#fff}.ptyear .pre{outline:1px dashed #ee5d7c}.ptyear .fer{background:#3fb8af33}.ptyear .ov{background:#3fb8af;color:#fff}
 </style>
@@ -3862,7 +3868,7 @@ window.ptStart=()=>{for(let i=0;i<calc().pl;i++){const r=rec(add(T,i));if(!r.f)r
 window.ptEnd=()=>{const p=calc().last;for(let d=add(T,1);diff(p.start,d)<15;d=add(d,1)){const r=S.pd.days[d];if(r){delete r.f;if(!Object.keys(r).length)delete S.pd.days[d]}}save();re()};
 window.ptSet=(k,v)=>{v=+v;if(v>0){const[lo,hi]={cl:[15,60],pl:[1,14],lu:[9,18]}[k];S.pd[k]=Math.min(hi,Math.max(lo,v));save();re()}};
 const btn=(on,f,t)=>`<button class="btn sm ${on?'':'ghost'}" onclick="${f}">${t}</button>`;
-const cell=(d,c,label)=>{const r=info(d,c);return `<button class="ptd ${r.per?'per':r.pre?'pre':r.ov?'ov fer':r.fer?'fer':''} ${d==sel?'sel':''} ${d==T?'now':''} ${S.pd.days[d]?'log':''}" onclick="ptDay('${d}')" aria-label="${fmt(d)}">${label}</button>`};
+const cell=(d,c,label)=>{const r=info(d,c);return `<button class="ptd ${r.per?'per':r.pre?'pre':r.ov?'ov fer':r.fer?'fer':r.phase=='luteal'?'lut':''} ${d==sel?'sel':''} ${d==T?'now':''} ${S.pd.days[d]?'log':''}" onclick="ptDay('${d}')" aria-label="${fmt(d)}">${label}</button>`};
 const logCard=()=>{const r=S.pd.days[sel]||{};return `<div class="card"><h3>${sel==T?'today’s log':'log for '+fmt(sel)}</h3>${sel>T?'<p class="soft">you can log this day once it arrives ♡</p>':Object.entries(LOG).filter(([k])=>!(S.pd.off||{})[k]).map(([k,[n]])=>`<p class="soft">${n}</p><div class="tabs">${opts(k).map((o,i)=>btn([].concat(r[k]||[]).includes(o),`ptTg('${k}',${i})`,e(o))).join('')}${btn(0,`ptNew('${k}')`,'+ add')}</div>`).join('')+`<p class="soft">basal temperature</p><input type="number" step="0.01" value="${e(r.t||'')}" onchange="ptVal('t',this.value)"><p class="soft">notes</p><textarea rows="3" style="width:100%;box-sizing:border-box" onchange="ptVal('n',this.value)">${e(r.n||'')}</textarea>`}</div>`};
 const today=c=>{let big='log your period',small='tap below, or add past periods in the calendar',cls='',r=info(T,c);
  if(c.last){const due=add(c.last.start,c.cl),left=diff(T,due);cls=r.per?'per':r.fer?'fer':'';
@@ -3873,7 +3879,7 @@ const today=c=>{let big='log your period',small='tap below, or add past periods 
  <p style="text-align:center">${r.per?`<button class="btn" onclick="ptEnd()">period ends today</button>`:`<button class="btn" onclick="ptStart()">period started today</button>`}</p>
  ${r.phase?`<div class="card"><h3>${r.phase} phase</h3><p>${TIPS[r.phase]}</p></div>`:''}${logCard()}`};
 const cal=c=>{const first=mon+'-01',off=(new Date(first+'T12:00').getDay()+6)%7,n=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
- return `<div class="card"><div class="row">${btn(0,'ptMon(-1)','‹')}<h3 style="flex:1;text-align:center">${new Date(first+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'})}</h3>${btn(0,'ptMon(1)','›')}</div><div class="ptg">${DAYS.map(d=>`<small class="soft">${d[0]}</small>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>cell(add(first,i),c,i+1)).join('')}</div><p>${btn(edit,'ptEdit()',edit?'done editing':'✎ edit period days')} ${edit?'<span class="soft">tap days to add or remove them</span>':''}</p><p class="soft">solid pink: period. dashed pink: predicted. teal: fertile. dashed teal: ovulation.</p></div>${logCard()}`};
+ return `<div class="card"><div class="row">${btn(0,'ptMon(-1)','‹')}<h3 style="flex:1;text-align:center">${new Date(first+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'})}</h3>${btn(0,'ptMon(1)','›')}</div><div class="ptg">${DAYS.map(d=>`<small class="soft">${d[0]}</small>`).join('')}${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>cell(add(first,i),c,i+1)).join('')}</div><p>${btn(edit,'ptEdit()',edit?'done editing':'✎ edit period days')} ${edit?'<span class="soft">tap days to add or remove them</span>':''}</p><p class="soft">purple: luteal. solid pink: period. dashed pink: predicted. teal: fertile. dashed teal: ovulation.</p></div>${logCard()}`};
 const periods=c=>`<div class="card"><h3>add a past period</h3><p>start <input type="date" id="ptA" max="${T}"> end <input type="date" id="ptB"></p>${btn(1,'ptAddP()','add period')}</div><div class="card"><h3>all your periods</h3>${c.past.slice().reverse().map(p=>`<div class="row" style="flex-wrap:wrap"><input type="date" style="width:auto" value="${p.start}" max="${T}" aria-label="start" onchange="ptRange('${p.start}','${p.end}',this.value,'${p.end}')"><span>to</span><input type="date" style="width:auto" value="${p.end}" aria-label="end" onchange="ptRange('${p.start}','${p.end}','${p.start}',this.value)">${btn(0,`ptRemove('${p.start}','${p.end}')`,'✕')}</div>`).join('')||'<p class="soft">none yet</p>'}</div>`;
 const year=c=>`<div class="card"><div class="row">${btn(0,'ptYr(-1)','‹')}<h3 style="flex:1;text-align:center">${yr}</h3>${btn(0,'ptYr(1)','›')}</div><div class="ptyear">${Array.from({length:12},(_,m)=>{const k=yr+'-'+String(m+1).padStart(2,'0'),off=(new Date(k+'-01T12:00').getDay()+6)%7,n=new Date(yr,m+1,0).getDate();return `<button onclick="ptJump('${k}')"><b>${new Date(k+'-15').toLocaleDateString('en',{month:'short'})}</b><span class="ptg">${'<i></i>'.repeat(off)}${Array.from({length:n},(_,i)=>{const r=info(add(k+'-01',i),c);return `<i class="${r.per?'per':r.pre?'pre':r.ov?'ov':r.fer?'fer':''}">${i+1}</i>`}).join('')}</span></button>`}).join('')}</div><p class="soft">tap a month to open it.</p></div>`;
 const settings=()=>`<div class="card"><h3>adjust predictions</h3><p>${btn(S.pd.own,"ptFlag('own')",S.pd.own?'✓ using my numbers':'use my numbers instead of averages')}</p><p>cycle length <input type="number" value="${S.pd.cl}" onchange="ptSet('cl',this.value)"></p><p>period length <input type="number" value="${S.pd.pl}" onchange="ptSet('pl',this.value)"></p><p>days from ovulation to period <input type="number" value="${S.pd.lu||14}" onchange="ptSet('lu',this.value)"></p>${btn(!S.pd.nofert,"ptFlag('nofert')",S.pd.nofert?'show fertile window':'✓ showing fertile window')}</div><div class="card"><h3>daily log sections</h3><div class="tabs">${Object.entries(LOG).map(([k,[n]])=>btn(!(S.pd.off||{})[k],`ptShow('${k}')`,n)).join('')}</div><p class="soft">your own options (tap to remove)</p><div class="tabs">${Object.entries(S.pd.custom||{}).flatMap(([k,a])=>a.map((o,i)=>btn(0,`ptDrop('${k}',${i})`,e(o)+' ✕'))).join('')||'<span class="soft">add them with “+ add” in the daily log</span>'}</div></div>`;
@@ -4472,11 +4478,112 @@ DEF.wrap=['🎁','monthly wrap'];(S.pgcats||[]).find(c=>c.n=='fun')?.p.push('wra
 /* ---- money in the bank ---- */
 S.accts=S.accts||[];
 const cash=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
-const bank=()=>`<div class="card" style="margin-bottom:14px"><h3>🏦 in my bank right now</h3><div style="font-size:36px;font-weight:800">${cash(S.accts.reduce((a,x)=>a+x.b,0))}</div>${S.accts.map((a,i)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1">${e(a.n)}<br><small class="soft">updated ${a.d}</small></span><input type="number" step="0.01" style="width:130px" value="${a.b}" aria-label="${e(a.n)} balance" onchange="bkSet(${i},this.value)"><button class="x" aria-label="remove account" onclick="bkDel(${i})">×</button></div>`).join('')}<button class="btn sm" onclick="bkAdd()">＋ account</button><p class="soft">type what your banking app shows. this isn’t connected to your bank.</p></div>`;
-window.bkAdd=()=>{const n=(prompt('account name','chequing')||'').trim();if(n){S.accts.push({n,b:0,d:T});save();re()}};
-window.bkSet=(i,v)=>{if(v!==''&&isFinite(+v)){Object.assign(S.accts[i],{b:+v,d:T});save()}re()};
+const bank=()=>`<div class="card" style="margin-bottom:14px"><h3>🏦 in my bank right now</h3><div style="font-size:36px;font-weight:800">${cash(S.accts.reduce((a,x,i)=>a+bkVal(x,i),0))}</div>${S.accts.map((a,i)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1">${e(a.n)}<br><small class="soft">updated ${a.d}</small></span><input type="number" step="0.01" style="width:130px" value="${bkVal(a,i)}" aria-label="${e(a.n)} balance" onchange="bkSet(${i},this.value)"><button class="x" aria-label="remove account" onclick="bkDel(${i})">×</button></div>`).join('')}<button class="btn sm" onclick="bkAdd()">＋ account</button>${bkSaved()}<p class="soft">your first account moves with income, expenses and savings you log here.</p><p class="soft">type what your banking app shows. this isn’t connected to your bank.</p></div>`;
+window.bkAdd=()=>{const n=(prompt('account name','chequing')||'').trim();if(n){S.accts.push({n,b:0,d:T,base:bkNet()});save();re()}};
+window.bkSet=(i,v)=>{if(v!==''&&isFinite(+v)){Object.assign(S.accts[i],{b:+v,d:T,base:bkNet()});save()}re()};
 window.bkDel=i=>{if(confirm('remove this account?')){S.accts.splice(i,1);save();re()}};
 const ex0=P.ex;P.ex=()=>ex0().replace("<div class='tabs'>",m=>bank()+m);
+nav();re();
+})();
+</script>
+<style>#bsrch{display:block;width:calc(100% - 24px);max-width:640px;margin:10px auto;padding:12px 18px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--soft);font:inherit;text-align:left;cursor:pointer}
+#hatch{position:fixed;inset:0;z-index:2147483200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;background:#402a4aee}#hatch.uncommon{background:#a8437aee}#hatch.rare{background:#3b2a86f2}#hatch.leg{background:radial-gradient(#fffbe0,#f3b7d8 45%,#7b5bd0);color:#3b2050}
+#hatch .egg{font-size:110px;animation:wob .35s infinite}@keyframes wob{25%{rotate:-14deg}75%{rotate:14deg}}#hatch .pop{animation:pop .8s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{scale:0;rotate:-40deg}}#hatch button{padding:12px 30px;border:0;border-radius:99px;font:700 17px system-ui}
+#catch{position:relative;height:340px;overflow:hidden;touch-action:none;border-radius:20px;background:linear-gradient(#bfe3ff,#ffe3f1 80%,#b5e8a0 80%);color:#4a353a}#catch>*{position:absolute}</style>
+<script>
+(()=>{
+Object.assign(BUNS,{peach:['peach mochi','#ffd2b8','common',20],mocha:['mocha lop','#b98d78','common',18],mint:['minty sprout','#cdeedb','uncommon',10],sakura:['sakura bun','#ffd9e8','uncommon',9],panda:['oreo patch','#f7f3f0','rare',5],star:['starry night','#8f86d8','rare',4]});
+const LOOK={cocoa:'lop',mocha:'lop spot',cloud:'bent',berry:'heart',lav:'bent star',peach:'spot',mint:'leaf',sakura:'flower',panda:'patch',star:'lop star'};
+const L="stroke='#8a5f6e' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'";
+const bow=(x,y,c)=>`<path d='M${x} ${y}c-8-12-22-10-19 1s13 6 19-1c6 7 16 12 19 1s-11-13-19-1z' fill='${c}' ${L}/><circle cx='${x}' cy='${y}' r='4' fill='#fff' ${L}/>`;
+/* rounder, frillier versions of every outfit, chosen by its name */
+const dress=(c,extra='')=>`<path d='M43 104q17 8 34 0q3 14 15 26q-5 8-11 2q-5 8-11 1q-5 8-10 0q-5 8-10 0q-6 7-11-1q-6 6-11-2q12-12 15-26z' fill='${c}' ${L}/><path d='M45 106q15 9 30 0' fill='none' stroke='#fff' stroke-width='4' stroke-dasharray='1 5' stroke-linecap='round'/>${bow(60,111,'#ff9fc0')}${extra}`;
+for(const [id,w] of Object.entries(WEAR)){const [slot,n]=w,t=(id+' '+n).toLowerCase(),col=/blue|sailor|denim/.test(t)?'#a9d4ff':/purple|lav|witch/.test(t)?'#d3bdf5':/green|frog|mint/.test(t)?'#bfe8c4':/yellow|straw hat|rain|duck/.test(t)?'#ffe9a0':/red|santa/.test(t)?'#f58a9a':'#ffb7d0';
+ if(slot=='fit')w[3]=dress(col,/sweater|hoodie|coat|scarf/.test(t)?`<path d='M42 103q18 12 36 0l3 7q-20 13-42 0z' fill='#fff' ${L}/>`:`<g fill='#fff'><circle cx='46' cy='123' r='2'/><circle cx='61' cy='127' r='2'/><circle cx='75' cy='122' r='2'/></g>`);
+ else if(/bow|ribbon/.test(t))w[3]=bow(40,47,col);
+ else if(/crown|tiara/.test(t))w[3]=`<path d='M40 50q-2-16 2-18q4 9 10 10q3-14 8-16q5 2 8 16q6-1 10-10q4 2 2 18q-20 8-40 0z' fill='#ffe08a' ${L}/><circle cx='60' cy='45' r='3' fill='#ff8fb5'/>`;
+ else if(/flower|daisy/.test(t))w[3]=[30,45,60,75,90].map((x,i)=>`<g transform='translate(${x} ${54-(2-Math.abs(i-2))*5})'><path d='M0-8a5 5 0 017 5a5 5 0 01-3 9a5 5 0 01-8 0a5 5 0 01-3-9a5 5 0 017-5z' fill='${i%2?'#fff':col}' ${L}/><circle r='2.5' fill='#ffd45e'/></g>`).join('');
+ else w[3]=`<path d='M34 53q0-30 26-30t26 30q-26-9-52 0z' fill='${col}' ${L}/><path d='M30 55q30-13 60 0q-2 7-9 4q-21-8-42 0q-8 3-9-4z' fill='#fff' ${L}/>${bow(78,45,'#ff9fc0')}`}
+bunSvg=(k,w={},size=190)=>{const c=BUNS[k][1],a=k=='angel',lk=LOOK[k]||'',fur=a?'#fff':c,f=`fill='${fur}' ${L}`,in_=k=='star'?'#f6c9ff':'#ffc2d4';
+ const up=(x,r)=>`<g transform='rotate(${r} ${x} 55)'><path d='M${x-11} 55C${x-20} 20 ${x-10}-2 ${x} 0s20 20 11 55z' ${f}/><path d='M${x-5} 48C${x-10} 25 ${x-5} 10 ${x} 10s10 15 5 38z' fill='${in_}'/></g>`;
+ const lop=m=>`<g transform='${m?'translate(120 0) scale(-1 1)':''}'><path d='M36 50C8 44-4 78 6 102c8 16 24 8 24-8s2-30 16-36z' ${f}/><path d='M26 58C12 62 8 82 14 96c8 4 9-20 14-32z' fill='${in_}'/></g>`;
+ const ears=lk.includes('lop')?'':up(43,-9)+(lk.includes('bent')?`<g transform='translate(77 55)'><path d='M-10 0C-18-36 0-52 16-40s18 30 8 30S12-30 6-26s6 14 4 26z' ${f}/></g>`:up(77,9));
+ const eye=x=>`<ellipse cx='${x}' cy='80' rx='7.5' ry='9' fill='#3b2630'/><circle cx='${x-2.5}' cy='76' r='3.2' fill='#fff'/><circle cx='${x+2.5}' cy='84' r='1.6' fill='#fff'/><path d='M${x+(x<60?-7:7)} 74l${x<60?-4:4}-3' ${L} fill='none'/>`;
+ const asleep=(S.pet.nap||0)>Date.now()&&k==S.pet.cur;
+ return `<svg viewBox='-20 -6 160 154' width='${size}' style='max-width:100%;overflow:visible' role='img' aria-label='${BUNS[k][0]}'><ellipse cx='60' cy='143' rx='36' ry='5' fill='#0000001c'/>${a?`<g class='bwing' fill='#fff' ${L}><path d='M36 105C10 70-18 80-8 94c-10 6 0 18 10 15c-4 12 16 18 34 6z'/></g><g class='bwing' fill='#fff' ${L}><path d='M84 105c26-35 54-25 44-11c10 6 0 18-10 15c4 12-16 18-34 6z'/></g>`:''}${ears}
+ <circle cx='88' cy='125' r='11' ${f}/><path d='M38 132q0-34 22-34t22 34q-8 10-22 10t-22-10z' ${f}/><ellipse cx='45' cy='138' rx='12' ry='7' ${f}/><ellipse cx='75' cy='138' rx='12' ry='7' ${f}/><path d='M18 80c0-25 20-35 42-35s42 10 42 35q2 10-5 13q-8 16-37 16t-37-16q-7-3-5-13z' ${f}/>
+ ${lk.includes('lop')?lop(0)+lop(1):''}<path d='M53 47q3-9 8-2q6-7 7 3' ${f}/>
+ ${lk=='patch'?`<ellipse cx='45' cy='79' rx='14' ry='16' fill='#5b4650'/><ellipse cx='75' cy='79' rx='14' ry='16' fill='#5b4650'/>`:''}${lk.includes('spot')?`<path d='M68 50q22 2 26 20q-18 8-26-20z' fill='#fff' opacity='.75'/>`:''}
+ ${asleep?`<path d='M38 80q7 7 14 0M68 80q7 7 14 0' fill='none' ${L}/><text x='96' y='40' font-size='20'>💤</text>`:`<g class='buneye'>${eye(45)}${eye(75)}</g><path class='bshut' d='M38 80q7-8 14 0M68 80q7-8 14 0' fill='none' stroke='#3b2630' stroke-width='3'/>`}
+ <g fill='#ff8fb0' opacity='.5'><ellipse cx='31' cy='92' rx='8' ry='5'/><ellipse cx='89' cy='92' rx='8' ry='5'/></g><path d='M57 88h6l-3 4zM60 92q-3 6-7 2M60 92q3 6 7 2' fill='#ff7fa0' ${L}/>
+ <text x='60' y='66' font-size='15' text-anchor='middle'>${({heart:'💗',star:'⭐',leaf:'🌱',flower:'🌸'})[lk.split(' ').pop()]||''}</text>
+ ${a?`<ellipse cx='60' cy='-1' rx='20' ry='5' fill='none' stroke='#ffd45e' stroke-width='4'/>`:''}${w.fit&&WEAR[w.fit]?WEAR[w.fit][3]:''}${w.hat&&WEAR[w.hat]?WEAR[w.hat][3]:''}</svg>`};
+/* sounds */
+let ac;const squeak=(n=2,base=900)=>{try{ac=ac||new AudioContext();ac.resume();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.13;o.frequency.setValueAtTime(base+i*90,t);o.frequency.exponentialRampToValueAtTime((base+i*90)*1.8,t+.07);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.18,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.12)}}catch(x){}};
+document.addEventListener('click',ev=>{if(ev.target.closest?.('.bscene,.bhop'))squeak(2,800+Math.random()*400)},true);
+/* hatching */
+const hatch0=bunHatch;bunHatch=()=>{const had=Object.keys(S.pet.own),eggs=S.pet.eggs,paws=S.pet.paws;hatch0();if(S.pet.eggs==eggs&&S.pet.paws==paws)return;
+ const k=Object.keys(S.pet.own).find(x=>!had.includes(x))||S.pet.cur,m=(bunMsg||'').toString(),dup=!!had.includes(k),got=dup?Object.keys(BUNS).find(x=>m.includes(BUNS[x][0]))||k:k,r=BUNS[got][2],leg=got=='angel';
+ const o=document.createElement('div');o.id='hatch';o.className=leg?'leg':r;o.innerHTML=`<div class="egg">🥚</div><b>${leg?'something magical is happening…':r=='rare'?'oh! it’s glowing…':'wiggle wiggle…'}</b>`;document.body.appendChild(o);
+ const wait={common:1200,uncommon:2000,rare:3000}[r]||4500,bits={common:['🌸'],uncommon:['💗','🎀'],rare:['⭐','✨','💜']}[r]||['🌈','👼','✨','💖','⭐'];
+ setTimeout(()=>{o.innerHTML=`<div class="pop">${bunSvg(got,{},230)}</div><h2 style="color:inherit">${BUNS[got][0]}</h2><b>${r}${dup?' · you already have this one':' · new friend!'}</b><button onclick="this.parentNode.remove();re()">yay ♡</button>`;squeak(leg?7:r=='rare'?4:2,leg?700:900);
+  for(let i=0;i<bits.length*bits.length*5;i++){const p=document.createElement('span');p.className='uifx';p.textContent=bits[i%bits.length];p.style.cssText=`left:50%;top:45%;font-size:24px;--x:${Math.random()*360-180}px;--y:${Math.random()*500-250}px`;document.body.appendChild(p);setTimeout(()=>p.remove(),900)}},wait)};
+/* catch game */
+const game0=bunGame;bunGame=a=>{if(a!='play')return game0(a);const sc=$('.bscene');if(!sc)return;$('#catch')?.remove();const G=document.createElement('div');G.id='catch';sc.after(G);G.scrollIntoView({block:'center'});
+ G.innerHTML=`<b style="left:12px;top:10px"></b><div style="bottom:8px;left:50%;translate:-50%">${bunSvg(S.pet.cur,S.pet.wear[S.pet.cur],90)}</div>`;
+ const hud=G.firstChild,me=G.lastChild,items=[];let x=.5,score=0,lives=3,n=0;G.onpointermove=G.onpointerdown=v=>{const r=G.getBoundingClientRect();x=Math.max(.1,Math.min(.9,(v.clientX-r.left)/r.width));me.style.left=x*100+'%'};
+ const t=setInterval(()=>{if(!G.isConnected)return clearInterval(t);if(++n%Math.max(9,18-(score>>2))==0){const d=document.createElement('span'),bad=Math.random()<.25;d.textContent=bad?'🌧️':['🍓','💗','⭐','🧁'][Math.random()*4|0];d.style.fontSize='30px';G.appendChild(d);items.push({d,bad,x:.08+Math.random()*.84,y:0})}
+  for(const i of [...items]){i.y+=4+score/8;i.d.style.left=`calc(${i.x*100}% - 15px)`;i.d.style.top=i.y+'px';if(i.y>250){if(Math.abs(i.x-x)<.14&&i.y<310){if(i.bad)lives--;else{score++;squeak(1,1100)}}else if(i.y<310)continue;i.d.remove();items.splice(items.indexOf(i),1)}}
+  hud.textContent=`score ${score} · best ${S.pet.best||0} · ${'♥'.repeat(Math.max(0,lives))}`;
+  if(lives<1){clearInterval(t);S.pet.best=Math.max(score,S.pet.best||0);const s=bunStat();s.happy=Math.min(100,s.happy+10+score);save();hud.innerHTML=`you caught ${score}! <button class="btn sm" onclick="bunGame('play')">again</button> <button class="btn sm ghost" onclick="$('#catch').remove();re()">done</button>`}},50)};
+/* nap: 20 real minutes of sleep, then a reward */
+delete ACTS.carrot;const do0=bunDo;bunDo=a=>{if(a=='nap'){if((S.pet.nap||0)>Date.now())return bunToast(`shh… ${Math.ceil((S.pet.nap-Date.now())/6e4)} minutes of nap left`);S.pet.nap=Date.now()+12e5;save()}else if((S.pet.nap||0)>Date.now()){S.pet.nap=0;bunToast('you woke me up early ♡')}do0(a)};
+setInterval(()=>{if(S.pet.nap&&Date.now()>=S.pet.nap){S.pet.nap=0;const s=bunStat();s.happy=Math.min(100,s.happy+20);S.pet.paws+=3;save();bunToast('💤 your bunny woke up rested: happier and +3 🐾');if(pg=='pet')re()}},5000);
+/* search bar above every page */
+const q=document.createElement('button');q.id='bsrch';q.textContent='🔍 search pages';q.onclick=()=>{$('#pgbtn').click();$('#pgs input').focus()};$('#main').before(q);
+/* sleep: alarms sit under the sleep editor */
+new MutationObserver(()=>{if(pg!='sleep')return;const al=$('#main .alc'),ed=[...document.querySelectorAll('#main .card')].find(c=>/add or fix sleep/i.test(c.querySelector('h3')?.textContent||''));if(al&&ed&&ed.nextElementSibling!=al)ed.after(al)}).observe($('#main'),{childList:true,subtree:true});
+re();
+})();
+</script>
+<style>
+#bsrch{margin:8px auto!important}a[title="switch looks"]{display:none!important}
+.ev.lg{background:transparent!important;border:1px dashed var(--line)!important;opacity:.7;font-size:12px;font-style:italic}.ev.ms{outline:2px solid #d9365f}.msd{display:block;color:#d9365f;font-weight:800}
+.wr{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);border-top:4px solid var(--rose);border-radius:8px!important;font:600 12px system-ui;letter-spacing:.08em;text-transform:uppercase}.wr b.big{font:700 38px Georgia,serif!important;letter-spacing:0;text-transform:none;margin:8px 0}
+.chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.chc{border:1px solid var(--line);border-radius:14px;padding:10px}.chc .pf{display:block;width:90px;height:90px;border-radius:50%;margin:auto;border:0;background:var(--pink) center/cover;font-size:26px;cursor:pointer}.chc input,.chc select,.chc textarea{width:100%;box-sizing:border-box;margin-top:6px}.hts button{border:0;background:none;font-size:17px;padding:2px;cursor:pointer;color:var(--rose)}
+</style>
+<script>
+(()=>{
+document.body.prepend($('#bsrch'));
+const btn=(f,t,g='ghost')=>`<button class="btn sm ${g}" onclick="${f}">${t}</button>`;
+window.addPrompt=t=>setTimeout(()=>{const D=JP[jpg];if(D&&!JSON.stringify(D.els).includes(JSON.stringify(t).slice(1,-1)))jadd(jtx(t,{x:56,y:24,w:490,h:0}))},700);
+/* weekly review + monthly wrap in one page */
+let rt='week';window.rcTab=t=>{rt=t;re()};
+const rc=P.recap;P.recap=()=>`<div class="pad" style="padding-bottom:0">${[['week','weekly review'],['month','monthly wrap']].map(([k,n])=>btn(`rcTab('${k}')`,n,k==rt?'':'ghost')).join(' ')}</div>`+(rt=='week'?rc():P.wrap());
+delete DEF.wrap;
+/* customize + looks */
+const cu=P.custom;P.custom=()=>cu().replace("<div class='grid'>",m=>m+`<div class="card"><h3>🎨 looks</h3><p class="soft">switch or save a whole look</p><button class="btn" onclick="event.stopPropagation();lkPop(this)" data-pop>switch looks</button></div>`);
+/* everyday tabs on soft day */
+let ed=0;const days=()=>S.daily||(S.daily=['week','todo','habit','sleep','diary']);
+window.dyEd=()=>{ed=!ed;re()};window.dyTg=k=>{const a=days();S.daily=a.includes(k)?a.filter(x=>x!=k):[...a,k];save();re()};
+const so=P.soft;P.soft=()=>`<div class="pad" style="padding-bottom:0">${(ed?Object.keys(DEF):days().filter(k=>DEF[k])).map(k=>btn(ed?`dyTg('${k}')`:`go('${k}')`,DEF[k][0]+' '+e((S.pn||{})[k]||DEF[k][1]),ed&&!days().includes(k)?'ghost':'')).join(' ')} ${btn('dyEd()',ed?'✓ done':'✎ choose tabs')}</div>`+so();
+/* characters and friendships on the game pages */
+S.chars=S.chars||{};
+const ch=(g,id)=>S.chars[g].find(c=>c.id==id);
+window.chAdd=g=>{const n=(prompt('character name')||'').trim();if(n){(S.chars[g]=S.chars[g]||[]).push({id:Date.now(),n,h:0,rel:'friend'});save();re()}};
+window.chSet=(g,id,k,v)=>{ch(g,id)[k]=v;save();re()};
+window.chPic=(g,id)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{if(i.files[0])chSet(g,id,'pic',await img(i.files[0],240))};i.click()};
+window.chDel=(g,id)=>{if(confirm('remove this character?')){S.chars[g]=S.chars[g].filter(c=>c.id!=id);save();re()}};
+const chars=g=>`<div class="pad"><div class="card"><h3>💞 characters and friendships</h3><div class="chg">${(S.chars[g]||[]).map(c=>{const a=`'${g}',${c.id}`,inp=(k,p)=>`<input placeholder="${p}" value="${e(c[k]||'')}" onchange="chSet(${a},'${k}',this.value)">`;return `<div class="chc"><button class="pf" aria-label="add picture" style="${c.pic?`background-image:url('${e(c.pic)}')`:''}" onclick="chPic(${a})">${c.pic?'':'🖼'}</button>${inp('n','name')}<select onchange="chSet(${a},'rel',this.value)">${['friend','best friend','crush','partner','family','rival','acquaintance'].map(r=>`<option ${r==c.rel?'selected':''}>${r}</option>`).join('')}</select><div class="hts">friendship ${c.h}/10<br>${[...Array(10)].map((_,i)=>`<button aria-label="level ${i+1}" onclick="chSet(${a},'h',${c.h==i+1?i:i+1})">${i<c.h?'♥':'♡'}</button>`).join('')}</div>${inp('gift','favourite gifts')}${inp('bday','birthday')}<textarea rows="2" placeholder="story notes" onchange="chSet(${a},'nt',this.value)">${e(c.nt||'')}</textarea>${btn(`chDel(${a})`,'remove')}</div>`}).join('')}</div><p>${btn(`chAdd('${g}')`,'＋ add character','')}</p></div></div>`;
+for(const g of ['hk','nk']){const o=P[g];if(o)P[g]=()=>o()+chars(g)}
+/* missed tasks */
+S.missFrom=S.missFrom||T;S.rtdone=S.rtdone||{};
+window.rtTg=k=>{S.rtdone[k]?delete S.rtdone[k]:S.rtdone[k]=1;save();re()};
+/* savings under the bank balance */
+window.bkNet=()=>S.ex.tx.reduce((n,t)=>n+(t.k=='in'?t.amt:-t.amt),0);
+S.accts.forEach(a=>{if(a.base==null)a.base=bkNet()});
+window.bkVal=(a,i)=>Math.round((a.b+(i?0:bkNet()-a.base))*100)/100;
+window.bkSaved=()=>S.ex.goals.length?`<h3>saved in goals</h3>${S.ex.goals.map(g=>`<div class="row"><span style="flex:1">${e(g.n)}</span><b>$${(+g.saved||0).toFixed(2)}</b></div>`).join('')}<div class="row"><b style="flex:1">total saved</b><b>$${S.ex.goals.reduce((n,g)=>n+(+g.saved||0),0).toFixed(2)}</b></div>`:'';
 nav();re();
 })();
 </script>
